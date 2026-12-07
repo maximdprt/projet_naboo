@@ -1,0 +1,183 @@
+{
+  "_note": "Les 10 demandes de test du brief 1 (fictives) : 5 en France, 3 aux États-Unis, 2 venant de groupes déjà sous contrat. Le résultat attendu est écrit avant la construction. Seuil : 9 sur 10.",
+  "seuil": 9,
+  "equipe": {
+    "sdr": {
+      "France": [
+        {
+          "name": "Camille Martin"
+        },
+        {
+          "name": "Hugo Bernard"
+        }
+      ],
+      "Royaume-Uni": [
+        {
+          "name": "Oliver Taylor"
+        }
+      ],
+      "Allemagne": [
+        {
+          "name": "Jonas Müller"
+        }
+      ],
+      "Europe": [
+        {
+          "name": "Sofia Rossi"
+        }
+      ],
+      "Amérique du Nord": [
+        {
+          "name": "Ethan Johnson"
+        },
+        {
+          "name": "Ava Brown"
+        }
+      ]
+    },
+    "country_manager": {
+      "France": "Inès Durand",
+      "Royaume-Uni": "Amelia Smith",
+      "Allemagne": "Mia Schmidt",
+      "Europe": "Marco Rossi",
+      "Amérique du Nord": "Nathan Brown"
+    }
+  },
+  "demandes": [
+    {
+      "id": 1,
+      "description": "France, head of RH, 1 200 salariés",
+      "country": "FR",
+      "seniority": "head of",
+      "function": "rh",
+      "employees": 1200,
+      "email": "rh@entreprise-a.example",
+      "attendu": {
+        "proprietaire": "Camille Martin",
+        "niveau": "tiède"
+      }
+    },
+    {
+      "id": 2,
+      "description": "France, CFO (dirigeant), 8 000 salariés",
+      "country": "FR",
+      "seniority": "dirigeant",
+      "function": "cfo",
+      "employees": 8000,
+      "email": "cfo@entreprise-b.example",
+      "attendu": {
+        "proprietaire": "Hugo Bernard",
+        "niveau": "chaud"
+      }
+    },
+    {
+      "id": 3,
+      "description": "France, stagiaire, email personnel, 50 salariés",
+      "country": "FR",
+      "seniority": "stagiaire",
+      "function": "autre",
+      "employees": 50,
+      "email": "etudiant@gmail.com",
+      "attendu": {
+        "proprietaire": "Camille Martin",
+        "niveau": "froid"
+      }
+    },
+    {
+      "id": 4,
+      "description": "France, manager marketing, 300 salariés",
+      "country": "FR",
+      "seniority": "manager",
+      "function": "marketing",
+      "employees": 300,
+      "email": "marketing@entreprise-c.example",
+      "attendu": {
+        "proprietaire": "Hugo Bernard",
+        "niveau": "tiède"
+      }
+    },
+    {
+      "id": 5,
+      "description": "France, office manager, 120 salariés",
+      "country": "FR",
+      "seniority": "manager",
+      "function": "office manager",
+      "employees": 120,
+      "email": "office@entreprise-d.example",
+      "attendu": {
+        "proprietaire": "Camille Martin",
+        "niveau": "tiède"
+      }
+    },
+    {
+      "id": 6,
+      "description": "États-Unis, head of procurement (achats), 20 000 salariés",
+      "country": "US",
+      "seniority": "head of",
+      "function": "achats",
+      "employees": 20000,
+      "email": "procurement@company-e.example",
+      "attendu": {
+        "proprietaire": "Ethan Johnson",
+        "niveau": "chaud"
+      }
+    },
+    {
+      "id": 7,
+      "description": "États-Unis, manager RH, 600 salariés",
+      "country": "US",
+      "seniority": "manager",
+      "function": "rh",
+      "employees": 600,
+      "email": "hr@company-f.example",
+      "attendu": {
+        "proprietaire": "Ava Brown",
+        "niveau": "tiède"
+      }
+    },
+    {
+      "id": 8,
+      "description": "États-Unis, CEO d'une PME, 90 salariés",
+      "country": "US",
+      "seniority": "dirigeant",
+      "function": "autre",
+      "employees": 90,
+      "email": "ceo@company-g.example",
+      "attendu": {
+        "proprietaire": "Ethan Johnson",
+        "niveau": "tiède"
+      }
+    },
+    {
+      "id": 9,
+      "description": "Allemagne, groupe déjà sous contrat, manager marketing, 30 000 salariés",
+      "country": "DE",
+      "seniority": "manager",
+      "function": "marketing",
+      "employees": 30000,
+      "email": "marketing@gruppe-h.example",
+      "existing_client": true,
+      "contract_kam": "Léa Schmidt",
+      "attendu": {
+        "proprietaire": "Léa Schmidt",
+        "niveau": "chaud"
+      }
+    },
+    {
+      "id": 10,
+      "description": "France, groupe du CAC 40 déjà sous contrat, chef d'équipe, 50 000 salariés",
+      "country": "FR",
+      "seniority": "manager",
+      "function": "chef d'équipe",
+      "employees": 50000,
+      "email": "equipe@groupe-i.example",
+      "existing_client": true,
+      "cac40": true,
+      "contract_kam": "Marco Durand",
+      "attendu": {
+        "proprietaire": "Marco Durand",
+        "niveau": "chaud"
+      }
+    }
+  ]
+}

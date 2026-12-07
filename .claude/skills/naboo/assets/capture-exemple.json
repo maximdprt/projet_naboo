@@ -1,0 +1,35 @@
+{
+  "_avertissement": "Budgets sous contrat-cadre publiés par FrenchWeb (décembre 2026) : 407 millions de dollars au quatrième trimestre 2026. Le taux de capture réel n'est pas public : le CEO évoque environ 10 % de dépenses hors Naboo, soit environ 90 % de capture.",
+  "date": "quatrième trimestre 2026",
+  "take_rate": 0.15,
+  "dollar_en_euros": 0.85,
+  "objectif_ca": 50000000,
+  "taux_de_capture": [
+    0.5,
+    0.7,
+    0.9,
+    1.0
+  ],
+  "zones": [
+    {
+      "nom": "France",
+      "budget_dollars": 103000000
+    },
+    {
+      "nom": "Amérique du Nord",
+      "budget_dollars": 98000000
+    },
+    {
+      "nom": "Royaume-Uni",
+      "budget_dollars": 64000000
+    },
+    {
+      "nom": "Allemagne",
+      "budget_dollars": 27000000
+    },
+    {
+      "nom": "Autres pays",
+      "budget_dollars": 115000000
+    }
+  ]
+}

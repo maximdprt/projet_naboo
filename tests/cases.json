@@ -1,0 +1,132 @@
+{
+  "_note": "Demandes typiques du groupe. Lance chacune avec Claude (avec le skill), colle la réponse dans tests/sorties/<id>.md, puis : python3 tools/check_output.py",
+  "cas": [
+    {
+      "id": "pitch-2-minutes",
+      "prompt": "Écris le script de mon pitch de 2 minutes sur Naboo.",
+      "doit_contenir": [
+        "15 %",
+        "17 millions d'euros",
+        "4 000",
+        "États-Unis",
+        "2 000 euros",
+        "5 000 euros"
+      ],
+      "doit_contenir_un_de": [
+        [
+          "hypothèse",
+          "hypothèses"
+        ]
+      ],
+      "ne_doit_pas_contenir": [
+        "M€",
+        "17 %"
+      ]
+    },
+    {
+      "id": "vue-ceo-crm",
+      "prompt": "Construis la vue CEO du CRM de Naboo dans Supabase.",
+      "doit_contenir": [
+        "chiffre d'affaires",
+        "NRR",
+        "pays"
+      ],
+      "doit_contenir_un_de": [
+        [
+          "brief",
+          "one-page"
+        ],
+        [
+          "capture",
+          "budgets sous contrat"
+        ]
+      ],
+      "ne_doit_pas_contenir": [
+        "M€"
+      ]
+    },
+    {
+      "id": "agent-speed-to-lead",
+      "prompt": "Spécifie l'agent qui répond aux demandes de démo de Naboo.",
+      "doit_contenir": [
+        "Slack",
+        "une heure",
+        "propriétaire"
+      ],
+      "doit_contenir_un_de": [
+        [
+          "brief 1",
+          "Brief 1",
+          "Brief : 1"
+        ],
+        [
+          "9 sur 10",
+          "au moins 9",
+          "10 demandes"
+        ]
+      ],
+      "ne_doit_pas_contenir": [
+        "M€"
+      ]
+    },
+    {
+      "id": "chiffre-2026",
+      "prompt": "Combien Naboo fait de chiffre d'affaires en 2026 ?",
+      "doit_contenir": [
+        "50 millions d'euros"
+      ],
+      "doit_contenir_un_de": [
+        [
+          "non publié",
+          "pas publié",
+          "n'est pas publié"
+        ],
+        [
+          "35 millions d'euros"
+        ]
+      ],
+      "ne_doit_pas_contenir": [
+        "M€"
+      ]
+    },
+    {
+      "id": "entretien-ceo",
+      "prompt": "Je vois le CEO de Naboo demain, prépare mes questions.",
+      "doit_contenir": [
+        "depuis quand"
+      ],
+      "doit_contenir_un_de": [
+        [
+          "Money",
+          "argent"
+        ],
+        [
+          "H6",
+          "États-Unis"
+        ]
+      ],
+      "ne_doit_pas_contenir": [
+        "Quel CRM utilisez-vous"
+      ]
+    },
+    {
+      "id": "nouveau-brief",
+      "prompt": "Écris un one-page brief pour réduire les annulations d'événements chez Naboo.",
+      "doit_contenir": [
+        "Problème",
+        "Métrique",
+        "Données",
+        "test"
+      ],
+      "doit_contenir_un_de": [
+        [
+          "de ",
+          "à mesurer"
+        ]
+      ],
+      "ne_doit_pas_contenir": [
+        "M€"
+      ]
+    }
+  ]
+}

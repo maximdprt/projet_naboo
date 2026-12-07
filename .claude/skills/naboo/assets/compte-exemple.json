@@ -1,0 +1,24 @@
+{
+  "_avertissement": "Compte fictif inspiré de l'exemple « Apple » de l'encadrant. Tailles d'équipes et fréquences = hypothèses.",
+  "nom": "Grand compte tech (exemple « Apple »)",
+  "take_rate": 0.15,
+  "cout_par_personne_jour": 285,
+  "etapes": [
+    {"nom": "1. Signature : une équipe, un séminaire", "equipes": [
+      {"nom": "Marketing", "personnes": 50, "jours": 1.7, "evenements_par_an": 1}]},
+    {"nom": "2. L'équipe revient chaque semestre", "equipes": [
+      {"nom": "Marketing", "personnes": 50, "jours": 1.7, "evenements_par_an": 2}]},
+    {"nom": "3. Trois équipes, deux fois par an", "equipes": [
+      {"nom": "Marketing", "personnes": 50, "jours": 1.7, "evenements_par_an": 2},
+      {"nom": "Sales", "personnes": 50, "jours": 1.7, "evenements_par_an": 2},
+      {"nom": "Produit", "personnes": 50, "jours": 1.7, "evenements_par_an": 2}]},
+    {"nom": "4. Compte développé : six équipes + séminaire annuel", "equipes": [
+      {"nom": "Marketing", "personnes": 50, "jours": 1.7, "evenements_par_an": 4},
+      {"nom": "Sales", "personnes": 50, "jours": 1.7, "evenements_par_an": 4},
+      {"nom": "Produit", "personnes": 50, "jours": 1.7, "evenements_par_an": 2},
+      {"nom": "Tech", "personnes": 50, "jours": 1.7, "evenements_par_an": 2},
+      {"nom": "RH", "personnes": 50, "jours": 1.7, "evenements_par_an": 1},
+      {"nom": "Direction", "personnes": 50, "jours": 1.7, "evenements_par_an": 1}],
+     "seminaire_annuel": {"personnes": 500, "jours": 2}}
+  ]
+}
