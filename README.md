@@ -10,10 +10,18 @@ Le but : que chaque membre du groupe, et son Claude, travaille avec **exactement
 
 ## Le scoring des leads
 
-Chaque lead reçoit deux notes sur 100, calculées automatiquement dans Supabase à chaque lead créé ou modifié :
+Chaque lead est noté par un **workflow n8n** : Gemini classe le poste, le secteur et la source, puis le code applique le barème ci-dessous.
+Le workflow calcule deux notes sur 100 :
 
 - le **fit** : est-ce la bonne personne, dans la bonne entreprise ?
 - l'**intent** : est-ce le bon moment ?
+
+Il écrit trois colonnes dans la table `leads` de Supabase :
+- `lead_score` : la note sur 100, moyenne du fit et de l'intent ;
+- `priority` : P1, P2, P3 ou P4 ;
+- `score_reason` : pourquoi ce score, avec le fit, l'intent et le détail des points.
+
+Le guide pour construire ce workflow : `livrables/n8n/README.md`.
 
 Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucoup de séminaires dans plusieurs pays.
 
@@ -72,28 +80,25 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 - **Doublon** (même entreprise et même téléphone) : P4 d'office. On traite la fiche d'origine.
 - **Email mal formé** : pas de pénalité, car c'est une faute de frappe. On appelle par téléphone.
 
-### Le tri se fait tout seul
+### Qui fait quoi
 
-- **À chaque lead qui entre** (formulaire, import, n8n, CRM) : la base le score avant de l'enregistrer.
-- **À chaque lead modifié** (statut, email, téléphone, entreprise) : il est rescoré.
-- **Les collègues de la même entreprise** sont rescorés en même temps : comité d'achat, groupe vu dans plusieurs pays, doublons.
-- **Toutes les heures** (à la cinquième minute), tous les leads existants sont recalculés : la fraîcheur baisse avec le temps.
-- **L'ordre d'appel** est dans la vue `v_leads_chauds` : priorité, puis valeur potentielle du compte, puis score, puis ancienneté. Elle donne un rang global et un rang par région.
+- **Gemini classe, il ne compte pas.** Il range le poste écrit librement dans la bonne case (« Chief People Officer » = Head of People), devine le secteur et repère une adresse personnelle. Il répond en sortie structurée, avec des listes fermées.
+- **Le code compte.** Il applique les points ci-dessus, toujours de la même façon : chaque note s'explique point par point. Ce code est dans `livrables/n8n/scoring-leads.js`, testé par 15 tests.
+- **La base trie.** La vue `v_leads_tries` classe les leads par priorité (P1, P2, P3, P4), puis par note de la plus haute à la plus basse. Les leads pas encore notés sont à la fin.
+- **Le barème est modifiable sans code** pour les postes, les sources et les secteurs : table `scoring_rules`, lue par le workflow à chaque passage.
 
-### Ce que chaque fiche donne au commercial
+### Quand les leads sont notés
 
-- **Pourquoi ce score** : une phrase (`score_reason`) et le détail des points (`score_details`).
-- **Ce qui manque pour passer P1** (`gap_to_p1`).
-- **Quoi faire, quand, par quel canal** (`next_action`, `next_action_`, `best_channel`).
-- **Quoi dire** : la première phrase (`call_opener`) et trois questions de qualification (`qualification_questions`).
-- **Comment l'aborder** (`description_leads`) et **qui d'autre dans l'entreprise** (`buying_committee`).
-- **Ce que le compte peut rapporter** (`potential_tier`, `potential_revenue`) : hypothèse du projet, pour classer.
+- **Toutes les 15 minutes :** les leads sans note, et leurs collègues de la même entreprise (leur comité d'achat a changé).
+- **Chaque jour à 6 h :** tous les leads, car la fraîcheur baisse avec le temps et l'engagement change.
+- **Quand on envoie des leads au workflow** (webhook) : il les crée puis les note.
+- **Quand une donnée qui compte change** (poste, entreprise, effectif, indice, source, pays, email, téléphone), la base vide la note : le lead est noté de nouveau au passage suivant.
 
-### Vérifier que la base applique exactement ce barème
+### Vérifier que tout est cohérent
 
-Lancer `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Les 12 tests créent des leads types, vérifient chaque score, puis annulent tout. Résultat attendu : « 12 tests réussis ».
-
-Le détail complet, champ par champ, avec des exemples réels : `livrables/scoring-leads.md`. Les points se changent sans code, dans la table `scoring_rules`, puis `select rescore_leads();`. Si vous changez un point, changez-le aussi dans ce README et dans `tests-scoring.sql`.
+- **Le calcul :** `node --test livrables/n8n/scoring-leads.test.js` (15 tests qui reprennent ce barème).
+- **La base :** `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Il vérifie les colonnes, l'absence d'ancien calcul, le barème, le tri et la remise à zéro. Résultat attendu : « 7 tests réussis ».
+- Si vous changez un point, changez-le aussi dans ce README, dans `scoring-leads.js` (ou `scoring_rules`) et dans `scoring-leads.test.js`.
 
 ## Ce qu'il y a dedans
 

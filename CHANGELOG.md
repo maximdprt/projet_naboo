@@ -2,6 +2,20 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (17 h) : le scoring passe à n8n
+
+- Décision du groupe : le workflow n8n (Gemini) note les leads ; la base ne calcule plus, elle trie.
+- `livrables/supabase/11-scoring-par-n8n.sql`, appliqué. Changements :
+  - triggers, fonctions et tâche pg_cron de scoring retirés ;
+  - 25 colonnes calculées supprimées (dont `fit_score` et `intent_score`) ; restent `lead_score`, `priority` et `score_reason` ;
+  - notes vidées ;
+  - remise à zéro de la note quand une donnée qui compte change ;
+  - vues `v_leads_tries` et `v_leads_chauds` triées par priorité puis par note décroissante ;
+  - Éli Marchand marqué « doublon de 54 » dans `data_issues`.
+- `livrables/n8n/scoring-leads.js` : le calcul du workflow (Gemini classe, le code compte), 15 tests. Simulé sur les 105 leads : même répartition que l'ancien calcul (48 P1, 19 P2, 29 P3, 9 P4).
+- `livrables/n8n/README.md` : le guide pour construire le workflow, nœud par nœud.
+- `tests-scoring.sql` réécrit (7 tests). README, `scoring-leads.md` et les deux prompts Cursor mis à jour.
+
 ## 8 décembre 2026 (16 h 45) : le scoring retenu, vérifié et automatique
 
 - Le groupe retient ce système de scoring.

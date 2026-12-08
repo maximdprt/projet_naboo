@@ -254,7 +254,7 @@ function calculerScore(lead, contexte, classification, bareme, maintenant = new 
       + (contexte.doublon_de ? ` du lead ${contexte.doublon_de}${contexte.doublon_nom ? ` (${contexte.doublon_nom})` : ''}, même entreprise et même téléphone ou email` : ' signalé au tri')
       + '. Traiter la fiche d\'origine.';
   } else {
-    raison = `${priority}, ${CASES[priority].toLowerCase()}. Fit ${fit}/100 : ${detailFit.join(', ')}. Intent ${intent}/100 : ${detailIntent.join(', ')}.`;
+    raison = `${priority}, ${CASES[priority].toLowerCase()}. Fit ${fit}/100 : ${detailFit.join(' ; ')}. Intent ${intent}/100 : ${detailIntent.join(' ; ')}.`;
     if (priority === 'P3' && personnel) raison += ' Identité à vérifier : demander une adresse professionnelle.';
     if (c.analyse) raison += ` Analyse : ${String(c.analyse).trim().slice(0, 240)}`;
     if (!classification) raison += ' (Classement Gemini indisponible : poste, secteur et source comptés sur correspondance exacte seulement.)';
