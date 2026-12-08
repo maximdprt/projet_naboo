@@ -31,21 +31,25 @@ Pages : `/` Cette semaine, `/comptes`, `/comptes/[id]`, `/pipeline`, `/leads`, `
 
 ### La base Supabase (projet `xyvffpguoavvhbwwubem`) a changé depuis la V1
 
-Fichiers de référence, à lire avant tout : `livrables/supabase/README.md`, puis `01` à `07` dans `livrables/supabase/`. Les fichiers `06-securite-temps-reel.sql` et `07-scoring-leads.sql` sont **déjà appliqués**.
+Fichiers de référence, à lire avant tout : `livrables/supabase/README.md`, puis `01` à `08` dans `livrables/supabase/`, et `livrables/scoring-leads.md` (le système de scoring expliqué). Les fichiers `06`, `07` et `08` sont **déjà appliqués**.
 
-1. **Sécurité (06 et 07).** L'accès n'est plus « tout utilisateur connecté » : seuls les emails de la table `team_members` (`email`, `full_name`, `role` parmi admin, KAM, commercial, opérations, direction, `active`) lisent et écrivent, via la fonction `public.is_team_member()`. Les policies `*_authenticated` de ta migration `crm/supabase/migrations/20261208120000_policies_authenticated.sql` ont été **supprimées** : ne la rejoue jamais. Aucun accès `anon`, aucune policy `delete`.
-2. **Temps réel.** Publication `supabase_realtime` active sur `companies`, `contacts`, `deals`, `activities`, `leads`, `events`, `lead_scores`, avec `replica identity full`.
+1. **Sécurité (06 à 08).** L'accès n'est plus « tout utilisateur connecté » : seuls les emails de la table `team_members` (`email`, `full_name`, `role` parmi admin, KAM, commercial, opérations, direction, `active`) lisent et écrivent, via la fonction `public.is_team_member()`. Les policies `*_authenticated` de ta migration `crm/supabase/migrations/20261208120000_policies_authenticated.sql` ont été **supprimées** : ne la rejoue jamais. Aucun accès `anon`, aucune policy `delete`.
+2. **Temps réel.** Publication `supabase_realtime` active sur `companies`, `contacts`, `deals`, `activities`, `leads`, `events`, avec `replica identity full`.
 3. **Colonnes ajoutées à `leads` (04)** : `first_name`, `last_name`, `phone`, `job_title`, `stock_index` (CAC 40, S&P 500, aucun), `subsidiary_country` (pays de la filiale du contact), `employees` (effectif du groupe), `data_issues` (problèmes de qualité détectés). `country` = pays du siège. `owner_id` est rempli automatiquement par région (KAM France, KAM États-Unis, KAM Europe) par le trigger `leads_route`.
-4. **Leads écartés (05)** : `leads_rejetes` (mêmes colonnes + `rejected_reason`, `rejected_at`), 16 leads mis de côté. Lecture seule.
-5. **Scoring (07)**, calculé par la base, jamais par le front :
-   - `lead_scores` : `lead_id`, `fit_score` (0 à 100), `intent_score` (0 à 100), `lead_score`, `segment` (« À appeler cette semaine », « À nurturer », « Piège : ne pas courir après », « Ne pas contacter »), `priority` (P1 à P4), `details` (le détail des points, séparés par « ; », ex. « poste Head of People (décide du budget séminaires) : +40 ; taille 160000 salariés : +30 ; ICP S&P 500 : +20 ; … »), `scored_at`.
+4. **Une seule table de leads (08).** Les tables `lead_scores` et `leads_rejetes` n'existent plus. Tous les leads, y compris les 16 écartés au tri, sont dans `leads`, avec leur score et les informations pour le commercial. Ne cherche aucune autre table de leads.
+5. **Scoring (07 et 08)**, calculé par la base à chaque écriture (trigger), jamais par le front. Colonnes de `leads` en lecture seule pour l'application :
+   - `fit_score`, `intent_score` (0 à 100), `lead_score` (leur moyenne), `priority` (P1 à P4), `segment` (« À appeler cette semaine », « À nurturer », « Piège : ne pas courir après », « Ne pas contacter ») ;
+   - `score_reason` : pourquoi ce score, en une phrase ; `score_details` : le détail des points, séparés par « ; » (ex. « poste Head of People (décide du budget séminaires) : +40 ; taille 160000 salariés : +30 ; ICP S&P 500 : +20 ; … ») ;
+   - `persona` (décideur, organisateur, influenceur, hors persona, à qualifier) ;
+   - qualité : `email_valid`, `identity_verified` (faux pour un email personnel : fit plafonné à 40), `duplicate_of` (lead d'origine d'un doublon, toujours P4), `data_issues` ;
+   - pour le commercial : `best_channel` (téléphone, email, LinkedIn, aucun), `next_action`, `next_action_due` (une heure après l'arrivée pour un P1 sans réponse), `sales_angle` (comment parler du contrat multinational à cette personne), `scored_at`.
    - Règle des quadrants : fit ≥ 60 et intent ≥ 60 → P1 ; fit ≥ 60 seul → P2 ; intent ≥ 60 seul → P3 (piège) ; sinon P4. Le seuil 60 vient de la base : ne l'écris qu'une fois, dans une constante `SEUIL_SCORE = 60` de `lib/naboo.ts`, uniquement pour dessiner les lignes du graphique.
    - Fit = poste (40) + taille du groupe (30) + ICP CAC 40 ou S&P 500 (20) + contact en filiale (10). Intent = source (60) + fraîcheur (30 si moins de 24 h, 15 si moins de 7 jours) + plusieurs leads de la même entreprise (10).
-   - `scoring_rules` : `rule_id`, `category` (job_title ou source), `value` (en minuscules), `points` (0 à 60), `label`. L'équipe peut lire, créer et modifier (pas supprimer).
+   - `scoring_rules` : `rule_id`, `category` (job_title ou source), `value` (en minuscules), `points` (0 à 60), `label`, `persona` (pour les postes). L'équipe peut lire, créer et modifier (pas supprimer).
    - Fonction `rescore_leads()` (RPC, renvoie le nombre de leads recalculés). Les triggers rescorent seuls à chaque insertion ou modification d'un lead.
-   - Vue `v_leads_chauds` : `lead_id`, `region` (pays de la filiale, sinon du siège), `responsable`, `priority`, `segment`, `lead_score`, `fit_score`, `intent_score`, `first_name`, `last_name`, `job_title`, `company_name`, `stock_index`, `email`, `phone`, `source`, `status`, `minutes_depuis_arrivee`, `details`. Elle ne garde que les leads nouveau, contacté ou qualifié.
+   - Vue `v_leads_chauds` : `lead_id`, `region` (pays de la filiale, sinon du siège), `responsable`, `priority`, `segment`, `lead_score`, `fit_score`, `intent_score`, `first_name`, `last_name`, `job_title`, `persona`, `company_name`, `stock_index`, `email`, `phone`, `best_channel`, `source`, `status`, `next_action`, `next_action_due`, `sales_angle`, `score_reason`, `minutes_depuis_arrivee`. Elle ne garde que les leads nouveau, contacté ou qualifié, sans les doublons.
    - Vue `v_qui_jappelle_cette_semaine` : la raison « lead sans réponse » est devenue **« lead chaud (P1) sans réponse »** (seuls les P1 sans réponse). L'accueil doit suivre.
-6. État actuel : 89 leads scorés, dont 46 P1 (30 aux États-Unis, 16 en France), 20 P2, 19 P3, 4 P4.
+6. État actuel : 105 leads scorés, dont 50 P1 (30 aux États-Unis, 20 en France), 21 P2, 27 P3, 7 P4 (dont 1 doublon).
 
 ## Règles absolues
 
@@ -58,9 +62,9 @@ Fichiers de référence, à lire avant tout : `livrables/supabase/README.md`, pu
 
 ## Phase 0 : lire avant d'écrire (lecture seule)
 
-1. Lis `crm/` en entier, `crm/DESIGN.md`, `livrables/supabase/README.md`, les fichiers `01` à `07`, `.claude/skills/naboo/references/growth/pari.md`.
-2. Régénère les types depuis la vraie base (`generate_typescript_types` du MCP Supabase ou `supabase gen types`) dans `crm/src/lib/database.types.ts`. Vérifie la présence de `lead_scores`, `scoring_rules`, `team_members`, `leads_rejetes`, `v_leads_chauds` et des nouvelles colonnes de `leads`.
-3. Ajoute en tête de `crm/supabase/migrations/20261208120000_policies_authenticated.sql` un commentaire : « REMPLACÉE par livrables/supabase/06 et 07 (déjà appliqués). Ne pas rejouer. » Ne supprime pas le fichier.
+1. Lis `crm/` en entier, `crm/DESIGN.md`, `livrables/supabase/README.md`, les fichiers `01` à `08`, `livrables/scoring-leads.md`, `.claude/skills/naboo/references/growth/pari.md`.
+2. Régénère les types depuis la vraie base (`generate_typescript_types` du MCP Supabase ou `supabase gen types`) dans `crm/src/lib/database.types.ts`. Vérifie la présence de `scoring_rules`, `team_members`, `v_leads_chauds` et des colonnes de scoring de `leads`, et l'absence de `lead_scores` et `leads_rejetes`.
+3. Ajoute en tête de `crm/supabase/migrations/20261208120000_policies_authenticated.sql` un commentaire : « REMPLACÉE par livrables/supabase/06 à 08 (déjà appliqués). Ne pas rejouer. » Ne supprime pas le fichier.
 4. Vérifie que le compte de dev (`CRM_DEV_EMAIL`) figure dans `team_members` : `select email, role, active from team_members;` en lecture. S'il n'y est pas, toutes les pages seront vides : arrête-toi et dis-le-moi, je l'ajouterai moi-même.
 
 Livrable, en moins de 25 lignes : ce que tu as lu, les types régénérés, les écarts entre le code V1 et la base actuelle (ex. la raison renommée sur l'accueil), et ton plan. **Stop. Attends mon go.**
@@ -120,7 +124,7 @@ Le mouvement répond à une action seulement (ouvrir un détail, confirmer un en
 1. **Écran « Accès en attente ».** Dans `src/app/(crm)/layout.tsx`, lis la ligne de l'utilisateur dans `team_members` (`.eq('email', email)`). La RLS ne montre cette table qu'aux membres : aucune ligne = pas membre. Dans ce cas, n'interroge aucune autre table et affiche un écran calme : « Ton compte [email] n'est pas encore dans l'équipe Naboo. Demande à un admin d'ajouter ton email. » avec le bouton « Se déconnecter ». Affiche le nom et le rôle du membre en bas de la barre latérale.
 2. **Client navigateur.** Crée `src/lib/supabase/browser.ts` avec `createBrowserClient` de `@supabase/ssr` (clé publique, session lue dans les cookies). Il sert uniquement au temps réel.
 3. **Hook de temps réel.** Crée un composant client `<EnDirect tables={[...]}/>` qui s'abonne aux `postgres_changes` des tables demandées et appelle `router.refresh()` avec un délai de regroupement de 600 ms. Il affiche, discrètement en haut à droite, « À jour à 14 h 32 » (texte-2, 12 px, sans pastille animée), et « Connexion perdue : les données peuvent dater » en alerte si le canal tombe. Il se désabonne au démontage.
-4. Branche-le sur : l'accueil (`leads`, `lead_scores`, `activities`, `deals`), `/leads` (`leads`, `lead_scores`), `/pipeline` (`deals`, `activities`), `/comptes/[id]` (`deals`, `activities`, `events`, `contacts`).
+4. Branche-le sur : l'accueil (`leads`, `activities`, `deals`), `/leads` (`leads`, `scoring_rules`), `/pipeline` (`deals`, `activities`), `/comptes/[id]` (`deals`, `activities`, `events`, `contacts`).
 5. Test : ouvre deux onglets, passe un lead en « contacté » dans l'un, vérifie que l'autre se met à jour sans recharger.
 
 **Stop. Montre-moi l'écran d'accès en attente (avec un compte hors équipe si possible) et le test des deux onglets.**
@@ -129,11 +133,11 @@ Le mouvement répond à une action seulement (ouvrir un détail, confirmer un en
 
 Route `/leads`. Question en tête de page : « Qui appeler maintenant, et qui laisser de côté ? »
 
-1. **Phrase-réponse**, calculée en direct depuis `v_leads_chauds` : « 46 leads à appeler cette semaine : 30 aux États-Unis, 16 en France. » Dessous, en texte-2 : « 20 à nurturer, 19 pièges à ne pas courir, 4 à ne pas contacter. »
+1. **Phrase-réponse**, calculée en direct depuis `v_leads_chauds` : « 50 leads à appeler cette semaine : 30 aux États-Unis, 20 en France. » Dessous, en texte-2 : « 21 à nurturer, 27 pièges à ne pas courir, 7 à ne pas contacter. »
 2. **Onglets de région** (filtre `?region=` dans l'URL) : Toutes, États-Unis, France, Europe, avec le nombre de P1 de chacune. Le responsable de la région s'affiche à côté (« KAM États-Unis »).
 3. **Le quadrant**, à gauche (4 colonnes), en SVG fait main de 320 × 320 px :
    - axe horizontal : fit (0 à 100), axe vertical : intent (0 à 100), une ligne fine à 60 sur chaque axe ;
-   - les quatre zones portent leur nom en clair, directement dans le graphique, avec leur effectif : « À appeler cette semaine (46) » en haut à droite, « Piège : ne pas courir après (19) » en haut à gauche, « À nurturer (20) » en bas à droite, « Ne pas contacter (4) » en bas à gauche ;
+   - les quatre zones portent leur nom en clair, directement dans le graphique, avec leur effectif : « À appeler cette semaine (50) » en haut à droite, « Piège : ne pas courir après (27) » en haut à gauche, « À nurturer (21) » en bas à droite, « Ne pas contacter (7) » en bas à gauche ;
    - un point par lead, de 6 px, à la couleur de sa priorité ; les points superposés sont légèrement décalés (jitter déterministe à partir de `lead_id`) ;
    - au survol ou au focus clavier d'un point : nom, entreprise, fit et intent ; au clic : la ligne correspondante s'ouvre dans la liste ;
    - un clic sur une zone filtre la liste (`?segment=`), un second clic retire le filtre.
@@ -142,12 +146,14 @@ Route `/leads`. Question en tête de page : « Qui appeler maintenant, et qui la
    - au clic, la ligne se déplie sur « Pourquoi ce score » : chaque élément de `details`, une ligne par élément, avec les points alignés à droite en chiffres tabulaires (« Poste Head of People, décide du budget séminaires » à gauche, « +40 » à droite) ; total fit et total intent en bas ;
    - actions sur la ligne : « Marquer comme contacté », « Convertir », « Perdu » (Server Actions existantes) ; « Appeler » ouvre `tel:` et « Écrire » ouvre `mailto:` si le téléphone ou l'email existent ;
    - les P3 « piège » sont repliés par défaut, en lavande, avec la raison principale lisible tirée de `details` (« Poste hors persona ») ;
-   - un lead dont `data_issues` est rempli porte un repère « Données à vérifier » avec le texte au survol.
-5. **Leads écartés** : un lien discret en bas, « Voir les 16 leads écartés », vers `/leads/ecartes` (lecture seule de `leads_rejetes`, avec la raison).
+   - sous le nom, la phrase `score_reason` en texte-2, et dans la ligne dépliée : `next_action` (avec l'échéance `next_action_due`), `best_channel` et `sales_angle` sous le titre « Comment l'aborder » ;
+   - un lead dont `email_valid` ou `identity_verified` est faux, ou dont `data_issues` est rempli, porte un repère « Données à vérifier » avec le texte au survol ;
+   - un doublon (`duplicate_of` rempli) n'apparaît pas dans la liste principale ; sa fiche d'origine affiche « 1 doublon » avec un lien.
+5. **Leads douteux** : un filtre « Données à vérifier » (`?qualite=a-verifier`) montre les leads à email personnel, email mal formé ou doublon, avec la raison. Il n'y a plus de page séparée.
 6. **Réglages du scoring** : page `/reglages/scoring`, accessible depuis la barre latérale (section basse, à côté du compte).
    - Deux tableaux éditables, Postes (fit, 40 maximum) et Sources (intent, 60 maximum) : valeur, points, libellé. Modification en ligne, validation 0 à 60, enregistrement par Server Action.
    - « Ajouter un poste » et « Ajouter une source » (valeur enregistrée en minuscules).
-   - Bouton principal « Recalculer les scores » : appelle `rpc('rescore_leads')`, puis confirme « 89 leads recalculés ».
+   - Bouton principal « Recalculer les scores » : appelle `rpc('rescore_leads')`, puis confirme « 105 leads recalculés ».
    - Une phrase rappelle la règle : « Fit et intent à 60 ou plus : à appeler cette semaine. »
 
 **Stop. Captures à 1440 px et 1024 px, plus une capture d'une ligne dépliée.**
@@ -194,7 +200,7 @@ Un commutateur « Liste » / « Carte des pays » en haut de `/comptes`.
 
 - `npm run build`, `npm run lint` et `npx tsc --noEmit` passent sans erreur.
 - Toutes les lectures passent par le client serveur authentifié ; le client navigateur ne sert qu'au temps réel ; aucune trace de la clé `service_role`.
-- Les chiffres de la page Leads correspondent à `select priority, count(*) from lead_scores group by 1;` et ceux de l'accueil à `select * from v_combien_on_signe_31_decembre;`.
+- Les chiffres de la page Leads correspondent à `select priority, count(*) from leads group by 1;` et ceux de l'accueil à `select * from v_combien_on_signe_31_decembre;`.
 - Le temps réel fonctionne sur deux onglets ; l'écran « Accès en attente » s'affiche pour un compte hors équipe.
 - Navigation complète au clavier (y compris les points du quadrant et les cases de la carte), focus visible, contrastes AA vérifiés pour chaque couple de couleurs de `DESIGN.md`, `prefers-reduced-motion` respecté.
 - Relis chaque écran avec la liste « interdit » de la phase 1 et corrige ce qui y ressemble. Puis enlève un élément décoratif par écran.

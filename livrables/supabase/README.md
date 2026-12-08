@@ -18,14 +18,17 @@ Dans Supabase : SQL Editor, New query, puis lancer les fichiers dans l'ordre.
 | `05-tri-leads.sql` | Tri : 16 leads douteux déplacés dans `leads_rejetes` avec leur raison (5 emails inutilisables, 10 emails personnels, 1 doublon) ; 83 leads gardés |
 | `06-securite-temps-reel.sql` | Accès réservé aux emails de `team_members` (RLS), aucun accès anonyme, pas de suppression depuis l'application ; temps réel activé sur les 6 tables |
 | `07-scoring-leads.sql` | Scoring fit × intent (cours de mardi) : tables `scoring_rules` (points modifiables) et `lead_scores`, calcul automatique à chaque lead (trigger), routage par région (KAM France, KAM États-Unis, KAM Europe), vue `v_leads_chauds`, « Qui j'appelle » limité aux leads P1 ; suppression des policies « tout utilisateur connecté » créées par Cursor |
+| `08-table-leads-unique.sql` | Une seule table de leads : les 16 leads écartés reviennent, `lead_scores` et `leads_rejetes` sont supprimées après contrôle. 16 champs ajoutés à `leads` : scores, priorité, raison du score, rôle, qualité de la donnée, doublon, canal, prochaine action, échéance, angle d'approche |
 
 Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
 
-## Les 6 tables et leurs liens
+## Les tables et leurs liens
 
 | Table | Rôle | Liens |
 |---|---|---|
-| `leads` | La demande qui arrive | devient un contact (`converted_contact_id`) |
+| `leads` | Tous les leads, avec leur score fit × intent, la raison du score et la prochaine action | devient un contact (`converted_contact_id`) ; un doublon pointe vers son original (`duplicate_of`) |
+| `scoring_rules` | Le barème du scoring : points par poste et par source | lu par le calcul du score |
+| `team_members` | Les emails autorisés à utiliser le CRM | lu par la sécurité (RLS) |
 | `companies` | Groupes et filiales | une filiale pointe vers son groupe (`filiale`) |
 | `contacts` | Les personnes, dont qui décide | vers sa company |
 | `deals` | Les contrats en négociation | vers la company et le décideur |
@@ -48,11 +51,15 @@ Avec les exemples : 9 appels à passer cette semaine, et 338 000 euros pondéré
 - **Intent** (le bon moment, sur 100) : source (60), fraîcheur (30 le premier jour, 15 la première semaine), plusieurs leads de la même entreprise (10).
 - Fit et intent à 60 ou plus : P1, à appeler cette semaine. Fit seul : P2, à nurturer. Intent seul : P3, piège. Aucun : P4, ne pas contacter.
 
-Résultat au 8 décembre : 46 leads P1 (30 aux États-Unis, 16 en France), 20 P2, 19 P3, 4 P4.
+Garde-fous : email personnel = fit plafonné à 40 (identité non vérifiable) ; doublon = P4 ; email mal formé = appeler par téléphone.
+
+Résultat au 8 décembre (105 leads, une seule table) : 50 P1 (30 aux États-Unis, 20 en France), 21 P2, 27 P3, 7 P4.
+Le système complet, avec le barème, les exemples et la version LLM pour n8n : `livrables/scoring-leads.md`.
 La fraîcheur baisse avec le temps : lancer `select rescore_leads();` chaque heure (n8n ou pg_cron).
 
 ```sql
 select * from v_leads_chauds where priority = 'P1' order by region, lead_score desc;   -- qui appeler, par région
+select score_reason, next_action, sales_angle from leads where lead_id = 54;           -- pourquoi ce score, quoi faire
 ```
 
 ## Ce qui est vrai, ce qui est fictif

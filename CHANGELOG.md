@@ -2,6 +2,16 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (15 h) : une seule table de leads et le système de scoring
+
+- `livrables/supabase/08-table-leads-unique.sql`, appliqué dans Supabase : les 16 leads écartés reviennent dans `leads` ;
+  `lead_scores` et `leads_rejetes` sont supprimées après contrôle (aucune ligne perdue). 16 champs ajoutés : scores, priorité,
+  raison du score, rôle, qualité de la donnée, doublon, canal, prochaine action et échéance, angle d'approche.
+- Garde-fous : email personnel = fit plafonné à 40 ; doublon = P4 (Éli Marchand, doublon d'Élise Marchand) ; pays non couvert par Naboo = moins 20.
+- Résultat : 105 leads, 50 P1 (30 aux États-Unis, 20 en France), 21 P2, 27 P3, 7 P4.
+- `livrables/scoring-leads.md` : le système de scoring complet (barème, garde-fous, quatre cases, exemples, version LLM pour n8n).
+- Prompt Cursor v2 mis à jour pour la table unique.
+
 ## 8 décembre 2026 (16 h) : scoring des leads et prompt Cursor v2
 
 - `livrables/supabase/07-scoring-leads.sql`, appliqué dans Supabase : scoring fit × intent (cours de mardi), règles de points dans `scoring_rules`,
