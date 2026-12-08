@@ -2,6 +2,15 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (midi) : le CRM du groupe dans Supabase
+
+- Modèle V2 décidé par le groupe : companies (noms de colonnes du groupe : id, nom, pays, secteur, statut, filiale, owner_id, siret_ein, nb_employee, type),
+  contacts, deals, activities, puis leads et events (notre objet métier, chiffre d'affaires = 15 % du montant réservé).
+- Pari reformulé par le groupe : ×10 en 2027, avec des contrats multinationaux signés au niveau du groupe (à reporter dans `references/growth/pari.md` une fois validé).
+- `livrables/supabase/` : tables, exemples (clients réels cités par la presse, personnes et montants fictifs), vues « Qui j'appelle cette semaine »
+  et « Combien on signe d'ici le 31 décembre » (338 000 euros pondérés avec les exemples). Appliqué au projet Supabase du groupe.
+- Google Sheet `CRM_naboo` : 6 onglets avec les mêmes en-têtes. Board Miro : modèle V1 et V2.
+
 ## 8 décembre 2026
 
 Source : récap du jour 1 et slides du jour 1 (sources 40 et 41), plus les compositions des indices (sources 42 à 44).

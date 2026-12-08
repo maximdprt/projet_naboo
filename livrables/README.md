@@ -7,6 +7,7 @@ Le contexte partagé (faits, hypothèses, CRM, agents, pitch) est dans le skill 
 |---|---|---|
 | Le contexte partagé | `.claude/skills/naboo/SKILL.md` | prêt |
 | Le schéma du CRM | `schema.sql` (racine du repo) | prêt, testé sur Postgres 16 |
+| Le CRM construit par le groupe (Miro, puis Google Sheet, puis Supabase) | `livrables/supabase/README.md` | appliqué dans Supabase le 8 décembre |
 | Les briefs signés | `livrables/briefs-signes.md` | à signer |
 | Les prompts | `livrables/prompts/agent-revenue.md`, `livrables/prompts/agent-ops.md` | premier jet |
 | Les jeux de test | `livrables/tests/agent-revenue.md`, `livrables/tests/agent-ops.md` | écrits avant le build |
