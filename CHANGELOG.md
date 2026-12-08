@@ -2,6 +2,12 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (13 h 30) : import des leads
+
+- Fichier `Naboo-leads.csv` (100 lignes) : 1 doublon exact retiré, 99 leads importés dans Supabase.
+- 8 colonnes ajoutées à `leads` pour ne rien perdre : `first_name`, `last_name`, `phone`, `job_title`, `stock_index`, `subsidiary_country`, `employees`, `data_issues`.
+- Qualité : 62 leads propres ; 37 signalés dans `data_issues` (15 hors persona, 10 emails personnels, 5 sources manquantes, 5 emails mal formés, 2 doublons probables). Rien n'est corrigé au hasard.
+
 ## 8 décembre 2026 (midi) : le CRM du groupe dans Supabase
 
 - Modèle V2 décidé par le groupe : companies (noms de colonnes du groupe : id, nom, pays, secteur, statut, filiale, owner_id, siret_ein, nb_employee, type),

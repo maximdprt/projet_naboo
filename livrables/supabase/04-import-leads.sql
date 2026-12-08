@@ -1,0 +1,121 @@
+-- CRM Naboo V2, 8 décembre 2026 (13 h 30) : import de 99 leads (fichier Naboo-leads.csv, 100 lignes dont 1 doublon exact).
+-- La table leads reçoit les colonnes du fichier, pour ne perdre aucune information.
+-- Les problèmes de qualité ne sont pas corrigés au hasard : ils sont signalés dans data_issues.
+
+alter table leads add column first_name         text;
+alter table leads add column last_name          text;
+alter table leads add column phone              text;
+alter table leads add column job_title          text;
+alter table leads add column stock_index        text check (stock_index in ('CAC 40', 'S&P 500', 'aucun'));
+alter table leads add column subsidiary_country text;
+alter table leads add column employees          integer check (employees >= 0);
+alter table leads add column data_issues        text;
+
+comment on column leads.country            is 'Pays du siège du groupe.';
+comment on column leads.subsidiary_country is 'Pays de la filiale où travaille le contact ; vide s''il est au siège. Un contact en filiale = une porte d''entrée pour un contrat multinational.';
+comment on column leads.stock_index        is 'CAC 40, S&P 500 ou aucun.';
+comment on column leads.employees          is 'Effectif du groupe, tel que donné par le fichier source.';
+comment on column leads.data_issues        is 'Problèmes détectés à l''import : email personnel, email invalide, source manquante, hors persona, doublon probable.';
+
+create index on leads (company_name);
+
+insert into leads (first_name, last_name, email, phone, company_name, job_title, source, stock_index, country, subsidiary_country, employees, status, data_issues) values
+  ('Arthur', 'Hébert', 'arthur.hebert@veranepharma.fr', '+33775064496', 'Vérane Pharma', 'Travel Manager', 'Recommandation', 'CAC 40', 'FR', null, 190000, 'nouveau', null),
+  ('André', 'Moreau', 'andre.moreau@varhelenergie.fr', '+33722121798', 'Varhel Énergie', 'Office Manager', 'Outbound LinkedIn', 'CAC 40', 'FR', null, 230000, 'nouveau', null),
+  ('Megan', 'Doyle', 'megan.doyle@hotmail.com', '+13127228418', 'Fairhaven Logistics', 'Head of People', 'Demande entrante RH', 'S&P 500', 'US', null, 159000, 'nouveau', 'email personnel'),
+  ('Clément', 'Masson', 'clement.masson@opaliamobilite.fr', '+33761796402', 'Opalia Mobilité', 'Responsable expérience collaborateur', 'Demande entrante RH', 'CAC 40', 'FR', null, 107000, 'nouveau', null),
+  ('Marcus', 'Cross', 'marcus.cross@dunmorehealth.com', '+13052027163', 'Dunmore Health', 'Workplace Experience Manager', 'Événement RH', 'S&P 500', 'US', null, 152000, 'nouveau', null),
+  ('Chloe', 'Stone', 'chloe.stone@ashgrovepartners.com', '+13052197292', 'Ashgrove Partners', 'Office Manager', 'Demande entrante RH', 'S&P 500', 'US', null, 98000, 'nouveau', null),
+  ('André', 'Blanc', 'andre.blanc@morvanetelecom.fr', '+33690815196', 'Morvane Télécom', 'Directeur des ressources humaines', 'Demande entrante RH', 'CAC 40', 'FR', null, 115000, 'nouveau', null),
+  ('Antoine', 'Lefèvre', 'antoine.lefevre@lorvanemobilite.fr', '+33726398101', 'Lorvane Mobilité', 'Office Manager', 'Outbound LinkedIn', 'CAC 40', 'FR', null, 138000, 'nouveau', null),
+  ('Margaux', 'Deschamps', 'margaux.deschamps@yahoo.fr', '+33741246469', 'Cetrel Banque', 'Responsable expérience collaborateur', 'Demande entrante RH', 'CAC 40', 'FR', null, 103000, 'nouveau', 'email personnel'),
+  ('Gaëlle', 'Fournier', 'gaëlle.fournier@cetrelbanque.fr', '+33797963920', 'Cetrel Banque', 'Travel Manager', 'Recommandation', 'CAC 40', 'FR', null, 103000, 'nouveau', 'email avec accent'),
+  ('Margaux', 'Bertrand', 'margaux.bertrand@zelvanedistribution.fr', '+33742238933', 'Zelvane Distribution', 'Comptable', 'Événement RH', 'CAC 40', 'FR', null, 144000, 'nouveau', 'hors persona'),
+  ('Victor', 'Robin', 'victor.robin@senalisbanque.fr', '+33678936628', 'Sénalis Banque', 'Chef de projet IT', 'Recommandation', 'CAC 40', 'FR', null, 58000, 'nouveau', 'hors persona'),
+  ('Tara', 'Patel', 'tara.patel@aldermotors.com', '+14159150612', 'Alder Motors', 'Office Manager', null, 'S&P 500', 'US', null, 48000, 'nouveau', 'source manquante'),
+  ('Aurélie', 'Durand', 'aurelie.durand@valdoredistribution.fr', '+33610681123', 'Valdoré Distribution', 'Responsable services généraux', null, 'CAC 40', 'FR', null, 91000, 'nouveau', 'source manquante'),
+  ('Miguel', 'Russell', 'miguel.russell@lakemontfoods.com', '+12128756109', 'Lakemont Foods', 'Workplace Experience Manager', 'Demande entrante RH', 'S&P 500', 'US', null, 96000, 'nouveau', null),
+  ('James', 'Russell', 'james.russell@jasperlanefoods.com', '+16466261937', 'Jasper Lane Foods', 'Event Manager', 'Recommandation', 'S&P 500', 'US', null, 136000, 'nouveau', null),
+  ('Lauren', 'Warren', 'lauren.warren@westbrookfoods.com', '+16173605375', 'Westbrook Foods', 'Corporate Travel Manager', 'Recommandation', 'S&P 500', 'US', null, 130000, 'nouveau', null),
+  ('Manon', 'Moreau', 'manon.moreau@kelysenergie.fr', '+33789820905', 'Kélys Énergie', 'Directeur des ressources humaines', 'Recommandation', 'CAC 40', 'FR', null, 195000, 'nouveau', null),
+  ('Clément', 'Gautier', 'clement.gautier@ulvanemateriaux', '+33770542202', 'Ulvane Matériaux', 'Responsable RH', 'Demande entrante RH', 'CAC 40', 'FR', null, 89000, 'nouveau', 'email invalide'),
+  ('Victor', 'Girard', 'victor.girard@montalisenergie.fr', '+33644381584', 'Montalis Énergie', 'Office Manager', 'Demande entrante RH', 'CAC 40', 'FR', null, 108000, 'nouveau', null),
+  ('Lucas', 'Lefèvre', 'lucas.lefevre@yselmemateriaux.fr', '+33799608906', 'Yselme Matériaux', 'Directeur des ressources humaines', 'Demande entrante RH', 'CAC 40', 'FR', null, 99000, 'nouveau', null),
+  ('Éli', 'Marchand', 'eli.marchand@kelysenergie.fr', '+33698527869', 'Kélys Énergie', 'Office Manager', 'Demande entrante RH', 'CAC 40', 'FR', null, 195000, 'nouveau', 'doublon probable (même téléphone)'),
+  ('Monica', 'Kim', 'monica.kim@northgatepartners.com', '+13057110176', 'Northgate Partners', 'Corporate Travel Manager', 'Outbound LinkedIn', 'S&P 500', 'US', null, 226000, 'nouveau', null),
+  ('Raphaël', 'Gautier', 'raphael.gautier@kingsleycommunications.com', '+33711666606', 'Kingsley Communications', 'Responsable événementiel', 'Demande entrante RH', 'S&P 500', 'US', 'FR', 94000, 'nouveau', null),
+  ('Tyler', 'Hayes', 'tyler.hayes@kestrelbayholdings.com', '+13059795758', 'Kestrel Bay Holdings', 'Office Manager', 'Événement RH', 'S&P 500', 'US', null, 237000, 'nouveau', null),
+  ('Jérémy', 'Roux', 'jeremy.roux@zelvanedistribution.fr', '+33726895418', 'Zelvane Distribution', 'Office Manager', 'Événement RH', 'CAC 40', 'FR', null, 144000, 'nouveau', null),
+  ('Hélène', 'Lambert', 'helene.lambert@oakhurstpartners.com', '+33711612112', 'Oakhurst Partners', 'Responsable juridique', 'Outbound LinkedIn', 'S&P 500', 'US', 'FR', 69000, 'nouveau', 'hors persona'),
+  ('Sarah', 'Noël', 'sarah.noel.meridianfallsfoods.com', '+33663463273', 'Meridian Falls Foods', 'Responsable expérience collaborateur', 'Outbound LinkedIn', 'S&P 500', 'US', 'FR', 23000, 'nouveau', 'email sans @'),
+  ('Miguel', 'Ramirez', 'miguel.ramirez@aldermotors.com', '+16469787252', 'Alder Motors', 'Event Manager', 'Demande entrante RH', 'S&P 500', 'US', null, 48000, 'nouveau', null),
+  ('Camille', 'Vidal', 'camille.vidal@bellianeenergie.fr', '+33765880135', 'Belliane Énergie', 'Travel Manager', 'Événement RH', 'CAC 40', 'FR', null, 217000, 'nouveau', null),
+  ('Jade', 'Dumont', 'jade.dumont@alterisbanque.fr', '+33646854101', 'Altéris Banque', 'Développeur', 'Événement RH', 'CAC 40', 'FR', null, 72000, 'nouveau', 'hors persona'),
+  ('Aaron', 'Nguyen', 'aaron.nguyen@jasperlanefoods.com', '+16466532085', 'Jasper Lane Foods', 'Event Manager', 'Demande entrante RH', 'S&P 500', 'US', null, 136000, 'nouveau', null),
+  ('Nina', 'Gautier', 'nina.gautier@outlook.fr', '+33748958900', 'Salvène Énergie', 'Responsable événementiel', 'Recommandation', 'CAC 40', 'FR', null, 188000, 'nouveau', 'email personnel'),
+  ('Lauren', 'Patel', 'lauren.patel@hollowayinsurance.com', '+13058136296', 'Holloway Insurance', 'Director of Employee Experience', 'Recommandation', 'S&P 500', 'US', null, 80000, 'nouveau', null),
+  ('Emily', 'Reynolds', 'emily.reynolds@calderfoods.com', '+14044378806', 'Calder Foods', 'Corporate Travel Manager', 'Outbound LinkedIn', 'S&P 500', 'US', null, 78000, 'nouveau', null),
+  ('Élise', 'Schmitt', 'elise.schmitt@icloud.com', '+33666001368', 'Harcourt Retail', 'Responsable RH', 'Demande entrante RH', 'S&P 500', 'US', 'FR', 21000, 'nouveau', 'email personnel'),
+  ('Jade', 'Lefèvre', 'jade.lefevre@soreliabanque.fr', '+33713397902', 'Sorelia Banque', 'Directeur des ressources humaines', 'Outbound LinkedIn', 'CAC 40', 'FR', null, 121000, 'nouveau', null),
+  ('Owen', 'Coleman', 'owen.coleman@yahoo.fr', '+14046659690', 'Aeronor Énergie', 'Director of Employee Experience', 'Outbound LinkedIn', 'CAC 40', 'FR', 'US', 217000, 'nouveau', 'email personnel'),
+  ('Caleb', 'Shaw', 'caleb.shaw@solennelogistique.fr', '+16173416668', 'Solenne Logistique', 'Head of People', 'Outbound LinkedIn', 'CAC 40', 'FR', 'US', 196000, 'nouveau', null),
+  ('Camille', 'Gautier', 'camille.gautier@harcourtretail.com', '+33621606450', 'Harcourt Retail', 'Directeur des ressources humaines', 'Demande entrante RH', 'S&P 500', 'US', 'FR', 21000, 'nouveau', null),
+  ('Nathan', 'Russell', 'nathan.russell@calderfoods.com', '+13129652173', 'Calder Foods', 'HR Business Partner', 'Recommandation', 'S&P 500', 'US', null, 78000, 'nouveau', null),
+  ('Monica', 'Russell', 'monica.russell@yselmemateriaux.fr', '+16175628926', 'Yselme Matériaux', 'Corporate Travel Manager', 'Événement RH', 'CAC 40', 'FR', 'US', 99000, 'nouveau', null),
+  ('Emily', 'Greene', 'emily.greene@opaliamobilite.fr', '+16468923457', 'Opalia Mobilité', 'Workplace Experience Manager', 'Demande entrante RH', 'CAC 40', 'FR', 'US', 107000, 'nouveau', null),
+  ('Léa', 'Henry', 'lea.henry@westbrookfoods.com', '+33725970148', 'Westbrook Foods', 'HR Business Partner', 'Outbound LinkedIn', 'S&P 500', 'US', 'FR', 130000, 'nouveau', null),
+  ('Natalie', 'Lawson', 'natalie.lawson@juniperinsurance.com', '+13053841367', 'Juniper Insurance', 'Corporate Counsel', 'Recommandation', 'S&P 500', 'US', null, 92000, 'nouveau', 'hors persona'),
+  ('Louise', 'Muller', 'louise.muller@lumenindustries.fr', '+33668128664', 'Lumen Industries', 'Directeur des ressources humaines', 'Demande entrante RH', 'CAC 40', 'FR', null, 169000, 'nouveau', null),
+  ('Ethan', 'Bennett', 'ethan.bennett@orange.fr', '+14049691225', 'Varhel Énergie', 'Director of Employee Experience', 'Outbound LinkedIn', 'CAC 40', 'FR', 'US', 230000, 'nouveau', 'email personnel'),
+  ('Élise', 'Marchand', 'elise.marchand@kelysenergie.fr', '+33698527869', 'Kélys Énergie', 'Office Manager', 'Demande entrante RH', 'CAC 40', 'FR', null, 195000, 'nouveau', 'doublon probable (même téléphone)'),
+  ('Hannah', 'Nguyen', 'hannah.nguyen@pinecrestmotors.com', '+13127591587', 'Pinecrest Motors', 'Office Manager', 'Événement RH', 'S&P 500', 'US', null, 75000, 'nouveau', null),
+  ('Jérémy', 'Colin', 'jeremy.colin@bellianeenergie.fr', '+33625570736', 'Belliane Énergie', 'Responsable services généraux', 'Événement RH', 'CAC 40', 'FR', null, 217000, 'nouveau', null),
+  ('Emma', 'Henry', 'emma.henry@senalisbanque.fr', '+33665562822', 'Sénalis Banque', 'Responsable événementiel', null, 'CAC 40', 'FR', null, 58000, 'nouveau', 'source manquante'),
+  ('Priya', 'Bennett', 'priya.bennett@eldrisservices.fr', '+17136585153', 'Eldris Services', 'Head of People', 'Recommandation', 'CAC 40', 'FR', 'US', 92000, 'nouveau', null),
+  ('Côme', 'Deschamps', 'come.deschamps@outlook.fr', '+33611721096', 'Ostrane Matériaux', 'Responsable RH', 'Événement RH', 'CAC 40', 'FR', null, 243000, 'nouveau', 'email personnel'),
+  ('Ismaël', 'Garcia', 'ismael.garcia@salveneenergie.fr', '+33636089212', 'Salvène Énergie', 'Directeur des ressources humaines', 'Outbound LinkedIn', 'CAC 40', 'FR', null, 188000, 'nouveau', null),
+  ('Noémie', 'Schmitt', 'noémie.schmitt@meridianfallsfoods.com', '+33610225434', 'Meridian Falls Foods', 'Responsable événementiel', 'Recommandation', 'S&P 500', 'US', 'FR', 23000, 'nouveau', 'email avec accent'),
+  ('Paul', 'Brunet', 'paul.brunet@veranepharma.fr', '+33752000719', 'Vérane Pharma', 'Office Manager', 'Événement RH', 'CAC 40', 'FR', null, 190000, 'nouveau', null),
+  ('Derek', 'Hughes', 'derek.hughes@ulvanemateriaux.fr', '+16173983937', 'Ulvane Matériaux', 'Corporate Counsel', 'Événement RH', 'CAC 40', 'FR', 'US', 89000, 'nouveau', 'hors persona'),
+  ('Rachel', 'Stone', 'rachel.stone@fairhavenlogistics.com', '+12063760303', 'Fairhaven Logistics', 'Corporate Travel Manager', 'Demande entrante RH', 'S&P 500', 'US', null, 159000, 'nouveau', null),
+  ('Grace', 'Lawson', 'grace.lawson@fenwickholdings.com', '+14159242463', 'Fenwick Holdings', 'Head of People', 'Demande entrante RH', 'S&P 500', 'US', null, 81000, 'nouveau', null),
+  ('Mathis', 'Besnard', 'mathis besnard@vantagefoods.com', '+33794286078', 'Vantage Foods', 'Responsable services généraux', 'Recommandation', 'S&P 500', 'US', 'FR', 128000, 'nouveau', 'email avec espace'),
+  ('Margaux', 'Chevalier', 'margaux.chevalier@thorntonfoods.com', '+33741202390', 'Thornton Foods', 'Responsable juridique', 'Événement RH', 'S&P 500', 'US', 'FR', 38000, 'nouveau', 'hors persona'),
+  ('Monica', 'Sullivan', 'monica.sullivan@delaneindustries.fr', '+17134747304', 'Délane Industries', 'Accountant', 'Événement RH', 'CAC 40', 'FR', 'US', 38000, 'nouveau', 'hors persona'),
+  ('Louise', 'Faure', 'louise.faure@morvanetelecom.fr', '+33767145133', 'Morvane Télécom', 'Chef de projet IT', 'Recommandation', 'CAC 40', 'FR', null, 115000, 'nouveau', 'hors persona'),
+  ('Trevor', 'Hughes', 'trevor.hughes@lakemontfoods.com', '+13128679241', 'Lakemont Foods', 'Corporate Travel Manager', 'Outbound LinkedIn', 'S&P 500', 'US', null, 96000, 'nouveau', null),
+  ('Océane', 'Masson', 'oceane.masson@delaneindustries.fr', '+33682471449', 'Délane Industries', 'Office Manager', 'Outbound LinkedIn', 'CAC 40', 'FR', null, 38000, 'nouveau', null),
+  ('Kevin', 'Griffin', 'kevin.griffin@kestrelbayholdings.com', '+16469065562', 'Kestrel Bay Holdings', 'Office Manager', 'Événement RH', 'S&P 500', 'US', null, 237000, 'nouveau', null),
+  ('Antoine', 'Chevalier', 'antoine.chevalier@valdoredistribution.fr', '+33633232303', 'Valdoré Distribution', 'Responsable juridique', 'Recommandation', 'CAC 40', 'FR', null, 91000, 'nouveau', 'hors persona'),
+  ('Alicia', 'Carter', 'alicia.carter@orange.fr', '+13126103277', 'Sorelia Banque', 'Event Manager', 'Recommandation', 'CAC 40', 'FR', 'US', 121000, 'nouveau', 'email personnel'),
+  ('Sophie', 'Brooks', 'sophie.brooks@kingsleycommunications.com', '+16466910474', 'Kingsley Communications', 'Workplace Experience Manager', 'Événement RH', 'S&P 500', 'US', null, 94000, 'nouveau', null),
+  ('Derek', 'Webb', 'derek.webb@cedarpointretail.com', '+16462499599', 'Cedar Point Retail', 'VP Human Resources', 'Outbound LinkedIn', 'S&P 500', 'US', null, 11000, 'nouveau', null),
+  ('Caleb', 'Ramirez', 'caleb.ramirez@arveletelecom.fr', '+17134775207', 'Arvèle Télécom', 'Head of People', 'Demande entrante RH', 'CAC 40', 'FR', 'US', 94000, 'nouveau', null),
+  ('Romain', 'Clément', 'romain.clement@havrinmateriaux.fr', '+33621581049', 'Havrin Matériaux', 'Développeur', 'Demande entrante RH', 'CAC 40', 'FR', null, 248000, 'nouveau', 'hors persona'),
+  ('Trevor', 'Brooks', 'trevor.brooks@grantoncommunications.com', '+13057694283', 'Granton Communications', 'Event Manager', 'Recommandation', 'S&P 500', 'US', null, 58000, 'nouveau', null),
+  ('Marcus', 'Tran', 'marcus.tran@bellmontmotors.com', '+12125620693', 'Bellmont Motors', 'HR Business Partner', 'Événement RH', 'S&P 500', 'US', null, 39000, 'nouveau', null),
+  ('Rachel', 'Warren', 'rachel.warren@grantoncommunications.com', '+12124130111', 'Granton Communications', 'HR Business Partner', 'Demande entrante RH', 'S&P 500', 'US', null, 58000, 'nouveau', null),
+  ('Trevor', 'Webb', 'trevor.webb@dunmorehealth.com', '+17132010655', 'Dunmore Health', 'HR Business Partner', null, 'S&P 500', 'US', null, 152000, 'nouveau', 'source manquante'),
+  ('Sophie', 'Barnes', 'sophie.barnes@cedarpointretail.com', '+16174653701', 'Cedar Point Retail', 'Data Analyst', 'Recommandation', 'S&P 500', 'US', null, 11000, 'nouveau', 'hors persona'),
+  ('Olivia', 'Fisher', 'olivia.fisher@hollowayinsurance.com', '+13122454556', 'Holloway Insurance', 'HR Business Partner', 'Recommandation', 'S&P 500', 'US', null, 80000, 'nouveau', null),
+  ('Hannah', 'Lawson', 'hannah.lawson@northgatepartners.com', '+13126671449', 'Northgate Partners', 'Corporate Travel Manager', 'Recommandation', 'S&P 500', 'US', null, 226000, 'nouveau', null),
+  ('Emily', 'Carter', 'emily.carter@juniperinsurance.com', '+16467274246', 'Juniper Insurance', 'Workplace Experience Manager', 'Demande entrante RH', 'S&P 500', 'US', null, 92000, 'nouveau', null),
+  ('Trevor', 'Greene', 'trevor.greene@solennelogistique.fr', '+14043194874', 'Solenne Logistique', 'Workplace Experience Manager', 'Demande entrante RH', 'CAC 40', 'FR', 'US', 196000, 'nouveau', null),
+  ('Ismaël', 'Girard', 'ismael.girard@havrinmateriaux.fr', '+33643831420', 'Havrin Matériaux', 'Responsable services généraux', 'Recommandation', 'CAC 40', 'FR', null, 248000, 'nouveau', null),
+  ('Nathan', 'Griffin', 'nathan.griffin@fenwickholdings.com', '+13056933311', 'Fenwick Holdings', 'Office Manager', 'Outbound LinkedIn', 'S&P 500', 'US', null, 81000, 'nouveau', null),
+  ('Megan', 'Warren', 'megan.warren@driftwoodcommunications.com', '+16174405870', 'Driftwood Communications', 'Head of People', 'Demande entrante RH', 'S&P 500', 'US', null, 93000, 'nouveau', null),
+  ('Chloe', 'Carter', 'chloe.carter@driftwoodcommunications.com', '+14049147433', 'Driftwood Communications', 'Software Engineer', 'Demande entrante RH', 'S&P 500', 'US', null, 93000, 'nouveau', 'hors persona'),
+  ('Tyler', 'Foster', 'tyler.foster@pinecrestmotors.com', '+13058634301', 'Pinecrest Motors', 'Head of People', 'Événement RH', 'S&P 500', 'US', null, 75000, 'nouveau', null),
+  ('Hélène', 'Schmitt', 'helene.schmitt@thorntonfoods.com', '+33789227602', 'Thornton Foods', 'Responsable RH', null, 'S&P 500', 'US', 'FR', 38000, 'nouveau', 'source manquante'),
+  ('Monica', 'Powell', 'monica.powell@oakhurstpartners.com', '+16173391731', 'Oakhurst Partners', 'Office Manager', 'Événement RH', 'S&P 500', 'US', null, 69000, 'nouveau', null),
+  ('Caleb', 'Holland', 'caleb.holland@eldrisservices.fr', '+14154887349', 'Eldris Services', 'Office Manager', 'Recommandation', 'CAC 40', 'FR', 'US', 92000, 'nouveau', null),
+  ('Owen', 'Greene', 'owen.greene@bellmontmotors.com', '+14045192319', 'Bellmont Motors', 'Director of Employee Experience', 'Outbound LinkedIn', 'S&P 500', 'US', null, 39000, 'nouveau', null),
+  ('Côme', 'Gautier', 'come.gautier@montalisenergie.fr', '+33760509511', 'Montalis Énergie', 'Responsable juridique', 'Outbound LinkedIn', 'CAC 40', 'FR', null, 108000, 'nouveau', 'hors persona'),
+  ('Olivia', 'Doyle', 'olivia.doyle@gmail.com', '+13122162188', 'Lorvane Mobilité', 'HR Business Partner', 'Événement RH', 'CAC 40', 'FR', 'US', 138000, 'nouveau', 'email personnel'),
+  ('Trevor', 'Cross', 'trevor.cross@ashgrovepartners.com', '+13129311552', 'Ashgrove Partners', 'Corporate Counsel', 'Événement RH', 'S&P 500', 'US', null, 98000, 'nouveau', 'hors persona'),
+  ('Monica', 'Greene', 'monica.greene@ostranemateriaux.fr', '+12066582883', 'Ostrane Matériaux', 'Head of People', 'Événement RH', 'CAC 40', 'FR', 'US', 243000, 'nouveau', null),
+  ('Antoine', 'Muller', 'antoine.muller@outlook.com', '+33634343493', 'Vantage Foods', 'Directeur des ressources humaines', 'Recommandation', 'S&P 500', 'US', 'FR', 128000, 'nouveau', 'email personnel'),
+  ('Sofia', 'Faure', 'sofia.faure@aeronorenergie.fr', '+33691897139', 'Aeronor Énergie', 'Directeur des ressources humaines', 'Outbound LinkedIn', 'CAC 40', 'FR', null, 217000, 'nouveau', null),
+  ('Pauline', 'Perrin', 'pauline.perrin@alterisbanque.fr', '+33721974059', 'Altéris Banque', 'Responsable expérience collaborateur', 'Outbound LinkedIn', 'CAC 40', 'FR', null, 72000, 'nouveau', null),
+  ('Marcus', 'Burke', 'marcus.burke@arveletelecom.fr', '+14048649042', 'Arvèle Télécom', 'Corporate Travel Manager', 'Demande entrante RH', 'CAC 40', 'FR', 'US', 94000, 'nouveau', null),
+  ('Camille', 'Perrin', 'camille.perrin@lumenindustries.fr', '+33661308549', 'Lumen Industries', 'Responsable événementiel', 'Recommandation', 'CAC 40', 'FR', null, 169000, 'nouveau', null);
