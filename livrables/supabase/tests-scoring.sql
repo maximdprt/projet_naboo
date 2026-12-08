@@ -1,6 +1,6 @@
 -- Tests du scoring : la base applique-t-elle exactement le barème du README ?
 -- Tout se passe dans une transaction annulée à la fin (rollback) : aucune donnée ne reste.
--- Si un test échoue, le script s'arrête avec un message « ÉCHEC : … ». Sinon, il affiche « 12 tests réussis ».
+-- Si un test échoue, le script s'arrête avec un message « ÉCHEC : … ». Sinon, il affiche « 12 tests réussis » en résultat.
 -- À lancer dans le SQL Editor de Supabase, ou : psql "$DATABASE_URL" -f livrables/supabase/tests-scoring.sql
 
 begin;
@@ -160,3 +160,6 @@ begin
 end $$;
 
 rollback;
+
+-- Si on arrive ici, tous les tests sont passés (sinon le script s'est arrêté sur « ÉCHEC : … »).
+select '12 tests réussis : la base applique exactement le barème du README' as resultat;
