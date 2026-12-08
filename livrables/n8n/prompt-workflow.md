@@ -43,7 +43,7 @@ Je te joins le dossier `workflow-n8n-scoring-naboo`. Lis tout avant de répondre
 </regles>
 
 <format_de_reponse>
-Étape 1 : le résumé, puis tu t'arrêtes. Après mon « go » : le JSON complet dans un seul bloc de code (ou un fichier `workflow-scoring-leads.json` si tu peux créer des fichiers), puis les étapes de configuration et de test en listes numérotées. Pas de récit de ton raisonnement.
+Étape 1 : le résumé, puis tu t'arrêtes. Après mon « go » : le JSON complet dans un seul bloc de code (ou un fichier nommé workflow-scoring-leads.json si tu peux créer des fichiers), puis les étapes de configuration et de test en listes numérotées. Pas de récit de ton raisonnement.
 </format_de_reponse>
 
 <fait_quand>
