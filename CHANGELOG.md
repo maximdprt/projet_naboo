@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (17 h 15) : kit pour construire le workflow n8n
+
+- `livrables/n8n/prompt-workflow.md` : le prompt à donner à un assistant IA, avec le kit en pièce jointe, pour écrire le workflow n8n importable.
+- Kit zip envoyé au collègue chargé du workflow : guide, code et tests, barème (README et `scoring_rules` en CSV), leads d'exemple, fichiers de la base.
+
 ## 8 décembre 2026 (17 h) : le scoring passe à n8n
 
 - Décision du groupe : le workflow n8n (Gemini) note les leads ; la base ne calcule plus, elle trie.
