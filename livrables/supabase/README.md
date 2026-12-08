@@ -15,6 +15,7 @@ Dans Supabase : SQL Editor, New query, puis lancer les trois fichiers dans l'ord
 | `02-exemples.sql` | 12 companies, 11 contacts, 7 deals, 8 activités |
 | `03-leads-events-requetes.sql` | leads, events (notre objet métier), les deux vues du CEO, 6 leads et 7 events d'exemple |
 | `04-import-leads.sql` | 8 colonnes ajoutées à `leads` (prénom, nom, téléphone, poste, indice, pays de la filiale, effectif, problèmes détectés) et import de 99 leads depuis `Naboo-leads-import.csv` |
+| `05-tri-leads.sql` | Tri : 16 leads douteux déplacés dans `leads_rejetes` avec leur raison (5 emails inutilisables, 10 emails personnels, 1 doublon) ; 83 leads gardés |
 
 Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
 

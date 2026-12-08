@@ -2,6 +2,12 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (14 h) : tri des leads
+
+- 16 leads déplacés de `leads` vers `leads_rejetes`, avec la raison : 5 emails inutilisables, 10 emails personnels (identité non vérifiable), 1 doublon probable (Éli Marchand).
+- 83 leads importés gardés : 63 propres, 15 hors persona et 5 sans source, toujours signalés dans `data_issues`.
+- Rien n'est effacé : un lead rejeté peut être remis dans `leads`.
+
 ## 8 décembre 2026 (13 h 30) : import des leads
 
 - Fichier `Naboo-leads.csv` (100 lignes) : 1 doublon exact retiré, 99 leads importés dans Supabase.
