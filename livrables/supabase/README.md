@@ -7,7 +7,7 @@ Question du pari : quel groupe signer en contrat multinational, dans quels pays,
 
 ## Installer (projet vide)
 
-Dans Supabase : SQL Editor, New query, puis lancer les trois fichiers dans l'ordre.
+Dans Supabase : SQL Editor, New query, puis lancer les fichiers dans l'ordre.
 
 | Fichier | Contenu |
 |---|---|
@@ -17,6 +17,7 @@ Dans Supabase : SQL Editor, New query, puis lancer les trois fichiers dans l'ord
 | `04-import-leads.sql` | 8 colonnes ajoutées à `leads` (prénom, nom, téléphone, poste, indice, pays de la filiale, effectif, problèmes détectés) et import de 99 leads depuis `Naboo-leads-import.csv` |
 | `05-tri-leads.sql` | Tri : 16 leads douteux déplacés dans `leads_rejetes` avec leur raison (5 emails inutilisables, 10 emails personnels, 1 doublon) ; 83 leads gardés |
 | `06-securite-temps-reel.sql` | Accès réservé aux emails de `team_members` (RLS), aucun accès anonyme, pas de suppression depuis l'application ; temps réel activé sur les 6 tables |
+| `07-scoring-leads.sql` | Scoring fit × intent (cours de mardi) : tables `scoring_rules` (points modifiables) et `lead_scores`, calcul automatique à chaque lead (trigger), routage par région (KAM France, KAM États-Unis, KAM Europe), vue `v_leads_chauds`, « Qui j'appelle » limité aux leads P1 ; suppression des policies « tout utilisateur connecté » créées par Cursor |
 
 Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
 
@@ -40,6 +41,19 @@ select * from v_combien_on_signe_31_decembre;                  -- combien on sig
 
 Avec les exemples : 9 appels à passer cette semaine, et 338 000 euros pondérés à signer d'ici le 31 décembre
 (extension Danone : 120 000 euros à 60 % ; renouvellement Société Générale : 380 000 euros à 70 %).
+
+## Le scoring des leads (fit × intent)
+
+- **Fit** (la bonne personne dans la bonne boîte, sur 100) : poste (40), taille du groupe (30), CAC 40 ou S&P 500 (20), contact en filiale (10).
+- **Intent** (le bon moment, sur 100) : source (60), fraîcheur (30 le premier jour, 15 la première semaine), plusieurs leads de la même entreprise (10).
+- Fit et intent à 60 ou plus : P1, à appeler cette semaine. Fit seul : P2, à nurturer. Intent seul : P3, piège. Aucun : P4, ne pas contacter.
+
+Résultat au 8 décembre : 46 leads P1 (30 aux États-Unis, 16 en France), 20 P2, 19 P3, 4 P4.
+La fraîcheur baisse avec le temps : lancer `select rescore_leads();` chaque heure (n8n ou pg_cron).
+
+```sql
+select * from v_leads_chauds where priority = 'P1' order by region, lead_score desc;   -- qui appeler, par région
+```
 
 ## Ce qui est vrai, ce qui est fictif
 

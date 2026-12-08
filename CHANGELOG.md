@@ -2,6 +2,15 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (16 h) : scoring des leads et prompt Cursor v2
+
+- `livrables/supabase/07-scoring-leads.sql`, appliqué dans Supabase : scoring fit × intent (cours de mardi), règles de points dans `scoring_rules`,
+  résultat dans `lead_scores`, routage par région, vue `v_leads_chauds`. 46 leads P1 (30 aux États-Unis, 16 en France), 20 P2, 19 P3, 4 P4.
+- « Qui j'appelle cette semaine » ne remonte plus que les leads P1 sans réponse (au lieu des 83 leads importés).
+- Suppression des policies « tout utilisateur connecté » créées par Cursor : seul `team_members` donne accès.
+- `livrables/prompts/cursor-crm-naboo-v2.md` : palette de Naboo, page Objectif 2027 (×10), carte des pays à ouvrir, salle de tri des leads en temps réel.
+- Écart à trancher : le groupe vise le ×10 en 2027 ; `pari.md` le place vers 2028 (1 milliard de dollars de volume en 2027 donne environ ×7,5).
+
 ## 8 décembre 2026 (14 h 15) : sécurité et temps réel
 
 - Table `team_members` et fonction `is_team_member()` : seuls les emails de l'équipe lisent et écrivent ; la clé publique ne lit rien ; aucune suppression depuis l'application.
