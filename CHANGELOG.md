@@ -2,6 +2,12 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (14 h 15) : sécurité et temps réel
+
+- Table `team_members` et fonction `is_team_member()` : seuls les emails de l'équipe lisent et écrivent ; la clé publique ne lit rien ; aucune suppression depuis l'application.
+- Temps réel : companies, contacts, deals, activities, leads et events publiés dans `supabase_realtime`, avec les anciennes valeurs (replica identity full).
+- À trancher : 3 policies par table créées par ailleurs (`*_authenticated`, « tout utilisateur connecté ») annulent la restriction à l'équipe.
+
 ## 8 décembre 2026 (14 h) : tri des leads
 
 - 16 leads déplacés de `leads` vers `leads_rejetes`, avec la raison : 5 emails inutilisables, 10 emails personnels (identité non vérifiable), 1 doublon probable (Éli Marchand).
