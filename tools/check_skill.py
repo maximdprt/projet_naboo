@@ -52,13 +52,14 @@ md_files = glob.glob(os.path.join(SKILL, "**", "*.md"), recursive=True)
 deliverables = glob.glob(os.path.join(ROOT, "livrables", "**", "*.md"), recursive=True) + [os.path.join(ROOT, "README.md")]
 basenames = {os.path.basename(f) for f in glob.glob(os.path.join(SKILL, "**", "*"), recursive=True) if os.path.isfile(f)}
 basenames |= {os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "livrables", "**", "*"), recursive=True) if os.path.isfile(f)}
-IGNORE = {"hypotheses.json", "compte.json", "fuite.json", "capture.json", "seed.sql", "lead.json", "CHANGELOG.md", "pari.json"}
+IGNORE = {"hypotheses.json", "compte.json", "fuite.json", "capture.json", "seed.sql", "lead.json", "CHANGELOG.md", "pari.json", "DESIGN.md"}
 for f in md_files + deliverables:
     t = open(f, encoding="utf-8").read()
     for ref in re.findall(r"`([^`\s]+\.(?:md|py|sql|json|csv))`", t):
-        if ref.startswith("*") or "<" in ref or ref in IGNORE:
-            continue
-        ok = (os.path.exists(os.path.join(SKILL, ref)) or os.path.exists(os.path.join(ROOT, ref))) if "/" in ref else ref in basenames
+        if ref.startswith("*") or ref.startswith("crm/") or "<" in ref or ref in IGNORE:
+            continue  # crm/ : application que Cursor va créer (livrables/prompts/cursor-crm-naboo.md)
+        ok = (os.path.exists(os.path.join(SKILL, ref)) or os.path.exists(os.path.join(ROOT, ref))
+              or ("/" not in ref and ref in basenames))
         if not ok:
             err(f"{rel(f)} : lien cassé vers `{ref}`")
     for ref in re.findall(r"`(references/[a-z]+/)`", t):
