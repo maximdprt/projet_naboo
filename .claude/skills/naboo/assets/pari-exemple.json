@@ -1,0 +1,20 @@
+{
+  "_note": "Pari du groupe (récap du jour 1, 7 décembre 2026) : Naboo a un quart des entreprises du CAC 40 et du S&P 500, objectif ×10 sur le chiffre d'affaires. Le quart n'est sourcé que pour le CAC 40 sous contrat exclusif. Pays par groupe et taille d'événement = hypothèses du projet. Voir references/growth/pari.md.",
+  "indices": [
+    {"nom": "CAC 40 (France)", "entreprises": 40},
+    {"nom": "S&P 500 (États-Unis)", "entreprises": 500}
+  ],
+  "part_deja_cliente": 0.25,
+  "cibles_annoncees_par_le_groupe": 430,
+  "ca_depart": 17000000,
+  "annee_depart": 2025,
+  "multiple": 10,
+  "take_rate": 0.15,
+  "part_du_gap_par_les_cibles": 1.0,
+  "pays_par_groupe": 5,
+  "personnes_par_evenement": 50,
+  "jours_par_evenement": 1.7,
+  "cout_par_personne_jour": 285,
+  "taux_de_gain": [1.0, 0.5, 0.25],
+  "revenu_moyen_par_client_actuel": 4250
+}

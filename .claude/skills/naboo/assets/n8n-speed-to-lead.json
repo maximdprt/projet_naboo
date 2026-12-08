@@ -1,0 +1,538 @@
+{
+  "name": "Naboo : speed to lead (brief 1)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Speed to lead (brief 1)\nFormulaire → lead dans le CRM → Clay → score et routage → email automatique → alerte Slack → relance à 30 minutes → escalade à 1 heure.\n\nÀ configurer : identifiants Postgres, Slack et SMTP ; variable CLAY_WEBHOOK_URL ; équipe dans le nœud « Score et routage ».\nModèle non testé dans n8n : importe-le, puis lance les 10 demandes de test du brief 1.",
+        "height": 220,
+        "width": 520
+      },
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "naboo-demande-demo",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Formulaire demande de démo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into leads (received_at, channel, source, company_name, contact_name, email, country, status) values (now(), 'demande de démo', 'direct', $1, $2, $3, $4, 'nouveau') returning id;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.company, $json.body.name, $json.body.email, $json.body.country] }}"
+        }
+      },
+      "name": "Créer le lead",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "A_CONFIGURER",
+          "name": "CRM Naboo (Postgres ou Supabase)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.CLAY_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ email: $('Formulaire demande de démo').first().json.body.email, company: $('Formulaire demande de démo').first().json.body.company }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "name": "Enrichir avec Clay",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select tm.full_name as kam, (g.segment = 'CAC 40') as cac40 from groups g join framework_contracts fc on fc.group_id = g.id left join team_members tm on tm.id = g.kam_id where lower(g.name) = lower($1) and fc.end_date >= current_date limit 1;",
+        "options": {
+          "queryReplacement": "={{ [$('Formulaire demande de démo').first().json.body.company] }}"
+        }
+      },
+      "name": "Chercher un contrat",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "A_CONFIGURER",
+          "name": "CRM Naboo (Postgres ou Supabase)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Score et routage : mêmes règles que scripts/lead_router.py (si tu changes une règle, change-la aux deux endroits).\nconst SENIORITY = { 'dirigeant': 30, 'head of': 25, 'manager': 15, 'stagiaire': 0, 'autre': 5 };\nconst PERSONA = ['achats', 'cfo', 'rh', 'office manager', 'communication', 'marketing', \"chef d'équipe\"];\nconst PRIORITY = ['US', 'GB', 'DE'];\nconst PERSONAL = ['gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'icloud.com', 'hotmail.fr', 'orange.fr', 'free.fr'];\nconst REGION = { FR: 'France', BE: 'France', LU: 'France', GB: 'Royaume-Uni', IE: 'Royaume-Uni', DE: 'Allemagne', AT: 'Allemagne', US: 'Amérique du Nord', CA: 'Amérique du Nord' };\nconst CHANNEL = { 'France': '#leads-france', 'Royaume-Uni': '#leads-uk', 'Allemagne': '#leads-dach', 'Europe': '#leads-europe', 'Amérique du Nord': '#leads-north-america' };\n// Remplace par la vraie équipe (ou lis-la dans la table team_members).\nconst SDR = { 'France': ['Camille Martin', 'Hugo Bernard'], 'Royaume-Uni': ['Oliver Taylor'], 'Allemagne': ['Jonas Müller'], 'Europe': ['Sofia Rossi'], 'Amérique du Nord': ['Ethan Johnson', 'Ava Brown'] };\nconst MANAGER = { 'France': 'Inès Durand', 'Royaume-Uni': 'Amelia Smith', 'Allemagne': 'Mia Schmidt', 'Europe': 'Marco Rossi', 'Amérique du Nord': 'Nathan Brown' };\n\nconst lead = $('Formulaire demande de démo').first().json.body;\nconst enrich = $('Enrichir avec Clay').first().json;           // seniority, function, employees, phone\nconst contract = $('Chercher un contrat').first().json || {};   // kam si le groupe est sous contrat\nconst leadId = $('Créer le lead').first().json.id;\n\nconst employees = Number(enrich.employees || 0);\nlet score = SENIORITY[(enrich.seniority || 'autre').toLowerCase()] ?? 5;\nif (PERSONA.includes((enrich.function || '').toLowerCase())) score += 20;\nscore += employees > 5000 ? 30 : employees >= 1000 ? 20 : employees >= 250 ? 10 : 5;\nif (PRIORITY.includes(lead.country)) score += 10;\nif (contract.kam) score += 10;\nif (PERSONAL.includes((lead.email || '').split('@').pop().toLowerCase())) score -= 20;\nscore = Math.max(0, Math.min(100, score));\nconst niveau = score >= 70 ? 'chaud' : score >= 40 ? 'tiède' : 'froid';\n\nconst potentiel = contract.cac40 ? 500000 : employees > 5000 ? 150000 : employees >= 250 ? 12000 : (lead.country === 'US' ? 5000 : 4250);\nconst region = REGION[lead.country] || 'Europe';\n\nlet proprietaire;\nif (contract.kam) {\n  proprietaire = contract.kam;\n} else {\n  const list = SDR[region] || [];\n  const data = $getWorkflowStaticData('global');\n  data.rr = data.rr || {};\n  const i = (data.rr[region] || 0) % Math.max(list.length, 1);\n  data.rr[region] = (data.rr[region] || 0) + 1;\n  proprietaire = list.length ? list[i] : MANAGER[region];\n}\n\nreturn [{ json: { lead_id: leadId, score, niveau, potentiel, region, canal_slack: CHANNEL[region], proprietaire,\n  responsable_pays: MANAGER[region], seniority: enrich.seniority || 'autre', in_persona: PERSONA.includes((enrich.function || '').toLowerCase()),\n  phone_found: !!enrich.phone, company: lead.company, contact: lead.name, besoin: lead.message || '', country: lead.country } }];"
+      },
+      "name": "Score et routage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update leads set score = $1, seniority = $2, in_persona = $3, phone_found = $4, estimated_annual_revenue = $5, routing_region = $6, owner_id = (select id from team_members where full_name = $7 limit 1), assigned_at = now() where id = $8;",
+        "options": {
+          "queryReplacement": "={{ [$json.score, $json.seniority, $json.in_persona, $json.phone_found, $json.potentiel, $json.region, $json.proprietaire, $json.lead_id] }}"
+        }
+      },
+      "name": "Enregistrer score et propriétaire",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "A_CONFIGURER",
+          "name": "CRM Naboo (Postgres ou Supabase)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "equipe@naboo.example",
+        "toEmail": "={{ $('Formulaire demande de démo').first().json.body.email }}",
+        "subject": "Votre demande de démo Naboo",
+        "emailFormat": "text",
+        "text": "=Bonjour {{ $('Formulaire demande de démo').first().json.body.name }},\n\nMerci pour votre demande. {{ $('Score et routage').first().json.proprietaire }} vous rappelle très vite. Vous pouvez aussi réserver un créneau ici : [lien de prise de rendez-vous].\n\nL'équipe Naboo",
+        "options": {}
+      },
+      "name": "Réponse automatique",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        -120
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "A_CONFIGURER",
+          "name": "Email commercial Naboo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update leads set first_response_at = now(), first_response_mode = 'email automatique' where id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$('Score et routage').first().json.lead_id] }}"
+        }
+      },
+      "name": "Noter la première réponse",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1540,
+        -120
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "A_CONFIGURER",
+          "name": "CRM Naboo (Postgres ou Supabase)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Score et routage').first().json.canal_slack }}"
+        },
+        "text": "={{ $('Score et routage').first().json.niveau === 'chaud' ? '🔥 Lead chaud' : 'Nouveau lead' }} — potentiel {{ $('Score et routage').first().json.potentiel.toLocaleString('fr-FR') }} euros par an\nEntreprise : {{ $('Score et routage').first().json.company }} · {{ $('Score et routage').first().json.country }}\nContact : {{ $('Score et routage').first().json.contact }} ({{ $('Score et routage').first().json.seniority }})\nScore : {{ $('Score et routage').first().json.score }}/100\nPropriétaire : {{ $('Score et routage').first().json.proprietaire }} — à appeler dans l'heure",
+        "otherOptions": {}
+      },
+      "name": "Alerte Slack de la région",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        120
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "A_CONFIGURER",
+          "name": "Slack Naboo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "minutes"
+      },
+      "name": "Attendre 30 minutes",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select (called_at is not null) as appele from leads where id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$('Score et routage').first().json.lead_id] }}"
+        }
+      },
+      "name": "Appel fait à 30 minutes ?",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1760,
+        120
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "A_CONFIGURER",
+          "name": "CRM Naboo (Postgres ou Supabase)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.appele }}",
+              "value2": false
+            }
+          ]
+        }
+      },
+      "name": "Pas encore appelé (30 minutes)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Score et routage').first().json.canal_slack }}"
+        },
+        "text": "=⏰ {{ $('Score et routage').first().json.proprietaire }}, le lead {{ $('Score et routage').first().json.company }} attend depuis 30 minutes (potentiel {{ $('Score et routage').first().json.potentiel.toLocaleString('fr-FR') }} euros par an).",
+        "otherOptions": {}
+      },
+      "name": "Relancer le propriétaire",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        60
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "A_CONFIGURER",
+          "name": "Slack Naboo"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "minutes"
+      },
+      "name": "Attendre encore 30 minutes",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select (called_at is not null) as appele from leads where id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$('Score et routage').first().json.lead_id] }}"
+        }
+      },
+      "name": "Appel fait à 1 heure ?",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        2640,
+        60
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "A_CONFIGURER",
+          "name": "CRM Naboo (Postgres ou Supabase)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.appele }}",
+              "value2": false
+            }
+          ]
+        }
+      },
+      "name": "Pas encore appelé (1 heure)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        2860,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Score et routage').first().json.canal_slack }}"
+        },
+        "text": "=🚨 {{ $('Score et routage').first().json.responsable_pays }} : le lead {{ $('Score et routage').first().json.company }} n'a pas été rappelé après 1 heure. Propriétaire : {{ $('Score et routage').first().json.proprietaire }}.",
+        "otherOptions": {}
+      },
+      "name": "Escalader au responsable pays",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        0
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "A_CONFIGURER",
+          "name": "Slack Naboo"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Formulaire demande de démo": {
+      "main": [
+        [
+          {
+            "node": "Créer le lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer le lead": {
+      "main": [
+        [
+          {
+            "node": "Enrichir avec Clay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrichir avec Clay": {
+      "main": [
+        [
+          {
+            "node": "Chercher un contrat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chercher un contrat": {
+      "main": [
+        [
+          {
+            "node": "Score et routage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score et routage": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer score et propriétaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer score et propriétaire": {
+      "main": [
+        [
+          {
+            "node": "Réponse automatique",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alerte Slack de la région",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réponse automatique": {
+      "main": [
+        [
+          {
+            "node": "Noter la première réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerte Slack de la région": {
+      "main": [
+        [
+          {
+            "node": "Attendre 30 minutes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Appel fait à 30 minutes ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appel fait à 30 minutes ?": {
+      "main": [
+        [
+          {
+            "node": "Pas encore appelé (30 minutes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pas encore appelé (30 minutes)": {
+      "main": [
+        [
+          {
+            "node": "Relancer le propriétaire",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Relancer le propriétaire": {
+      "main": [
+        [
+          {
+            "node": "Attendre encore 30 minutes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre encore 30 minutes": {
+      "main": [
+        [
+          {
+            "node": "Appel fait à 1 heure ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appel fait à 1 heure ?": {
+      "main": [
+        [
+          {
+            "node": "Pas encore appelé (1 heure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pas encore appelé (1 heure)": {
+      "main": [
+        [
+          {
+            "node": "Escalader au responsable pays",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,120 @@
+# Historique des changements
+
+Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
+
+## 8 décembre 2026 (16 h 45) : le scoring retenu, vérifié et automatique
+
+- Le groupe retient ce système de scoring.
+- `livrables/supabase/tests-scoring.sql` : 12 tests (barème identique au README, P1, comité d'achat, rescoring des voisins, engagement, doublon, piège, email personnel, nurture, pays non couvert, fraîcheur, cohérence des P1). Réussis en local et dans Supabase.
+- `livrables/supabase/10-tri-automatique.sql`, appliqué : pg_cron recalcule tous les leads chaque heure à la cinquième minute.
+- `README.md` : secteur « mobilité » ajouté ; nouvelles parties « Le tri se fait tout seul », « Ce que chaque fiche donne au commercial », « Vérifier que la base applique exactement ce barème ».
+- `livrables/prompts/cursor-scoring-leads.md` : prompt Cursor pour brancher le scoring dans le CRM (ajout et import de leads scorés à l'entrée, liste triée en temps réel, explications identiques au README, page Barème).
+
+## 8 décembre 2026 (16 h 15) : le scoring expliqué dans le README
+
+- `README.md` : nouvelle section « Le scoring des leads ». Chaque critère du fit et de l'intent, avec ses points, la raison du critère et la raison du nombre de points ; les quatre cases, le seuil de 60 et les garde-fous.
+
+## 8 décembre 2026 (15 h 45) : scoring détaillé au maximum
+
+- `livrables/supabase/09-scoring-detaille.sql`, appliqué dans Supabase. Fit sur cinq critères (poste 35, taille 25, ICP 15, secteur 10,
+  multinational 15) et intent sur quatre (source 50, fraîcheur 25, comité d'achat 15, engagement 10).
+- 13 champs ajoutés : secteur (déduit du nom, à confirmer), compte connu, détail JSON, fiabilité, ce qui manque pour passer P1, comité d'achat,
+  valeur potentielle (hypothèses du skill : modèle « Apple » et pari ×10), accroche, questions de qualification, séquence de nurture.
+- Classement par région et statut d'échéance dans `v_leads_chauds`.
+- Renommages faits par le groupe dans le Table Editor, gardés : `sales_angle` devenu `description_leads`, `next_action_due` devenu `next_action_`,
+  `scored_at` supprimée. Le calcul a été adapté (avant la correction, toute écriture sur un lead échouait).
+- Résultat : 48 P1 (29 aux États-Unis, 19 en France), 19 P2, 29 P3, 9 P4.
+- `livrables/scoring-leads.md` et le prompt Cursor v2 mis à jour.
+
+## 8 décembre 2026 (15 h) : une seule table de leads et le système de scoring
+
+- `livrables/supabase/08-table-leads-unique.sql`, appliqué dans Supabase : les 16 leads écartés reviennent dans `leads` ;
+  `lead_scores` et `leads_rejetes` sont supprimées après contrôle (aucune ligne perdue). 16 champs ajoutés : scores, priorité,
+  raison du score, rôle, qualité de la donnée, doublon, canal, prochaine action et échéance, angle d'approche.
+- Garde-fous : email personnel = fit plafonné à 40 ; doublon = P4 (Éli Marchand, doublon d'Élise Marchand) ; pays non couvert par Naboo = moins 20.
+- Résultat : 105 leads, 50 P1 (30 aux États-Unis, 20 en France), 21 P2, 27 P3, 7 P4.
+- `livrables/scoring-leads.md` : le système de scoring complet (barème, garde-fous, quatre cases, exemples, version LLM pour n8n).
+- Prompt Cursor v2 mis à jour pour la table unique.
+
+## 8 décembre 2026 (16 h) : scoring des leads et prompt Cursor v2
+
+- `livrables/supabase/07-scoring-leads.sql`, appliqué dans Supabase : scoring fit × intent (cours de mardi), règles de points dans `scoring_rules`,
+  résultat dans `lead_scores`, routage par région, vue `v_leads_chauds`. 46 leads P1 (30 aux États-Unis, 16 en France), 20 P2, 19 P3, 4 P4.
+- « Qui j'appelle cette semaine » ne remonte plus que les leads P1 sans réponse (au lieu des 83 leads importés).
+- Suppression des policies « tout utilisateur connecté » créées par Cursor : seul `team_members` donne accès.
+- `livrables/prompts/cursor-crm-naboo-v2.md` : palette de Naboo, page Objectif 2027 (×10), carte des pays à ouvrir, salle de tri des leads en temps réel.
+- Écart à trancher : le groupe vise le ×10 en 2027 ; `pari.md` le place vers 2028 (1 milliard de dollars de volume en 2027 donne environ ×7,5).
+
+## 8 décembre 2026 (14 h 15) : sécurité et temps réel
+
+- Table `team_members` et fonction `is_team_member()` : seuls les emails de l'équipe lisent et écrivent ; la clé publique ne lit rien ; aucune suppression depuis l'application.
+- Temps réel : companies, contacts, deals, activities, leads et events publiés dans `supabase_realtime`, avec les anciennes valeurs (replica identity full).
+- À trancher : 3 policies par table créées par ailleurs (`*_authenticated`, « tout utilisateur connecté ») annulent la restriction à l'équipe.
+
+## 8 décembre 2026 (14 h) : tri des leads
+
+- 16 leads déplacés de `leads` vers `leads_rejetes`, avec la raison : 5 emails inutilisables, 10 emails personnels (identité non vérifiable), 1 doublon probable (Éli Marchand).
+- 83 leads importés gardés : 63 propres, 15 hors persona et 5 sans source, toujours signalés dans `data_issues`.
+- Rien n'est effacé : un lead rejeté peut être remis dans `leads`.
+
+## 8 décembre 2026 (13 h 30) : import des leads
+
+- Fichier `Naboo-leads.csv` (100 lignes) : 1 doublon exact retiré, 99 leads importés dans Supabase.
+- 8 colonnes ajoutées à `leads` pour ne rien perdre : `first_name`, `last_name`, `phone`, `job_title`, `stock_index`, `subsidiary_country`, `employees`, `data_issues`.
+- Qualité : 62 leads propres ; 37 signalés dans `data_issues` (15 hors persona, 10 emails personnels, 5 sources manquantes, 5 emails mal formés, 2 doublons probables). Rien n'est corrigé au hasard.
+
+## 8 décembre 2026 (midi) : le CRM du groupe dans Supabase
+
+- Modèle V2 décidé par le groupe : companies (noms de colonnes du groupe : id, nom, pays, secteur, statut, filiale, owner_id, siret_ein, nb_employee, type),
+  contacts, deals, activities, puis leads et events (notre objet métier, chiffre d'affaires = 15 % du montant réservé).
+- Pari reformulé par le groupe : ×10 en 2027, avec des contrats multinationaux signés au niveau du groupe (à reporter dans `references/growth/pari.md` une fois validé).
+- `livrables/supabase/` : tables, exemples (clients réels cités par la presse, personnes et montants fictifs), vues « Qui j'appelle cette semaine »
+  et « Combien on signe d'ici le 31 décembre » (338 000 euros pondérés avec les exemples). Appliqué au projet Supabase du groupe.
+- Google Sheet `CRM_naboo` : 6 onglets avec les mêmes en-têtes. Board Miro : modèle V1 et V2.
+
+## 8 décembre 2026
+
+Source : récap du jour 1 et slides du jour 1 (sources 40 et 41), plus les compositions des indices (sources 42 à 44).
+
+- **Le pari recalculé** (`references/growth/pari.md`) : 540 entreprises (CAC 40 + S&P 500), un quart = 135, **405 cibles** et non 430 ;
+  ×10 depuis 17 millions d'euros = 170 millions d'euros, vers 2028 ; environ 378 000 euros par groupe gagné ; quart sourcé pour le CAC 40 seulement.
+  Nouvelle commande `projection.py pari`, liste `assets/cibles-indices.csv` (composition du CAC 40 de décembre 2025, S&P 500 au 4 décembre 2026).
+- Hypothèses ajoutées dans `working-assumptions.md` : part des grands groupes déjà clients, objectif ×10, 5 pays par groupe, conversion 15 % contre 5 %.
+- Commission : 15 % maintenu ; conflit signalé avec une source de 2024 à 6 % (`company.md`, `pari.md`).
+- Équipe : environ 180 salariés selon Naboo (février 2026), ajouté à la chronologie.
+- Notes de cours : programme, question du CEO par jour, trois règles, notation (le récap prime sur les slides), contenu du repo, niveaux du Demo Day,
+  fiches mémo (iceberg, boucles, théorie des contraintes, Minto, RevOps), iceberg appliqué à Naboo, sécurité des clés API.
+- Fuites : le chiffre exact du cours pour chacune des 8 étapes ; formule volume × écart de taux × valeur ; Clay : 34,5 heures en moyenne, « une question, pas une preuve ».
+  La commande `fuite` accepte la conversion rapide et lente.
+- CRM : champs `groups.index_membership`, `groups.is_target`, `contacts.is_decision_maker`, `opportunities.probability`, `opportunities.last_activity_at`,
+  `framework_contracts.renewal_contacted_at` ; table `support_tickets` ; vue `v_account_health` (score de santé) ; requêtes 13 à 21
+  (dont 13 « Qui j'appelle cette semaine » et 14 « Combien on signe d'ici le 31 décembre »). 22 requêtes testées ; totaux 2025 inchangés.
+- Brief 8 (réclamations client, agent ops) et fiche de l'agent 12 ; `scripts/ops_guard.py` et 10 réclamations de test (10 sur 10).
+- Pitch : format de 15 minutes, slide 7 « notre pari », réponses du jury sur le pari.
+- Livrables de vendredi : `schema.sql` à la racine, dossier `livrables/` (briefs à signer, prompts, jeux de test, fiche d'évaluation, réponses de jeudi,
+  registre des agents, réponses aux questions du CEO).
+- Contrôles : liens depuis la racine du dépôt, `schema.sql` identique, liste des cibles, test du brief 8, recherche de clés API.
+
+## 7 décembre 2026 (après-midi)
+
+- Recherches ajoutées (sources 31 à 39) : rachat de pro-ven (environ 30 millions d'euros de volume, 20 salariés, financé moitié capital moitié dette,
+  ensemble d'environ 300 millions de dollars d'événements gérés) ; volume de 12 millions de dollars par mois fin 2025 ; clients américains L'Oréal, GE Waters, Plaid, PG&E ;
+  Allianz en Allemagne ; États-Unis priorité de 2027 ; ouvertures 2025 (Espagne, Italie, Portugal) et Asie-Pacifique ; carte de paiement MICE ;
+  37 pays ; valorisation estimée ; marché européen de plus de 65 milliards d'euros.
+- Nouvelle estimation : rythme de chiffre d'affaires 2026 d'environ 35 millions d'euros par an (hypothèse H13 à faire confirmer).
+- Seed daté de novembre 2023 (annoncé en février 2024), selon FrenchWeb.
+- Brief 1 rendu exécutable : `scripts/lead_router.py` (score et routage) et `assets/test-leads.json` (10 demandes de test, 10 sur 10 réussies).
+- Workflow n8n du speed to lead (`assets/n8n-speed-to-lead.json`), mêmes règles que le script Python ; import dans n8n à tester.
+- Contrôles automatiques : `tools/check_skill.py`, `tools/run_sql_tests.py`, GitHub Action.
+- Tests du skill : `tests/cases.json` et `tools/check_output.py`.
+- Ajout du journal des décisions et des rôles (`references/course/decisions.md`) et des exemples à ne pas faire / à faire (`references/examples.md`).
+
+## 7 décembre 2026
+
+- Création du skill unique `naboo`, qui remplace les six skills séparés de la première version
+  (naboo-business-context, naboo-growth-model, naboo-crm-blueprint, naboo-ai-agents, naboo-ceo-discovery, naboo-pitch).
+- Ajout des 7 one-page briefs (méthode du cours : problème, métrique qui bouge, données nécessaires, test écrit avant la construction).
+- Ajout des notes de cours du lundi : direction du projet, baignoire et fuites, exemple de la demande de démo, parcours automatisé, livrable de fin de journée.
+- CRM : schéma SQL (17 tables), générateur de données d'exemple, 13 requêtes testées sur Postgres 16.
+- Corrections de faits : seed de 7,5 millions d'euros (février 2024) mené par ISAI, Kima Ventures et Better Angle, avec CapHorn et MAIF Avenir (et non Daphni) ;
+  pre-seed de 1,96 million d'euros ; croissance du chiffre d'affaires 2025 de +70 % (les 260 % annoncés concernent sans doute le volume).

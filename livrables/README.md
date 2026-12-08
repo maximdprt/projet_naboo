@@ -1,0 +1,38 @@
+# Livrables du groupe Naboo
+
+Ce que le repo doit contenir **vendredi 11 décembre à 9 h** (récap du lundi), et où le trouver.
+Le contexte partagé (faits, hypothèses, CRM, agents, pitch) est dans le skill : `.claude/skills/naboo/`.
+
+| Élément demandé | Fichier | État |
+|---|---|---|
+| Le contexte partagé | `.claude/skills/naboo/SKILL.md` | prêt |
+| Le schéma du CRM | `schema.sql` (racine du repo) | prêt, testé sur Postgres 16 |
+| Le CRM construit par le groupe (Miro, puis Google Sheet, puis Supabase) | `livrables/supabase/README.md` | appliqué dans Supabase le 8 décembre |
+| Le système de scoring des leads (fit × intent) | `livrables/scoring-leads.md` | appliqué dans Supabase le 8 décembre |
+| Le prompt Cursor du CRM (palette Naboo, ×10 en 2027, leads) | `livrables/prompts/cursor-crm-naboo-v2.md` | prêt |
+| Le prompt Cursor du scoring (leads scorés à l'entrée, tri en temps réel, page Barème) | `livrables/prompts/cursor-scoring-leads.md` | prêt |
+| Les briefs signés | `livrables/briefs-signes.md` | à signer |
+| Les prompts | `livrables/prompts/agent-revenue.md`, `livrables/prompts/agent-ops.md` | premier jet |
+| Les jeux de test | `livrables/tests/agent-revenue.md`, `livrables/tests/agent-ops.md` | écrits avant le build |
+| La fiche d'évaluation | `livrables/fiche-evaluation.md` | à remplir après les tests |
+| Les réponses aux 3 questions de jeudi | `livrables/reponses-jeudi.md` | à remplir jeudi |
+| Le registre des agents (niveau 3 du Demo Day) | `livrables/registre-agents.md` | à compléter (responsables) |
+| Les réponses aux questions du CEO, jour par jour | `livrables/checkpoints.md` | lundi et mardi prêts |
+
+## Les règles de la semaine
+
+1. Pas de build sans brief signé.
+2. Chaque agent a un responsable, une métrique et un jeu de test de 10 cas, écrit avant le build.
+3. Une surprise par jour : le système l'encaisse en direct.
+
+**Aucune clé API dans ce repo.** Les clés Gemini, Mistral, Supabase et Slack vivent dans les credentials de n8n.
+Une clé collée par erreur : on la supprime, on en crée une nouvelle.
+
+## Les deux agents livrés
+
+| Agent | Brief | Moteur | Test automatique |
+|---|---|---|---|
+| Agent revenue : speed to lead et routage | 1 | n8n + Gemini ou Mistral | `python3 .claude/skills/naboo/scripts/lead_router.py test` |
+| Agent ops : réclamations client 24 heures sur 24 | 8 | n8n + Gemini ou Mistral | `python3 .claude/skills/naboo/scripts/ops_guard.py test` |
+
+Claude est notre assistant de travail dans le repo. Ce n'est pas le moteur des agents livrés.

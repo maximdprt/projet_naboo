@@ -1,0 +1,80 @@
+# Notre CRM dans Supabase (modèle V2 du groupe)
+
+C'est le CRM que le groupe a construit mardi 8 décembre : d'abord dessiné sur Miro, puis dans le Google Sheet `CRM_naboo`, puis dans Supabase.
+Les noms de colonnes sont les mêmes partout.
+
+Question du pari : quel groupe signer en contrat multinational, dans quels pays, et qui décide ?
+
+## Installer (projet vide)
+
+Dans Supabase : SQL Editor, New query, puis lancer les fichiers dans l'ordre.
+
+| Fichier | Contenu |
+|---|---|
+| `01-tables.sql` | companies, contacts, deals, activities : champs, liens, listes fermées, descriptions, sécurité |
+| `02-exemples.sql` | 12 companies, 11 contacts, 7 deals, 8 activités |
+| `03-leads-events-requetes.sql` | leads, events (notre objet métier), les deux vues du CEO, 6 leads et 7 events d'exemple |
+| `04-import-leads.sql` | 8 colonnes ajoutées à `leads` (prénom, nom, téléphone, poste, indice, pays de la filiale, effectif, problèmes détectés) et import de 99 leads depuis `Naboo-leads-import.csv` |
+| `05-tri-leads.sql` | Tri : 16 leads douteux déplacés dans `leads_rejetes` avec leur raison (5 emails inutilisables, 10 emails personnels, 1 doublon) ; 83 leads gardés |
+| `06-securite-temps-reel.sql` | Accès réservé aux emails de `team_members` (RLS), aucun accès anonyme, pas de suppression depuis l'application ; temps réel activé sur les 6 tables |
+| `07-scoring-leads.sql` | Scoring fit × intent (cours de mardi) : tables `scoring_rules` (points modifiables) et `lead_scores`, calcul automatique à chaque lead (trigger), routage par région (KAM France, KAM États-Unis, KAM Europe), vue `v_leads_chauds`, « Qui j'appelle » limité aux leads P1 ; suppression des policies « tout utilisateur connecté » créées par Cursor |
+| `08-table-leads-unique.sql` | Une seule table de leads : les 16 leads écartés reviennent, `lead_scores` et `leads_rejetes` sont supprimées après contrôle. 16 champs ajoutés à `leads` : scores, priorité, raison du score, rôle, qualité de la donnée, doublon, canal, prochaine action, échéance, angle d'approche |
+| `09-scoring-detaille.sql` | Scoring détaillé : fit sur cinq critères (poste, taille, ICP, secteur, multinational), intent sur quatre (source, fraîcheur, comité d'achat, engagement). 13 champs ajoutés : secteur, compte connu, détail JSON, fiabilité, ce qui manque pour passer P1, comité d'achat, valeur potentielle, accroche, questions, séquence de nurture. Suit les noms choisis par le groupe (`description_leads`, `next_action_`) |
+| `10-tri-automatique.sql` | Tâche pg_cron `rescorer-les-leads-chaque-heure` : recalcule tous les leads à la cinquième minute de chaque heure (la fraîcheur baisse avec le temps) |
+| `tests-scoring.sql` | 12 tests dans une transaction annulée : la base applique exactement le barème du README. Résultat attendu : « 12 tests réussis » |
+
+Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
+
+## Les tables et leurs liens
+
+| Table | Rôle | Liens |
+|---|---|---|
+| `leads` | Tous les leads, avec leur score fit × intent, la raison du score et la prochaine action | devient un contact (`converted_contact_id`) ; un doublon pointe vers son original (`duplicate_of`) |
+| `scoring_rules` | Le barème du scoring : points par poste et par source | lu par le calcul du score |
+| `team_members` | Les emails autorisés à utiliser le CRM | lu par la sécurité (RLS) |
+| `companies` | Groupes et filiales | une filiale pointe vers son groupe (`filiale`) |
+| `contacts` | Les personnes, dont qui décide | vers sa company |
+| `deals` | Les contrats en négociation | vers la company et le décideur |
+| `activities` | Appels, emails, réunions, prochaine action | vers le contact, la company, le deal |
+| `events` | Les événements réservés : 15 % du montant = chiffre d'affaires | vers l'entité qui réserve et le contrat |
+
+## Les deux requêtes du CEO (mardi, 15 h 30)
+
+```sql
+select * from v_qui_jappelle_cette_semaine order by echeance;   -- qui j'appelle cette semaine ?
+select * from v_combien_on_signe_31_decembre;                  -- combien on signe d'ici le 31 décembre ?
+```
+
+Avec les exemples : 9 appels à passer cette semaine, et 338 000 euros pondérés à signer d'ici le 31 décembre
+(extension Danone : 120 000 euros à 60 % ; renouvellement Société Générale : 380 000 euros à 70 %).
+
+## Le scoring des leads (fit × intent)
+
+- **Fit** (sur 100) : poste (35), taille du groupe (25), CAC 40 ou S&P 500 (15), secteur (10), dimension multinationale (15).
+- **Intent** (sur 100) : source (50), fraîcheur (25), comité d'achat (15), engagement (10).
+- Fit et intent à 60 ou plus : P1, à appeler cette semaine. Fit seul : P2, à nurturer. Intent seul : P3, piège. Aucun : P4, ne pas contacter.
+- Garde-fous : email personnel = fit plafonné à 40 ; doublon = P4 ; email mal formé = appeler par téléphone.
+
+Résultat au 8 décembre (105 leads) : 48 P1 (29 aux États-Unis, 19 en France), 19 P2, 29 P3, 9 P4.
+Le système complet, champ par champ, avec les exemples et la version LLM pour n8n : `livrables/scoring-leads.md`.
+
+```sql
+select * from v_leads_chauds where priority = 'P1' order by region, rang_region;   -- qui appeler, dans l'ordre
+select score_reason, call_opener, description_leads from leads where lead_id = 54;  -- pourquoi, quoi dire
+```
+
+La fraîcheur baisse avec le temps : lancer `select rescore_leads();` chaque heure (n8n ou pg_cron).
+
+## Ce qui est vrai, ce qui est fictif
+
+- Vrai : les entreprises, citées publiquement comme clientes de Naboo, leur pays, leur indice et leur statut selon la presse.
+- Fictif : les personnes, les emails (en `.example`), les montants, les dates, les activités et les événements.
+- Laissés vides : SIRET et effectifs, faute de source.
+
+## Accès
+
+La sécurité par ligne (RLS) est activée sur toutes les tables : la clé publique ne lit rien.
+n8n se connecte avec la clé `service_role`, rangée dans ses credentials. Jamais de clé dans ce repo.
+
+`schema.sql` à la racine du repo est le schéma de référence complet du skill (17 tables, données simulées à l'échelle de Naboo).
+Ce dossier est le CRM réellement construit par le groupe.

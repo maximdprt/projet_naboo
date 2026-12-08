@@ -1,0 +1,16 @@
+{
+  "_avertissement": "Scénario d'exemple de l'équipe. Total de départ calé sur les 17 millions d'euros de chiffre d'affaires 2025 et 4 000 clients. Répartition par pays, NRR, nouveaux clients et CAC = hypothèses de travail à remplacer par les vrais chiffres de Naboo.",
+  "scenario": "Base 2025 → 2026, hypothèses de travail",
+  "annee_cible": 2026,
+  "take_rate": 0.15,
+  "duree_vie_annees": 3,
+  "montee_en_charge": 0.5,
+  "objectif_ca": 50000000,
+  "pays": [
+    {"nom": "France", "clients_depart": 2200, "arpa": 3636, "nrr": 1.3, "nouveaux_clients": 800, "cac": 1500},
+    {"nom": "Royaume-Uni", "clients_depart": 500, "arpa": 5200, "nrr": 1.3, "nouveaux_clients": 300, "cac": 2000},
+    {"nom": "Allemagne", "clients_depart": 300, "arpa": 4667, "nrr": 1.3, "nouveaux_clients": 200, "cac": 2000},
+    {"nom": "Autres pays d'Europe", "clients_depart": 660, "arpa": 5000, "nrr": 1.3, "nouveaux_clients": 300, "cac": 2000},
+    {"nom": "Amérique du Nord", "clients_depart": 340, "arpa": 5000, "nrr": 1.2, "nouveaux_clients": 600, "cac": 2000}
+  ]
+}
