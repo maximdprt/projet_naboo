@@ -19,33 +19,52 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 
 ### Fit : la bonne personne dans la bonne entreprise (100 points)
 
-| Critère | Points | Pourquoi ce critère | Pourquoi ce nombre |
-|---|---|---|---|
-| Poste | 35 | Sans la bonne personne, il n'y a pas de réservation, même dans le plus grand groupe. | Le plus gros bloc : un tiers du fit. Décideur (DRH, Head of People) ou responsable événementiel : 35, car l'un signe et l'autre réserve. Office manager ou travel manager : 25, il organise mais signe rarement. RH non décideur : 15, il influence seulement. Développeur, comptable : 0. |
-| Taille du groupe | 25 | Plus de salariés, c'est plus d'équipes, donc plus de séminaires. Un contrat multinational ne se signe qu'avec un grand groupe. | Un quart du fit, pas plus : une grande entreprise sans le bon contact ne rapporte rien. 150 000 salariés et plus : 25 ; 75 000 : 20 ; 30 000 : 12 ; moins : 4. |
-| CAC 40 ou S&P 500 | 15 | C'est la liste des 405 cibles du pari ×10. | Un bonus moyen : ces groupes sont déjà grands, la taille compte donc déjà en partie. |
-| Secteur | 10 | Les secteurs de bureau (conseil, banque, assurance, tech) font plus de séminaires que l'industrie. Ce sont aussi les clients connus de Naboo. | Le plus petit bloc, car le secteur est déduit du nom de l'entreprise. Il restera petit tant que Clay ne l'a pas confirmé. Bureau : 10 ; télécom, pharma : 8 ; énergie, agroalimentaire : 6 ; industrie : 4. |
-| Multinational | 15 | C'est notre pari : un contact en filiale est la porte d'entrée d'un contrat qui couvre tous les pays du groupe. | Autant que l'indice, car c'est le cœur de la stratégie. Contact en filiale : 10. Groupe qui nous écrit depuis plusieurs pays : 5 de plus. |
-| Pays non couvert | moins 20 | Naboo ne peut pas organiser d'événement dans un pays où il n'opère pas. | Assez pour sortir le lead des priorités, sauf s'il est parfait partout ailleurs. |
+- **Poste : 35 points.** Sans la bonne personne, pas de réservation, même dans le plus grand groupe. C'est le plus gros bloc.
+  - Décideur (DRH, Head of People) ou responsable événementiel : 35. L'un signe, l'autre réserve.
+  - Office manager, travel manager : 25. Il organise, mais signe rarement.
+  - RH non décideur : 15. Il influence seulement.
+  - Développeur, comptable, juridique : 0. Ce n'est pas lui qui organise les séminaires.
+- **Taille du groupe : 25 points.** Plus de salariés, c'est plus d'équipes, donc plus de séminaires. Un contrat multinational ne se signe qu'avec un grand groupe.
+  - 150 000 salariés et plus : 25 ; 75 000 et plus : 20 ; 30 000 et plus : 12 ; moins : 4.
+  - Pas plus de 25 : une grande entreprise sans le bon contact ne rapporte rien.
+- **CAC 40 ou S&P 500 : 15 points.** C'est la liste des 405 cibles du pari ×10.
+  - Un bonus moyen : ces groupes sont déjà grands, la taille compte donc déjà en partie.
+- **Secteur : 10 points.** Les secteurs de bureau font plus de séminaires que l'industrie. Ce sont aussi les clients connus de Naboo.
+  - Conseil, banque, assurance, tech : 10 ; télécom, communication, pharma, santé : 8 ; énergie, agroalimentaire, distribution : 6 ; industrie, matériaux, automobile, logistique : 4.
+  - Le plus petit bloc : le secteur est déduit du nom de l'entreprise, et il le restera tant que Clay ne l'a pas confirmé.
+- **Multinational : 15 points.** C'est notre pari : un contact en filiale est la porte d'entrée d'un contrat qui couvre tous les pays du groupe.
+  - Contact en filiale : 10. Groupe qui nous écrit depuis plusieurs pays : 5 de plus.
+  - Autant que l'indice, car c'est le cœur de la stratégie.
+- **Pays non couvert : moins 20 points.** Naboo ne peut pas organiser d'événement dans un pays où il n'opère pas.
+  - Assez pour sortir le lead des priorités, sauf s'il est parfait partout ailleurs.
 
 ### Intent : le bon moment (100 points)
 
-| Critère | Points | Pourquoi ce critère | Pourquoi ce nombre |
-|---|---|---|---|
-| Source | 50 | Le meilleur signal de timing, c'est qu'il nous ait demandé quelque chose. | La moitié de l'intent. Demande entrante ou formulaire : 50, il a levé la main. Événement RH : 40, on lui a parlé. Recommandation : 35, un client nous ouvre la porte mais lui n'a rien demandé. Signal Clay : 15. Prospection LinkedIn : 10, c'est nous qui écrivons. |
-| Fraîcheur | 25 | Un lead refroidit vite : c'est le speed to lead du cours. | Un quart de l'intent, qui baisse tout seul : 25 le premier jour, 15 jusqu'à 3 jours, 8 jusqu'à 7 jours, puis 0. |
-| Comité d'achat | 15 | Plusieurs personnes de la même entreprise nous contactent : le projet circule en interne. | Une autre personne : 10. Deux ou plus : 15. |
-| Engagement | 10 | Il nous a déjà répondu. | Petit bloc, car il dépend surtout de nous : 5 s'il est contacté, 10 s'il est qualifié. |
+- **Source : 50 points.** Le meilleur signal de timing, c'est qu'il nous ait demandé quelque chose. C'est la moitié de l'intent.
+  - Demande entrante ou formulaire : 50. Il a levé la main.
+  - Événement RH : 40. On lui a parlé, mais il n'a rien demandé.
+  - Recommandation : 35. Un client nous ouvre la porte, mais lui n'a rien demandé.
+  - Signal Clay : 15. Un indice détecté, sans contact.
+  - Prospection LinkedIn : 10. C'est nous qui écrivons.
+- **Fraîcheur : 25 points.** Un lead refroidit vite : c'est le speed to lead du cours.
+  - Moins de 24 heures : 25 ; moins de 3 jours : 15 ; moins de 7 jours : 8 ; au-delà : 0.
+  - Les points baissent tout seuls avec le temps.
+- **Comité d'achat : 15 points.** Plusieurs personnes de la même entreprise nous contactent : le projet circule en interne.
+  - Une autre personne : 10. Deux ou plus : 15.
+- **Engagement : 10 points.** Il nous a déjà répondu.
+  - Contacté : 5. Qualifié : 10.
+  - Petit bloc, car il dépend surtout de nous.
 
 ### Les quatre cases
 
-Il faut 60 sur 100 sur un axe pour qu'il compte.
-Avec ce seuil, un décideur (35) dans un grand groupe (25) atteint déjà 60 de fit. Une demande entrante reçue aujourd'hui (50 + 25) atteint 75 d'intent. En revanche, une prospection LinkedIn, même fraîche (10 + 25), n'y arrive pas seule.
-
-| | Intent faible | Intent fort (60 et plus) |
-|---|---|---|
-| **Fit fort (60 et plus)** | **P2, à nurturer** : séquence de quatre emails | **P1, à appeler cette semaine** : dans l'heure |
-| **Fit faible** | **P4, ne pas contacter** | **P3, piège** : réponse courte, pas de temps commercial |
+- **Le seuil : 60 sur 100** sur un axe pour qu'il compte.
+  - Un décideur (35) dans un grand groupe (25) atteint déjà 60 de fit.
+  - Une demande entrante reçue aujourd'hui (50 + 25) atteint 75 d'intent.
+  - Une prospection LinkedIn, même fraîche (10 + 25), n'y arrive pas seule.
+- **P1, à appeler cette semaine** : fit et intent à 60 ou plus. On appelle dans l'heure.
+- **P2, à nurturer** : bon fit, intent faible. Séquence de quatre emails sur quatre semaines.
+- **P3, piège** : forte intention, mais pas la bonne personne ou la bonne entreprise. Réponse courte, pas de temps commercial.
+- **P4, ne pas contacter** : ni fit ni intent.
 
 ### Les garde-fous
 
