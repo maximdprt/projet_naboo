@@ -2,6 +2,10 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (16 h 15) : le scoring expliqué dans le README
+
+- `README.md` : nouvelle section « Le scoring des leads ». Chaque critère du fit et de l'intent, avec ses points, la raison du critère et la raison du nombre de points ; les quatre cases, le seuil de 60 et les garde-fous.
+
 ## 8 décembre 2026 (15 h 45) : scoring détaillé au maximum
 
 - `livrables/supabase/09-scoring-detaille.sql`, appliqué dans Supabase. Fit sur cinq critères (poste 35, taille 25, ICP 15, secteur 10,
