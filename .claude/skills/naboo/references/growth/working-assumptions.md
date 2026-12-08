@@ -23,6 +23,10 @@ Mets à jour ce tableau **et** les fichiers JSON dès qu'un vrai chiffre arrive,
 | Taille d'une équipe | 50 personnes | Exemple | Hypothèse | `assets/compte-exemple.json` |
 | Fuite hors contrat | environ 10 %, soit environ 90 % de capture | Annoncé par le CEO | Annoncé | `assets/capture-exemple.json` |
 | Demandes de démo | 200 par mois, 30 % traitées après 48 heures, 10 % des demandes tardives perdues | Exemple de l'intervenant | Hypothèse | `assets/fuite-exemple.json` |
+| Pari : grands groupes déjà clients | un quart du CAC 40 et du S&P 500, soit 135 sur 540 ; 405 cibles | Pari du groupe ; sourcé pour le CAC 40 seulement | Hypothèse | `assets/pari-exemple.json` |
+| Pari : objectif | ×10 sur 17 millions d'euros, soit 170 millions d'euros, vers 2028 | Pari du groupe | Hypothèse | `assets/pari-exemple.json` |
+| Pari : pays par groupe | 5 | Choix du groupe, à mesurer dans le CRM | Hypothèse | `assets/pari-exemple.json` |
+| Taux de conversion des demandes | 15 % si réponse rapide, 5 % si réponse tardive | Exemple du cours (récap du lundi) | Hypothèse | `scripts/seed_data.py` |
 
 ## Les questions qui remplaceraient ces hypothèses
 
@@ -34,5 +38,6 @@ Mets à jour ce tableau **et** les fichiers JSON dès qu'un vrai chiffre arrive,
 | NRR | « Quelle est la rétention nette de vos comptes signés il y a plus d'un an, par zone ? » |
 | Demandes de démo | « Combien de demandes de démo recevez-vous par mois, et quelle part est traitée après 48 heures ? » |
 | Capture | « Quelle part des budgets confiés par vos clients sous contrat est réellement réservée via Naboo ? » |
+| Pari | « Combien de groupes du CAC 40 et du S&P 500 sont clients, combien sous contrat, et dans combien de pays chacun réserve-t-il ? » |
 
 La banque complète de questions est dans `references/discovery/`.

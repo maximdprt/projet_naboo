@@ -14,11 +14,14 @@ Le but : que chaque membre du groupe, et son Claude, travaille avec **exactement
 .github/workflows/check.yml   contrôles automatiques à chaque push
 tools/                       check_skill.py, run_sql_tests.py, check_output.py
 tests/                       demandes de test du skill et réponses à vérifier
+schema.sql                   le schéma du CRM, demandé à la racine pour vendredi (copie de assets/schema.sql)
+livrables/                   ce que le repo doit contenir vendredi à 9 h : briefs signés, prompts, jeux de test,
+                             fiche d'évaluation, réponses de jeudi, registre des agents, réponses aux questions du CEO
 .claude/skills/naboo/
 ├── SKILL.md            la page d'entrée : hypothèses, chiffres clés, méthode, que lire selon la tâche
 ├── references/         le détail par sujet (business, croissance, briefs, CRM, agents, entretiens, pitch, notes de cours)
-├── scripts/            projection.py (projections) et seed_data.py (données d'exemple du CRM)
-└── assets/             schema.sql, hypothèses des projections, modèle de brief, journal d'entretien
+├── scripts/            projection.py, seed_data.py, lead_router.py (agent revenue), ops_guard.py (agent ops)
+└── assets/             schema.sql, hypothèses, cibles du pari, jeux de test, workflow n8n, modèle de brief
 ```
 
 Commence par lire `.claude/skills/naboo/SKILL.md`.
@@ -48,6 +51,9 @@ python3 scripts/projection.py pays      # projection du chiffre d'affaires par p
 python3 scripts/projection.py compte    # valeur d'un compte (exemple « Apple »)
 python3 scripts/projection.py fuite     # chiffre d'affaires perdu par les demandes traitées trop tard
 python3 scripts/projection.py capture   # chiffre d'affaires selon la capture des budgets sous contrat
+python3 scripts/projection.py pari      # le pari recalculé : 405 cibles, objectif ×10
+python3 scripts/lead_router.py test     # agent revenue : les 10 demandes de test
+python3 scripts/ops_guard.py test       # agent ops : les 10 réclamations de test
 
 psql "$DATABASE_URL" -f assets/schema.sql
 python3 scripts/seed_data.py > seed.sql   # ajoute --echelle 0.1 pour une version légère (Supabase)
@@ -61,14 +67,15 @@ Python 3 suffit, sans aucune bibliothèque. Le schéma et les requêtes ont ét�
 À chaque push, la GitHub Action (`.github/workflows/check.yml`) lance :
 
 - `tools/check_skill.py` : liens entre fichiers, montants en toutes lettres, chiffres clés présents, fichiers JSON, scripts,
-  test du brief 1 (10 demandes, seuil de 9) et même résultat entre le routeur Python et le workflow n8n ;
-- `tools/run_sql_tests.py` : le schéma du CRM, les données d'exemple (2025 doit donner 4 000 clients et 17 millions d'euros) et les 13 requêtes, sur un vrai Postgres.
+  tests des briefs 1 et 8, même résultat entre le routeur Python et le workflow n8n, `schema.sql` de la racine à jour,
+  liste des 540 cibles du pari, et **aucune clé API dans le dépôt** ;
+- `tools/run_sql_tests.py` : le schéma du CRM, les données d'exemple (2025 doit donner 4 000 clients et 17 millions d'euros) et les 22 requêtes, sur un vrai Postgres.
 
 En local : `python3 tools/check_skill.py` (et `python3 tools/run_sql_tests.py` si tu as Postgres).
 
 ## Tester le skill avec Claude
 
-`tests/cases.json` contient 6 demandes typiques du groupe (pitch, vue CEO, agent speed to lead, chiffre 2026, entretien, nouveau brief).
+`tests/cases.json` contient 8 demandes typiques du groupe (pitch, vue CEO, agent speed to lead, chiffre 2026, entretien, nouveau brief, le pari, la question du CEO de mardi).
 Lance-les avec Claude, colle chaque réponse dans `tests/sorties/<id>.md`, puis lance `python3 tools/check_output.py`.
 Le script vérifie les chiffres attendus et le style. Un exemple de réponse conforme est déjà dans `tests/sorties/chiffre-2026.md`.
 

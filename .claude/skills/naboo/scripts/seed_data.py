@@ -37,6 +37,10 @@ REGION = {"FR": "France", "GB": "Royaume-Uni", "DE": "Allemagne", "US": "Amériq
 CAC = {"FR": 1500}
 DEFAULT_CAC = 2000
 
+STAGE_PROBABILITY = {  # chance de signer selon l'étape : hypothèse du projet, à caler sur l'historique réel
+    "équipe identifiée": 0.1, "chef d'équipe contacté": 0.25, "premier brief": 0.5, "bilan à envoyer": 0.7,
+    "appel d'offres reçu": 0.1, "réponse envoyée": 0.3, "short-list": 0.5,
+}
 SEGMENT_MIX = [("PME", 0.74), ("ETI", 0.20), ("grand compte", 0.045), ("CAC 40", 0.015)]
 # Poids des volumes par segment : les grands comptes pèsent l'essentiel du volume (concentration réelle chez Naboo).
 SEGMENT_WEIGHT = {"PME": 1.0, "ETI": 2.0, "grand compte": 6.0, "CAC 40": 15.0}
@@ -98,6 +102,7 @@ def main():
     ap.add_argument("--graine", type=int, default=42)
     args = ap.parse_args()
     rng = random.Random(args.graine)
+    rng2 = random.Random(args.graine + 1)  # champs ajoutés le 8 décembre : flux séparé pour garder les mêmes totaux
     k = args.echelle
     w = Writer(sys.stdout)
     out = sys.stdout
@@ -162,6 +167,7 @@ def main():
                                  "email": nm.lower().replace(" ", ".").replace("é", "e").replace("è", "e").replace("ü", "u").replace("í", "i") + f"@{g['name'].split()[0].lower()}.example",
                                  "phone": None, "role": role,
                                  "seniority": {"achats": "head of", "CFO": "dirigeant"}.get(role, "manager"),
+                                 "is_decision_maker": role == "achats" or (role == "organisateur" and seg in ("PME", "ETI")),
                                  "first_event_date": None, "last_event_date": None})
         return g
 
@@ -315,7 +321,9 @@ def main():
         contracts.append({"id": i, "group_id": g["id"], "start_date": start, "end_date": end, "exclusive": rng.random() < 0.8,
                           "annual_budget": round(CONTRACT_BUDGETS_TOTAL * k * wgt / sum(weights), 2),
                           "countries": sorted({ent_by_id[t["entity_id"]]["country"] for t in g["teams"]}),
-                          "renewal_status": renewal, "owner_id": g["kam_id"]})
+                          "renewal_status": renewal, "owner_id": g["kam_id"],
+                          "renewal_contacted_at": (end - timedelta(days=rng2.randint(20, 150)))
+                          if end <= TODAY + timedelta(days=183) and rng2.random() < 0.5 else None})
 
     # ---------- leads 2026 (environ 200 par mois) ----------
     leads, lid = [], 0
@@ -450,30 +458,99 @@ def main():
                     "period_end": TODAY, "amount": round(vol12.get(c["group_id"], 0) * rng.uniform(0.05, 0.15) / 0.9, 2),
                     "category": "séminaires réservés en direct", "source": "estimation du key account manager"})
 
+    # ---------- champs du pari et du pipeline (8 décembre) ----------
+    cac40 = sorted([g for g in groups if g["segment"] == "CAC 40" and g["hq_country"] == "FR"], key=lambda g: -vol12.get(g["id"], 0))
+    cac40_ids = {g["id"] for g in cac40[:40]}  # l'indice compte 40 valeurs : pas plus de 40 groupes marqués
+    for g in groups:
+        if g["id"] in cac40_ids:
+            g["index_membership"] = "CAC 40"
+        elif g["segment"] in ("CAC 40", "grand compte") and g["hq_country"] == "US":
+            g["index_membership"] = "S&P 500"
+        else:
+            g["index_membership"] = "aucun"
+        g["is_target"] = g["index_membership"] != "aucun" and g["status"] != "sous contrat"
+    for c in contracts:
+        if c["renewal_contacted_at"] and c["renewal_contacted_at"] > TODAY:
+            c["renewal_contacted_at"] = None
+    for o in opps:
+        if o["outcome"]:
+            o["probability"] = 1.0 if o["outcome"] == "gagnée" else 0.0
+            o["last_activity_at"] = datetime(o["closed_at"].year, o["closed_at"].month, o["closed_at"].day, 10, 0)
+        else:
+            o["probability"] = STAGE_PROBABILITY.get(o["stage"], 0.2)
+            last = TODAY - timedelta(days=int(rng2.expovariate(1 / 25)))
+            o["last_activity_at"] = datetime(last.year, last.month, last.day, rng2.randint(8, 19), 0)
+        if not o["outcome"] and rng2.random() < 0.25:
+            o["expected_close_date"] = rand_date(rng2, TODAY, date(2026, 12, 31))  # quelques signatures attendues avant le 31 décembre
+
+    # ---------- réclamations clients (brief 8, agent ops) ----------
+    ems = []
+    for r in ["France", "Royaume-Uni", "Allemagne", "Europe", "Amérique du Nord"]:
+        for _ in range(2):
+            mid += 1
+            nm = person(rng2)
+            ems.append({"id": mid, "full_name": nm, "role": "event manager", "region": r,
+                        "slack_handle": "@" + nm.split()[0].lower() + str(mid), "active": True})
+    em_by_region = {}
+    for m in ems:
+        em_by_region.setdefault(m["region"], []).append(m["id"])
+    contacts_by_entity = {}
+    for c in contacts:
+        contacts_by_entity.setdefault(c["entity_id"], []).append(c["id"])
+    tickets, tkid = [], 0
+    recent = [r for r in ev_rows if r["status"] in ("livré", "confirmé") and date(2026, 6, 1) <= r["event_date"] <= TODAY]
+    for r in rng2.sample(recent, min(len(recent), round(len(recent) * 0.06))):
+        tkid += 1
+        cat = rng2.choices(["urgence sur place", "facture", "changement", "question", "hors sujet"], [0.2, 0.3, 0.25, 0.2, 0.05])[0]
+        sev = "urgent" if cat == "urgence sur place" else ("normal" if cat in ("facture", "changement") else "faible")
+        night = rng2.random() < 0.3
+        hour = rng2.choice([0, 1, 2, 3, 4, 5, 22, 23]) if night else rng2.randint(8, 20)
+        received = datetime(r["event_date"].year, r["event_date"].month, r["event_date"].day, hour, rng2.randint(0, 59))
+        # aujourd'hui, sans agent : la nuit, la réponse attend le matin
+        wait = timedelta(hours=(8 - hour) % 24 + rng2.uniform(0, 2)) if night else timedelta(minutes=rng2.randint(10, 300))
+        first = received + wait
+        esc = sev == "urgent" and rng2.random() < 0.6
+        reg = region_of(r["country"])
+        tickets.append({"id": tkid, "group_id": r["group_id"], "event_id": r["id"],
+                        "contact_id": rng2.choice(contacts_by_entity[r["entity_id"]]) if contacts_by_entity.get(r["entity_id"]) else None,
+                        "received_at": received, "channel": rng2.choice(["email", "formulaire", "chat", "téléphone"]),
+                        "category": cat, "severity": sev, "summary": f"Réclamation de catégorie « {cat} » (exemple)",
+                        "first_response_at": first if first.date() <= TODAY else None,
+                        "escalated_to": rng2.choice(em_by_region[reg]) if esc else None,
+                        "escalated_at": first if esc else None,
+                        "resolved_at": first + timedelta(hours=rng2.uniform(1, 72)) if rng2.random() < 0.85 else None,
+                        "is_repeat": rng2.random() < 0.08})
+
     # ---------- écriture ----------
     for g in groups:
         g.pop("teams", None)
-    w.insert("groups", ["id", "name", "sector", "hq_country", "segment", "status", "first_signed_at", "acquisition_source", "kam_id"], groups)
+    w.insert("groups", ["id", "name", "sector", "hq_country", "segment", "status", "first_signed_at", "acquisition_source", "kam_id",
+                        "index_membership", "is_target"], groups)
     w.insert("entities", ["id", "group_id", "country", "name", "opened_at", "status"], entities)
     w.insert("teams", ["id", "entity_id", "department", "headcount", "expected_frequency", "last_event_date", "status", "owner_id"], teams)
-    w.insert("contacts", ["id", "entity_id", "team_id", "full_name", "email", "phone", "role", "seniority", "first_event_date", "last_event_date"], contacts)
-    w.insert("framework_contracts", ["id", "group_id", "start_date", "end_date", "exclusive", "annual_budget", "countries", "renewal_status", "owner_id"], contracts)
+    w.insert("contacts", ["id", "entity_id", "team_id", "full_name", "email", "phone", "role", "seniority", "is_decision_maker",
+                          "first_event_date", "last_event_date"], contacts)
+    w.insert("framework_contracts", ["id", "group_id", "start_date", "end_date", "exclusive", "annual_budget", "countries", "renewal_status",
+                                     "renewal_contacted_at", "owner_id"], contracts)
     w.insert("leads", ["id", "received_at", "channel", "source", "company_name", "group_id", "contact_name", "email", "job_title", "seniority",
                        "in_persona", "phone_found", "enrichment_provider", "score", "estimated_annual_revenue", "country", "routing_region",
                        "owner_id", "assigned_at", "first_response_at", "first_response_mode", "called_at", "status", "converted_group_id"], leads)
-    w.insert("opportunities", ["id", "group_id", "lead_id", "type", "country", "entity_id", "team_id", "annual_amount", "stage",
-                               "expected_close_date", "closed_at", "outcome", "loss_reason", "competitor", "owner_id"], opps)
+    w.insert("opportunities", ["id", "group_id", "lead_id", "type", "country", "entity_id", "team_id", "annual_amount", "stage", "probability",
+                               "expected_close_date", "last_activity_at", "closed_at", "outcome", "loss_reason", "competitor", "owner_id"], opps)
     w.insert("events", ["id", "group_id", "entity_id", "team_id", "brief_id", "country", "venue_country", "event_date", "participants", "days",
                         "type", "volume", "supplier_rate", "client_rate", "status", "changes_count", "csat"], ev_rows)
     w.insert("suppliers", ["id", "name", "type", "country", "city", "status", "negotiated_rate", "quality_score"], suppliers)
     w.insert("booking_lines", ["id", "event_id", "supplier_id", "type", "amount", "commission_rate", "due_at", "paid_at"], lines)
     w.insert("disputes", ["id", "event_id", "origin", "reason", "amount", "opened_at", "resolved_at"], disputes)
+    w.insert("team_members", ["id", "full_name", "role", "region", "slack_handle", "active"], ems)
+    w.insert("support_tickets", ["id", "group_id", "event_id", "contact_id", "received_at", "channel", "category", "severity", "summary",
+                                 "first_response_at", "escalated_to", "escalated_at", "resolved_at", "is_repeat"], tickets)
     w.insert("acquisition_costs", ["id", "country", "month", "sales_cost", "marketing_cost", "new_clients"], acq_rows)
     w.insert("off_platform_spend", ["id", "group_id", "entity_id", "period_start", "period_end", "amount", "category", "source"], off)
 
     # Recaler les séquences après des identifiants explicites.
     for t in ["team_members", "groups", "entities", "teams", "contacts", "framework_contracts", "leads", "opportunities",
-              "events", "suppliers", "booking_lines", "disputes", "acquisition_costs", "off_platform_spend"]:
+              "events", "suppliers", "booking_lines", "disputes", "acquisition_costs", "off_platform_spend", "support_tickets"]:
         out.write(f"select setval(pg_get_serial_sequence('{t}', 'id'), coalesce((select max(id) from {t}), 1));\n")
     out.write("commit;\n")
     print(f"-- {len(groups)} groupes, {len(teams)} équipes, {len(ev_rows)} événements, {len(leads)} leads, {len(contracts)} contrats-cadres",

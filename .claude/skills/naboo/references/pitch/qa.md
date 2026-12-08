@@ -36,3 +36,13 @@ Réponses courtes, à l'oral. Les chiffres viennent de `references/business/` et
 | Pourquoi répondre vite change-t-il autant ? | Une étude de la Harvard Business Review montre qu'un lead contacté dans l'heure se qualifie environ 7 fois plus souvent qu'une heure plus tard. Et deux tiers des entreprises ne répondent jamais à une demande de démo. |
 | Que fait votre CRM de différent ? | Il suit chaque client à trois niveaux (groupe, pays, équipe), chaque lead avec son heure de réponse, et chaque contrat avec son budget. Il calcule la croissance, la NRR, le chiffre d'affaires par pays et les fuites. |
 | Les agents vont-ils remplacer les commerciaux ? | Non. Ils préparent, routent et relancent ; un humain valide et appelle. Le RevOps, ce n'est pas plus de commerciaux, c'est faire mieux avec les mêmes. |
+
+## Sur notre pari
+
+| Question | Réponse courte |
+|---|---|
+| D'où vient le quart ? | Pour le CAC 40, de la presse : un quart sous contrat exclusif, dont Capgemini, Danone et Société Générale. Pour le S&P 500, c'est notre hypothèse : on connaît sept clients, dont Amazon, JPMorgan et Uber. |
+| Pourquoi 405 cibles et pas 430 ? | Le CAC 40 et le S&P 500 font 540 entreprises. Un quart, c'est 135. Il en reste 405. Nous avons refait le calcul. |
+| ×10 à partir de quoi ? | Des 17 millions d'euros de 2025, le seul chiffre public. L'objectif est donc 170 millions d'euros, vers 2028. |
+| C'est réaliste ? | Il faut environ 378 000 euros de chiffre d'affaires par groupe gagné, soit 2,5 millions d'euros de volume. Naboo signe déjà des contrats de 1 à 10 millions d'euros de volume par an. Et le reste peut venir des comptes déjà signés, qui ouvrent de nouveaux pays. |
+| Comment le CRM représente un groupe et ses filiales ? | Un groupe, plusieurs entités : une par pays. Les contacts sont rattachés à une entité, et on marque qui décide. Un seul responsable de la relation par groupe. |

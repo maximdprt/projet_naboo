@@ -37,6 +37,12 @@ Naboo perd de l'argent à trois endroits : les demandes traitées trop tard, les
 Exemple : si 30 % des demandes de démo attendent plus de 48 heures, c'est 306 000 euros perdus par an.
 Notre CRM mesure ces fuites, et nos agents les bouchent.
 
+**Slide 7, notre pari (30 secondes, dans la présentation de 15 minutes)**
+Notre pari : Naboo a déjà un quart des grands groupes du CAC 40 et du S&P 500. Il reste 405 groupes à aller chercher.
+Pour multiplier le chiffre d'affaires par dix, de 17 à 170 millions d'euros, chaque groupe gagné doit rapporter environ 378 000 euros par an.
+C'est réaliste : Naboo signe déjà des contrats de 1 à 10 millions d'euros de volume par an.
+Le quart est vérifié pour le CAC 40. Pour le S&P 500, c'est notre hypothèse.
+
 ## Version courte (environ 2 minutes)
 
 Pour gagner 30 secondes : fusionne les slides 4 et 5 (« Aux États-Unis, un client coûte 2 000 euros et rapporte 5 000 euros par an ; on peut y viser 3,5 millions d'euros l'an prochain »),

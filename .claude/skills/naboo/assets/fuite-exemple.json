@@ -1,5 +1,5 @@
 {
-  "_note": "Exemple du cours RevOps (7 décembre 2026) : 200 demandes de démo par mois, 30 % traitées après 48 heures, 6 clients perdus par mois (soit 10 % des demandes en retard). Les valeurs Naboo viennent de references/business/unit-economics.md. Tout est hypothèse.",
+  "_note": "Exemple du cours RevOps (7 décembre 2026) : 200 demandes de démo par mois, 30 % traitées après 48 heures ; conversion de 15 % si la réponse est rapide, 5 % si elle est lente ; perdu = 200 × 30 % × (15 % − 5 %) = 6 clients par mois. Les valeurs Naboo viennent de references/business/unit-economics.md. Tout est hypothèse.",
   "scenarios": [
     {
       "nom": "Cours (SaaS, 500 euros de MRR)",
@@ -12,7 +12,8 @@
       "nom": "Naboo, revenu moyen",
       "demandes_par_mois": 200,
       "part_traitee_trop_tard": 0.3,
-      "taux_perte_si_retard": 0.1,
+      "conversion_rapide": 0.15,
+      "conversion_lente": 0.05,
       "revenu_par_client_an": 4250,
       "volume_par_client_an": 28000,
       "cac": 1500,
@@ -22,7 +23,8 @@
       "nom": "Naboo, États-Unis",
       "demandes_par_mois": 200,
       "part_traitee_trop_tard": 0.3,
-      "taux_perte_si_retard": 0.1,
+      "conversion_rapide": 0.15,
+      "conversion_lente": 0.05,
       "revenu_par_client_an": 5000,
       "volume_par_client_an": 33000,
       "cac": 2000,

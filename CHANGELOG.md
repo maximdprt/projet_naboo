@@ -2,6 +2,29 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026
+
+Source : récap du jour 1 et slides du jour 1 (sources 40 et 41), plus les compositions des indices (sources 42 à 44).
+
+- **Le pari recalculé** (`references/growth/pari.md`) : 540 entreprises (CAC 40 + S&P 500), un quart = 135, **405 cibles** et non 430 ;
+  ×10 depuis 17 millions d'euros = 170 millions d'euros, vers 2028 ; environ 378 000 euros par groupe gagné ; quart sourcé pour le CAC 40 seulement.
+  Nouvelle commande `projection.py pari`, liste `assets/cibles-indices.csv` (composition du CAC 40 de décembre 2025, S&P 500 au 4 décembre 2026).
+- Hypothèses ajoutées dans `working-assumptions.md` : part des grands groupes déjà clients, objectif ×10, 5 pays par groupe, conversion 15 % contre 5 %.
+- Commission : 15 % maintenu ; conflit signalé avec une source de 2024 à 6 % (`company.md`, `pari.md`).
+- Équipe : environ 180 salariés selon Naboo (février 2026), ajouté à la chronologie.
+- Notes de cours : programme, question du CEO par jour, trois règles, notation (le récap prime sur les slides), contenu du repo, niveaux du Demo Day,
+  fiches mémo (iceberg, boucles, théorie des contraintes, Minto, RevOps), iceberg appliqué à Naboo, sécurité des clés API.
+- Fuites : le chiffre exact du cours pour chacune des 8 étapes ; formule volume × écart de taux × valeur ; Clay : 34,5 heures en moyenne, « une question, pas une preuve ».
+  La commande `fuite` accepte la conversion rapide et lente.
+- CRM : champs `groups.index_membership`, `groups.is_target`, `contacts.is_decision_maker`, `opportunities.probability`, `opportunities.last_activity_at`,
+  `framework_contracts.renewal_contacted_at` ; table `support_tickets` ; vue `v_account_health` (score de santé) ; requêtes 13 à 21
+  (dont 13 « Qui j'appelle cette semaine » et 14 « Combien on signe d'ici le 31 décembre »). 22 requêtes testées ; totaux 2025 inchangés.
+- Brief 8 (réclamations client, agent ops) et fiche de l'agent 12 ; `scripts/ops_guard.py` et 10 réclamations de test (10 sur 10).
+- Pitch : format de 15 minutes, slide 7 « notre pari », réponses du jury sur le pari.
+- Livrables de vendredi : `schema.sql` à la racine, dossier `livrables/` (briefs à signer, prompts, jeux de test, fiche d'évaluation, réponses de jeudi,
+  registre des agents, réponses aux questions du CEO).
+- Contrôles : liens depuis la racine du dépôt, `schema.sql` identique, liste des cibles, test du brief 8, recherche de clés API.
+
 ## 7 décembre 2026 (après-midi)
 
 - Recherches ajoutées (sources 31 à 39) : rachat de pro-ven (environ 30 millions d'euros de volume, 20 salariés, financé moitié capital moitié dette,

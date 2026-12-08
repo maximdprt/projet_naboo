@@ -17,7 +17,10 @@ la métrique qui bouge, les données et le test à passer. Avant de construire u
 2. **Combien d'argent est en jeu ?** Calcule-le avec les unit economics (tableau ci-dessous).
 3. **Comment mesurer l'effet en moins de 3 mois ?** (avant et après, ou comptes traités contre comptes non traités)
 
-## Les 11 agents, par priorité
+## Les 12 agents, par priorité
+
+Les deux agents livrés mercredi : **1 (agent revenue)** le matin, **12 (agent ops)** l'après-midi.
+
 
 | # | Agent | Fuite bouchée (étape) | KPI visé | Argent en jeu | Pourquoi ce rang |
 |---|---|---|---|---|---|
@@ -32,12 +35,13 @@ la métrique qui bouge, les données et le test à passer. Avant de construire u
 | 9 | **Brief CEO du lundi** | Toutes | Temps de préparation du comité | indirect | Montre la valeur du CRM |
 | 10 | **Réponse aux appels d'offres** | 4 et 7. Pipeline, renouvellement | Taux de victoire ; temps par réponse | 150 000 euros à 1,5 million d'euros par grand compte | Fort enjeu, mais long à construire |
 | 11 | **Litiges et paiements prestataires** | 6. Support | Litiges pour 100 événements ; délai de paiement | protège deux tiers du chiffre d'affaires (côté prestataires) | Qualité, moins de croissance directe |
+| 12 | **Réclamations client 24 heures sur 24 (agent ops)** | 6. Support | Délai de première réponse ; urgences escaladées ; tickets répétés | la réservation de l'année suivante ; 150 000 euros à 1,5 million d'euros par grand compte | Agent ops imposé mercredi ; question du CEO de jeudi |
 
 ## Fichiers de référence
 
 | Besoin | Fichier |
 |---|---|
-| Les fiches complètes des 11 agents (but, argent en jeu, déclencheur, données, étapes, sortie, KPI, garde-fous, mesure) | `references/agents/agents.md` |
+| Les fiches complètes des 12 agents (but, argent en jeu, déclencheur, données, étapes, sortie, KPI, garde-fous, mesure) | `references/agents/agents.md` |
 | Les workflows pas à pas : speed to lead (n8n + Clay + Slack), relance des équipes, alerte d'onboarding ; règles de score et de routage ; messages types | `references/agents/workflows.md` |
 | L'architecture commune : briques, outils, validation humaine, journal, mesure de l'effet | `references/agents/architecture.md` |
 

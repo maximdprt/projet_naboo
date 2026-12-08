@@ -30,7 +30,7 @@ L'exemple de la slide (un SaaS inventé) :
 
 Le modèle vide est dans `assets/one-page-brief-template.md`.
 
-## Vue d'ensemble des 7 briefs de Naboo
+## Vue d'ensemble des 8 briefs de Naboo
 
 | # | Brief | Métrique qui bouge | Argent en jeu | Étape de la baignoire |
 |---|---|---|---|---|
@@ -41,6 +41,7 @@ Le modèle vide est dans `assets/one-page-brief-template.md`.
 | 5 | Déploiement lent après signature | Jours avant le premier événement : moins de 60 | environ 7 300 euros par an pour chaque équipe qui démarre | 5. Onboarding |
 | 6 | Renouvellements préparés trop tard | Bilans envoyés 6 mois avant l'échéance : 100 % | 150 000 euros à 1,5 million d'euros par grand compte | 7. Renouvellement |
 | 7 | Paiements prestataires en retard | Paiements en retard : moins de 10 % | protège deux tiers du chiffre d'affaires | 6. Support |
+| 8 | Réclamations client traitées trop tard | Première réponse : moins de 15 minutes, 24 heures sur 24 | la réservation de l'année suivante | 6. Support |
 
 Les valeurs de départ marquées « à mesurer » sont inconnues tant que Naboo ne les a pas données (questions dans `references/discovery/`).
 Les valeurs « dans les données d'exemple » viennent de `scripts/seed_data.py` : elles servent à tester, pas à conclure.
@@ -153,6 +154,23 @@ Les valeurs « dans les données d'exemple » viennent de `scripts/seed_data.py`
 - **Requête de suivi** : 12.
 - **Signé** : [nom, date]
 
+## Brief 8 : les réclamations client traitées trop tard (« un client se plaint à 2 heures du matin »)
+
+Ajouté le 8 décembre 2026, pour l'agent ops de mercredi et la question du CEO de jeudi.
+
+| Question | Réponse |
+|---|---|
+| **1. Problème business** | « Quand un client se plaint pendant un événement, la nuit ou le week-end, personne ne répond avant le lendemain matin : l'événement se dégrade, et le compte risque de ne pas réserver à nouveau l'an prochain. » |
+| **2. Métrique qui bouge** | Délai de première réponse à une réclamation : **de la valeur actuelle (à mesurer ; environ 7 heures la nuit dans les données d'exemple) à moins de 15 minutes, 24 heures sur 24**, pour **chaque réclamation d'un client dont l'événement est en cours ou a lieu dans les 7 jours**. Suivi complémentaire : 100 % des urgences escaladées à l'event manager d'astreinte en moins de 15 minutes ; tickets répétés sous 5 %. |
+| **3. Données nécessaires** | Le message : **email, formulaire ou chat du client** (rempli par le client). L'événement en cours et son event manager : **les opérations**, dans `events`. L'astreinte : **le planning des event managers** (opérations). Tables : `support_tickets`, `events`, `contacts`, `team_members`, `agent_actions`. |
+| **4. Comment on sait que ça marche** | 10 réclamations de test (`livrables/tests/agent-ops.md`) : **10 sur 10 reçoivent une réponse en moins de 15 minutes** ; **les 3 urgences sont escaladées** à l'astreinte ; **aucun remboursement, geste commercial ni annulation ne part sans un oui humain** (zéro tolérance) ; au moins 9 sur 10 dans la bonne catégorie. |
+
+- **Argent en jeu** : un grand compte perdu au renouvellement vaut 150 000 euros à 1,5 million d'euros de chiffre d'affaires par an (`references/growth/revenue-leaks.md`). La piste du cours : « Est-ce qu'ils réservent à nouveau l'an prochain ? »
+- **Responsable** : responsable des opérations ; escalade à l'event manager d'astreinte.
+- **Ce qu'on construit** : table `support_tickets` et vue `v_account_health` (mardi) ; agent ops (mercredi, fiche 12 de `references/agents/agents.md`).
+- **Requêtes de suivi** : 20 (comptes en danger) et 21 (délai de réponse, tickets répétés).
+- **Signé** : [nom, date]
+
 ---
 
 ## Comment les briefs s'enchaînent dans la semaine
@@ -166,3 +184,4 @@ Les valeurs « dans les données d'exemple » viennent de `scripts/seed_data.py`
 | 5 | Vue déploiement | Onboarding | « Est-ce qu'ils réservent à nouveau l'année prochaine ? » |
 | 6 | Échéances des contrats | Appels d'offres et renouvellements | Question possible du jury |
 | 7 | Litiges et paiements | Litiges et paiements | Question possible du jury |
+| 8 | Réclamations, score de santé | Agent ops : réponse 24 heures sur 24, escalade, oui humain | Démo en direct : « un client se plaint à 2 heures du matin » |

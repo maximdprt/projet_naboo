@@ -27,7 +27,28 @@ Deux règles :
 
 La question à se poser pour les étapes 5 à 8 : **« Est-ce qu'ils réservent à nouveau l'année prochaine ? »**
 
+### Le chiffre exact demandé par le cours
+
+Le récap du lundi donne, pour chaque étape, le chiffre qui mesure la fuite [40]. Dans une slide ou un brief, cite d'abord celui-ci.
+
+| Étape | La fuite (cours) | Le chiffre à mettre dessus (cours) | Requête |
+|---|---|---|---|
+| Acquisition | Leads sans source ou sans propriétaire | % de nouveaux leads non attribués après 24 heures | 16 |
+| Première réponse | Répondre trop tard | Délai médian de réponse ; conversion rapide contre lente | 7 et 8 |
+| Qualification | Commerciaux qui courent après de mauvais profils | Taux de gain par segment | 17 |
+| Pipeline | Deals qui meurent en silence | % de deals ouverts sans activité depuis 45 jours | 18 |
+| Onboarding | Time to value trop long | Jours jusqu'à la première valeur ; churn dans les 90 premiers jours | 9 |
+| Support | Questions traitées tard, ou deux fois | Délai de première réponse ; % de tickets répétés | 21 |
+| Renouvellement | Renouvellements vus trop tard | % de renouvellements contactés 60 jours avant l'échéance | 11 et 19 |
+| Expansion | Personne ne possède l'upsell | Revenu des clients existants (NRR) | 3 |
+
+Les numéros de requête renvoient à `references/crm/kpi-queries.md`.
+
 ## Ce que coûte chaque fuite
+
+**Formule du cours** : volume × écart de taux × valeur.
+Exemple : 200 demandes × 30 % en retard × (15 % de conversion rapide − 5 % de conversion lente) = 6 clients perdus par mois.
+
 
 | Fuite | Calcul | Chiffre d'affaires en jeu |
 |---|---|---|
@@ -45,7 +66,8 @@ Une **demande de démo** (demo request), c'est un visiteur qui remplit le formul
 
 - 200 demandes de démo par mois ;
 - 30 % traitées après 48 heures, soit 60 demandes par mois. Avoir 70 % de réponses en moins de 48 heures est déjà bien au-dessus du marché ;
-- une demande traitée tard signe moins souvent : **6 clients perdus par mois**, soit 10 % des demandes en retard ;
+- une demande traitée vite signe à 15 %, une demande traitée tard à 5 % : l'écart de 10 points fait **6 clients perdus par mois**
+  (200 × 30 % × 10 %) ;
 - dans le cours (logiciel en abonnement) : 6 clients × 500 euros de revenu mensuel = 3 000 euros de revenu mensuel,
   soit **36 000 euros de revenu annuel perdus chaque mois** et 432 000 euros sur une année de pertes.
 
@@ -97,8 +119,10 @@ Pour Naboo, il faut donc :
 
 - Harvard Business Review (2011, 1,25 million de leads) : contacter un lead **dans l'heure** rend sa qualification **près de 7 fois plus probable**
   qu'une heure plus tard, et **plus de 60 fois plus probable** qu'après 24 heures. Délai moyen de réponse observé : 42 heures ; 23 % des entreprises ne répondent jamais [27].
-- Expérience Clay (2026, 6 346 demandes de démo) : **deux tiers des entreprises n'ont jamais répondu**, **96 % n'ont jamais appelé**,
-  et les réponses humaines ont mis **26 à 40 heures** en moyenne [28].
+- Expérience Clay (22 septembre 2026, 6 346 demandes de démo) : **deux tiers des entreprises n'ont jamais répondu**, **96 % n'ont jamais appelé**,
+  et l'attente moyenne a été de **34,5 heures** (26 à 40 heures selon les réponses) [28][41].
+  Le cours précise : à utiliser comme une question à poser, pas comme une preuve.
+- Les données de HBR sont américaines et d'avant les chatbots : à tester sur nos propres leads [40].
 - Les entreprises équipées d'un outil de routage répondent en 6 heures en moyenne, contre plus de 10 heures sans [29].
 
 Objectif pour Naboo : faire partie du tiers qui répond, et des 4 % qui appellent.

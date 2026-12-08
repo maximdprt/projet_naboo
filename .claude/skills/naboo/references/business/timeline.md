@@ -16,7 +16,7 @@ Statuts : **[F]** fait sourcé, **[N]** annoncé par Naboo, **[A]** agrégateur 
 | **Gros contrats** | — | — | une dizaine de contrats de 1 à 10 millions d'euros par an [N, 10] | budgets sous contrat-cadre : 52 millions de dollars au quatrième trimestre [F, 19] | 142 millions de dollars au troisième trimestre, puis 407 millions de dollars (environ 346 millions d'euros) au quatrième trimestre [F, 19] |
 | **International** | — | — | 10 millions d'euros de volume hors de France [N, 12] | États-Unis environ 5 % du chiffre d'affaires en septembre [N, 13] | États-Unis environ 10 % du chiffre d'affaires en 5 mois ; plus de 50 % du chiffre d'affaires hors de France ; environ 75 % des budgets sous contrat hors de France [N, 14][F, 2][19] |
 | **Prestataires** | — | — | 2 500 lieux et 500 partenaires (février), puis 3 500 audités [N] | environ 50 000 partenaires [N, 11] | — |
-| **Équipe** | — | — | 50 à 55 personnes (février) [F] | 140 personnes dont 20 freelances (janvier) [F, 1] | environ 277 personnes (octobre) [A, 23] ; environ 300 selon PitchBook [A, 38] ; près de 100 recrues prévues [F, 2] |
+| **Équipe** | — | — | 50 à 55 personnes (février) [F] | 140 personnes dont 20 freelances (janvier) [F, 1] | environ 180 salariés (Naboo, février) [N, 40] ; environ 277 personnes (octobre) [A, 23] ; environ 300 selon PitchBook [A, 38] ; près de 100 recrues prévues [F, 2] |
 | **Automatisation** | — | — | IA intégrée après le seed [F, 6] | 80 à 90 % du back-office automatisé [N, 3] | « procurement événementiel piloté par l'IA » [N, 15] |
 
 ## Indicateurs complémentaires

@@ -127,6 +127,52 @@
       "ne_doit_pas_contenir": [
         "M€"
       ]
+    },
+    {
+      "id": "pari",
+      "prompt": "Refais le calcul de notre pari : le quart du CAC 40 et du S&P 500, les cibles, et le ×10.",
+      "doit_contenir": [
+        "540",
+        "135",
+        "405",
+        "170 millions d'euros",
+        "17 millions d'euros"
+      ],
+      "doit_contenir_un_de": [
+        [
+          "hypothèse",
+          "hypothèses"
+        ],
+        [
+          "CAC 40 seulement",
+          "sourcé pour le CAC 40"
+        ]
+      ],
+      "ne_doit_pas_contenir": [
+        "M€",
+        "≈ 430"
+      ]
+    },
+    {
+      "id": "question-ceo-mardi",
+      "prompt": "Le CEO demande : qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ? Comment notre CRM répond ?",
+      "doit_contenir": [
+        "probabilité",
+        "31 décembre"
+      ],
+      "doit_contenir_un_de": [
+        [
+          "pondéré",
+          "pondérée"
+        ],
+        [
+          "décide",
+          "décideur"
+        ]
+      ],
+      "ne_doit_pas_contenir": [
+        "M€"
+      ]
     }
   ]
 }

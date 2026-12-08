@@ -264,3 +264,197 @@ left join d using (trimestre)
 left join p using (trimestre)
 order by ev.trimestre desc;
 ```
+
+## 13. Qui j'appelle cette semaine (question du CEO, mardi)
+
+La liste d'appels de la semaine, triée par valeur pondérée. Trois sources : les deals à signer avant le 31 décembre,
+les renouvellements dont la date limite de contact (60 jours avant l'échéance) tombe cette semaine ou est passée, et les leads chauds jamais appelés. Pour chaque ligne : qui décide chez le client.
+
+```sql
+with a_appeler as (
+  select 'deal à signer avant le 31 décembre' as raison, o.group_id, o.country as pays, o.owner_id,
+         o.annual_amount * o.probability as valeur_ponderee, o.expected_close_date as echeance
+  from opportunities o
+  where o.outcome is null
+    and o.expected_close_date between current_date and make_date(extract(year from current_date)::int, 12, 31)
+  union all
+  select 'renouvellement pas encore contacté', fc.group_id, null, fc.owner_id,
+         fc.annual_budget * 0.15, fc.end_date
+  from framework_contracts fc
+  where fc.end_date >= current_date
+    and fc.end_date - 60 <= current_date + 7          -- la date limite des 60 jours tombe cette semaine, ou est déjà passée
+    and fc.renewal_contacted_at is null
+  union all
+  select 'lead chaud jamais appelé', l.group_id, l.country, l.owner_id,
+         l.estimated_annual_revenue * 0.15, (l.received_at + interval '1 hour')::date
+  from leads l
+  where l.score >= 70 and l.called_at is null
+    and l.status in ('nouveau', 'contacté')
+    and l.received_at >= current_date - interval '14 days'
+)
+select a.raison, coalesce(g.name, '(nouveau lead)') as compte, a.pays, tm.full_name as responsable,
+       (select c.full_name || ' (' || c.role || ')'
+          from contacts c join entities e on e.id = c.entity_id
+         where e.group_id = a.group_id and c.is_decision_maker
+         order by c.id limit 1) as qui_decide,
+       round(a.valeur_ponderee) as valeur_ponderee, a.echeance
+from a_appeler a
+left join groups g on g.id = a.group_id
+left join team_members tm on tm.id = a.owner_id
+order by a.valeur_ponderee desc nulls last
+limit 20;
+```
+
+## 14. Combien on signe d'ici le 31 décembre (question du CEO, mardi)
+
+Le pipeline pondéré : montant × probabilité, pour les deals ouverts dont la signature est attendue avant la fin de l'année.
+La ligne « Total » répond au CEO en un chiffre. Montants en chiffre d'affaires annuel (euros).
+
+```sql
+select coalesce(o.type, 'Total') as type_de_deal,
+       count(*) as deals,
+       round(sum(o.annual_amount)) as montant_brut,
+       round(sum(o.annual_amount * o.probability)) as montant_pondere,
+       round(100 * avg(o.probability)) as probabilite_moyenne_pct
+from opportunities o
+where o.outcome is null
+  and o.expected_close_date between current_date and make_date(extract(year from current_date)::int, 12, 31)
+group by rollup (o.type)
+order by grouping(o.type), montant_pondere desc;
+```
+
+## 15. Groupes cibles du pari, par indice et par pays
+
+Les groupes du CAC 40 et du S&P 500 pas encore sous contrat (`is_target`), pays par pays (`references/growth/pari.md`).
+« Avec décideur » = au moins un contact `is_decision_maker` dans cette entité.
+
+```sql
+select g.index_membership as indice, e.country as pays,
+       count(distinct g.id) as groupes_cibles,
+       count(distinct g.id) filter (where e.status = 'active') as deja_actifs_dans_ce_pays,
+       count(distinct g.id) filter (where exists (select 1 from contacts c
+                                                   where c.entity_id = e.id and c.is_decision_maker)) as avec_decideur,
+       count(distinct g.id) filter (where g.kam_id is null) as sans_responsable
+from groups g
+join entities e on e.group_id = g.id
+where g.is_target
+group by g.index_membership, e.country
+order by groupes_cibles desc;
+```
+
+## 16. Leads sans propriétaire après 24 heures (fuite « acquisition »)
+
+Chiffre du cours : % de nouveaux leads non attribués après 24 heures.
+
+```sql
+select date_trunc('month', l.received_at)::date as mois,
+       count(*) as leads,
+       count(*) filter (where l.owner_id is null or l.assigned_at > l.received_at + interval '24 hours') as non_attribues_24h,
+       round(100.0 * count(*) filter (where l.owner_id is null or l.assigned_at > l.received_at + interval '24 hours')
+             / count(*), 1) as pct_non_attribues_24h
+from leads l
+where l.received_at < current_date - interval '1 day'
+group by 1
+order by 1 desc;
+```
+
+## 17. Taux de gain par segment (fuite « qualification »)
+
+Chiffre du cours : taux de gain par segment. Un segment où l'on perd souvent est un segment où les commerciaux courent après de mauvais profils.
+
+```sql
+select g.segment, o.type,
+       count(*) filter (where o.outcome is not null) as deals_clos,
+       count(*) filter (where o.outcome = 'gagnée') as gagnes,
+       round(100.0 * count(*) filter (where o.outcome = 'gagnée')
+             / nullif(count(*) filter (where o.outcome is not null), 0), 1) as taux_de_gain_pct
+from opportunities o
+join groups g on g.id = o.group_id
+group by g.segment, o.type
+having count(*) filter (where o.outcome is not null) > 0
+order by g.segment, o.type;
+```
+
+## 18. Deals qui meurent en silence (fuite « pipeline »)
+
+Chiffre du cours : % de deals ouverts sans activité depuis 45 jours. Par responsable, pour savoir qui relancer.
+
+```sql
+select coalesce(tm.full_name, '(sans responsable)') as responsable,
+       count(*) as deals_ouverts,
+       count(*) filter (where o.last_activity_at < current_date - interval '45 days' or o.last_activity_at is null) as sans_activite_45j,
+       round(100.0 * count(*) filter (where o.last_activity_at < current_date - interval '45 days' or o.last_activity_at is null)
+             / count(*), 1) as pct_sans_activite_45j,
+       round(sum(o.annual_amount) filter (where o.last_activity_at < current_date - interval '45 days'
+                                          or o.last_activity_at is null)) as montant_en_danger
+from opportunities o
+left join team_members tm on tm.id = o.owner_id
+where o.outcome is null
+group by rollup (tm.full_name)
+order by grouping(tm.full_name), pct_sans_activite_45j desc;
+```
+
+## 19. Renouvellements contactés 60 jours avant l'échéance (fuite « renouvellement »)
+
+Chiffre du cours : % de renouvellements contactés au moins 60 jours avant l'échéance.
+Les contrats « en retard » ont passé la date des 60 jours sans aucun contact : ce sont les appels à passer aujourd'hui.
+Le pourcentage ne compte que les contrats déjà jugeables (contactés, ou dont la date limite est passée).
+
+```sql
+select fc.id as contrat, g.name as groupe, fc.end_date as echeance,
+       (fc.end_date - 60) as contacter_au_plus_tard,
+       fc.renewal_contacted_at as contacte_le,
+       case
+         when fc.renewal_contacted_at <= (fc.end_date - 60) then 'à temps'
+         when fc.renewal_contacted_at is not null then 'trop tard'
+         when current_date > (fc.end_date - 60) then 'en retard, pas contacté'
+         else 'à venir'
+       end as statut,
+       round(100.0 * count(*) filter (where fc.renewal_contacted_at <= (fc.end_date - 60)) over ()
+             / nullif(count(*) filter (where fc.renewal_contacted_at is not null
+                                       or current_date > (fc.end_date - 60)) over (), 0), 1) as pct_contactes_a_temps
+from framework_contracts fc
+join groups g on g.id = fc.group_id
+where fc.end_date between current_date and current_date + interval '6 months'
+order by fc.end_date;
+```
+
+## 20. Comptes en danger (score de santé sous 60)
+
+Alerte du niveau 2 du Demo Day. Le score vient de la vue `v_account_health` (règles dans `assets/schema.sql`).
+Triés par chiffre d'affaires en jeu : on appelle d'abord les comptes qui pèsent le plus.
+
+```sql
+select h.name as groupe, h.status as statut, h.health_score as score_de_sante,
+       round(coalesce(h.vol_12m, 0) * 0.15) as chiffre_affaires_12_mois,
+       round(coalesce(h.vol_prev_12m, 0) * 0.15) as chiffre_affaires_12_mois_precedents,
+       h.last_event as dernier_evenement,
+       tm.full_name as responsable
+from v_account_health h
+left join team_members tm on tm.id = h.kam_id
+where h.health_score < 60
+order by coalesce(h.vol_12m, 0) + coalesce(h.vol_prev_12m, 0) desc
+limit 20;
+```
+
+## 21. Réclamations : délai de première réponse et tickets répétés (fuite « support »)
+
+Chiffres du cours : délai de première réponse ; % de tickets répétés. Brief 8 : cible de moins de 15 minutes, 24 heures sur 24.
+« Nuit » = reçu entre 21 h et 8 h.
+
+```sql
+select t.severity as gravite,
+       (extract(hour from t.received_at) >= 21 or extract(hour from t.received_at) < 8) as nuit,
+       count(*) as reclamations,
+       round(percentile_cont(0.5) within group (order by extract(epoch from (t.first_response_at - t.received_at)) / 60)::numeric)
+         as delai_median_minutes,
+       round(100.0 * count(*) filter (where t.first_response_at - t.received_at <= interval '15 minutes') / count(*), 1)
+         as pct_repondu_15_min,
+       round(100.0 * count(*) filter (where t.severity = 'urgent' and t.escalated_at is not null) / count(*), 1)
+         as pct_escalade,
+       round(100.0 * count(*) filter (where t.is_repeat) / count(*), 1) as pct_tickets_repetes
+from support_tickets t
+where t.received_at > current_date - interval '6 months'
+group by 1, 2
+order by 1, 2;
+```

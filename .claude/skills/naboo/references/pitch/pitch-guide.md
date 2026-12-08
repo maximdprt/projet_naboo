@@ -18,6 +18,13 @@ Dans cet ordre, chaque point en une ou deux phrases :
    un client coûte 2 000 euros à acquérir et rapporte 5 000 euros par an.
 6. **Ce que l'on peut espérer l'an prochain** : la projection du script, avec ses hypothèses.
 7. **La métrique et ce qui la freine** : la croissance ; les fuites de la baignoire, et ce que le CRM et les agents vont boucher.
+8. **Notre pari** : 405 groupes du CAC 40 et du S&P 500 à aller chercher, ×10 sur le chiffre d'affaires (`references/growth/pari.md`).
+
+## Le format de vendredi (récap du lundi)
+
+- **15 minutes en groupe**, 40 points sur 100 : notre pari, notre CRM, deux agents en direct, leurs chiffres.
+- Le déroulé minute par minute est dans `references/pitch/deck-outline.md`.
+- La trame ci-dessus reste le pitch court de 2 à 3 minutes.
 
 Les valeurs américaines sont des hypothèses de travail (exemple de l'encadrant) : dis-le une fois, clairement.
 
@@ -28,6 +35,7 @@ Les valeurs américaines sont des hypothèses de travail (exemple de l'encadrant
 | Commission | 15 % = 10 % prestataire + 5 % client | Hypothèse fixée avec l'encadrant |
 | Chiffre d'affaires 2025 | 17 millions d'euros | Annoncé par Naboo |
 | Clients | 4 000 ; un quart du CAC 40 sous contrat exclusif | Annoncé par Naboo |
+| Le pari | 540 grands groupes (CAC 40 + S&P 500), 135 déjà clients, **405 cibles** ; objectif 170 millions d'euros ; environ 378 000 euros par groupe gagné | Hypothèse du groupe |
 | Revenu moyen par client | environ 4 250 euros par an | Calcul |
 | Compte « Apple » | d'environ 3 600 à environ 94 000 euros par an : x26 | Calcul |
 | États-Unis | environ 340 clients, environ 1,7 million d'euros, CAC 2 000 euros, 5 000 euros par an, remboursé en environ 5 mois | Hypothèses et calculs |

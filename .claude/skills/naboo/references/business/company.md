@@ -19,6 +19,7 @@ Les numéros entre crochets renvoient à `references/business/sources.md`.
 - [F] Naboo prend une commission sur chaque réservation, des deux côtés : les prestataires paient une commission d'apporteur d'affaires,
   les clients paient des frais. Il existe aussi un abonnement logiciel (SaaS) [1][2].
 - [F] TechCrunch donne un take rate moyen de 17 % : 10 à 12 % côté prestataires, 5 à 6 % côté clients [1]. D'autres sources donnent 13 à 15 %.
+- [?] Une source de 2024, citée dans le récap du cours, parle de 6 % : les sources sont en conflit [40]. Ce chiffre correspond sans doute à la seule part payée par le client.
 - [H] **Hypothèse de l'équipe : 15 % = 10 % prestataire + 5 % client.**
 - [N] Naboo négocie avec les prestataires grâce à ses volumes et annonce des prix 10 à 15 % plus bas pour le client, sans marge ajoutée sur les prestations [2].
   Concrètement : Naboo apporte beaucoup de réservations à un hôtel ou un lieu, qui accepte en échange un meilleur tarif et paie une commission.

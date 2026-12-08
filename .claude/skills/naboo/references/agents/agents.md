@@ -1,4 +1,4 @@
-# Les fiches des 11 agents
+# Les fiches des 12 agents
 
 Montants calculés avec la commission de 15 % et les valeurs de `references/growth/working-assumptions.md`. Tables : `assets/schema.sql`.
 Chaque agent écrit ses propositions dans `agent_actions` (statut « à valider »), et le chiffre d'affaires obtenu dans `outcome_revenue`.
@@ -186,3 +186,21 @@ Chaque agent écrit ses propositions dans `agent_actions` (statut « à valider 
 - **Sortie** : recalcul des montants de chaque côté, proposition de réponse, alerte finance.
 - **KPI** : litiges pour 100 événements ; délai de paiement des prestataires.
 - **Garde-fous** : aucune écriture comptable ni paiement sans validation de la finance.
+
+## 12. Agent réclamations client 24 heures sur 24 (l'agent ops de mercredi)
+
+- **But** : qu'aucun client ne reste sans réponse pendant son événement, même à 2 heures du matin, sans jamais engager d'argent seul.
+- **Brief** : 8 (réclamations traitées trop tard), dans `references/briefs/one-page-briefs.md`. Le test du brief est la condition de réussite de l'agent.
+- **Argent en jeu** : la réservation de l'année suivante ; un grand compte perdu vaut 150 000 euros à 1,5 million d'euros par an.
+- **Déclencheur** : un message arrive (email, formulaire, chat), à toute heure.
+- **Données lues** : `events` (événement en cours ou dans les 7 jours), `groups`, `contacts`, `support_tickets` (même sujet récent ?), planning d'astreinte.
+- **Sortie** : réponse immédiate au client ; une ligne dans `support_tickets` (catégorie, gravité) ; alerte Slack à l'event manager d'astreinte si c'est urgent ;
+  une proposition dans `agent_actions` avec `requires_human_yes = true` dès qu'il y a de l'argent ou un engagement.
+- **KPI** : délai de première réponse (cible : moins de 15 minutes) ; part des urgences escaladées ; tickets répétés (requête 21) ; comptes en danger (requête 20).
+- **Garde-fous (où c'est écrit)** :
+  - dans le **prompt** : liste des actions interdites sans oui humain (`livrables/prompts/agent-ops.md`) ;
+  - dans un **nœud n8n** « Oui humain ? » : toute action de type remboursement, geste commercial, annulation ou engagement prestataire part en validation Slack ;
+  - dans la **base** : `agent_actions.status` reste « à valider » tant qu'un humain n'a pas validé (`validated_by`).
+- **Moteur** : Gemini ou Mistral dans n8n. Claude n'est que l'assistant du repo.
+- **Responsable, coût, critère d'arrêt** : `livrables/registre-agents.md`.
+

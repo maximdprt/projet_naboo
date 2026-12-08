@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Modèle de croissance de Naboo. Aucune dépendance.
 
-Quatre commandes :
+Cinq commandes :
 
   python3 projection.py pays    [hypotheses.json]  # chiffre d'affaires projeté par pays, CAC, LTV ÷ CAC, écart à l'objectif
   python3 projection.py compte  [compte.json]      # ce que vaut un compte selon ses équipes et leur fréquence (exemple « Apple »)
   python3 projection.py fuite   [fuite.json]       # chiffre d'affaires perdu quand les demandes de démo sont traitées trop tard
   python3 projection.py capture [capture.json]     # chiffre d'affaires selon la part des budgets sous contrat réellement réservée
+  python3 projection.py pari    [pari.json]        # le pari du groupe recalculé : cibles, objectif ×10, revenu par groupe et par pays
 
 Sans fichier, chaque commande utilise l'exemple correspondant dans ../assets/.
 Les sorties sont des tableaux Markdown, prêts à coller dans un doc, un CRM ou une slide.
@@ -22,6 +23,7 @@ DEFAULTS = {
     "compte": "compte-exemple.json",
     "fuite": "fuite-exemple.json",
     "capture": "capture-exemple.json",
+    "pari": "pari-exemple.json",
 }
 
 
@@ -153,7 +155,12 @@ def fuite(cfg):
     notes = []
     for s in cfg["scenarios"]:
         late = s["demandes_par_mois"] * s["part_traitee_trop_tard"]
-        lost = s.get("clients_perdus_par_mois", late * s.get("taux_perte_si_retard", 0.10))
+        if "conversion_rapide" in s and "conversion_lente" in s:
+            # formule du cours : volume × écart de taux (rapide − lent)
+            ecart = s["conversion_rapide"] - s["conversion_lente"]
+        else:
+            ecart = s.get("taux_perte_si_retard", 0.10)
+        lost = s.get("clients_perdus_par_mois", late * ecart)
         rev = s["revenu_par_client_an"]
         year_clients = lost * 12
         year_rev = year_clients * rev
@@ -199,8 +206,70 @@ def capture(cfg):
     return "\n".join(out)
 
 
+# ---------- pari ----------
+
+def pari(cfg):
+    take = cfg.get("take_rate", 0.15)
+    univers = sum(i["entreprises"] for i in cfg["indices"])
+    part = cfg.get("part_deja_cliente", 0.25)
+    deja = univers * part
+    cibles = univers - deja
+    annonce = cfg.get("cibles_annoncees_par_le_groupe")
+    depart = cfg["ca_depart"]
+    mult = cfg.get("multiple", 10)
+    objectif = depart * mult
+    gap = objectif - depart
+    part_cibles = cfg.get("part_du_gap_par_les_cibles", 1.0)
+    gap_cibles = gap * part_cibles
+    pays_n = cfg.get("pays_par_groupe", 5)
+    evt = cfg.get("personnes_par_evenement", 50) * cfg.get("jours_par_evenement", 1.7) * cfg.get("cout_par_personne_jour", 285)
+
+    out = ["# Le pari du groupe, recalculé", ""]
+    out.append("## 1. Les cibles")
+    out.append("")
+    out.append("| Indice | Entreprises |")
+    out.append("|---|---|")
+    for i in cfg["indices"]:
+        out.append(f"| {i['nom']} | {n(i['entreprises'])} |")
+    out.append(f"| **Total** | **{n(univers)}** |")
+    out.append("")
+    out.append(f"- Déjà clientes ({pct(part)}) : {n(deja)} entreprises. Restantes : **{n(cibles)} entreprises**.")
+    if annonce:
+        out.append(f"- Le groupe annonçait environ {n(annonce)} cibles : écart de {n(annonce - cibles)}. "
+                   f"{n(annonce)} cibles supposeraient un univers de {n(annonce / (1 - part))} entreprises.")
+    out.append("")
+    out.append("## 2. L'objectif")
+    out.append("")
+    out.append(f"- Départ : {euros(depart)} ({cfg.get('annee_depart', '')}). Objectif ×{mult} : **{euros(objectif)}**.")
+    out.append(f"- Chiffre d'affaires à créer : {euros(gap)} par an, dont {pct(part_cibles)} apportés par les nouvelles cibles, "
+               f"soit {euros(gap_cibles)}.")
+    out.append(f"- Commission de {pct(take)} : il faut donc {euros(gap_cibles / take)} de volume réservé en plus chez les cibles.")
+    out.append("")
+    out.append("## 3. Ce que doit rapporter chaque groupe gagné")
+    out.append("")
+    out.append(f"Hypothèses : {pays_n} pays par groupe ; un événement moyen = {euros(evt)} de volume "
+               f"({cfg.get('personnes_par_evenement', 50)} personnes, {dec(cfg.get('jours_par_evenement', 1.7))} jour, "
+               f"{n(cfg.get('cout_par_personne_jour', 285))} euros par personne et par jour).")
+    out.append("")
+    out.append("| Part des cibles gagnée | Groupes gagnés | Revenu par groupe et par an | Volume par groupe | "
+               "Revenu par groupe et par pays | Événements par pays et par an |")
+    out.append("|---|---|---|---|---|---|")
+    for r in cfg.get("taux_de_gain", [1.0, 0.5, 0.25]):
+        won = cibles * r
+        rev = gap_cibles / won
+        gmv = rev / take
+        out.append(f"| {pct(r)} | {n(won)} | {euros(rev)} | {euros(gmv)} | {euros(rev / pays_n)} | {dec(gmv / pays_n / evt, 0)} |")
+    out.append("")
+    moy = cfg.get("revenu_moyen_par_client_actuel")
+    if moy:
+        out.append(f"- Pour comparer : un client rapporte aujourd'hui {euros(moy)} par an en moyenne.")
+    out.append("- Chaque ligne suppose que tout le chiffre d'affaires à créer vient des cibles. "
+               "L'expansion des clients actuels réduit d'autant l'effort demandé.")
+    return "\n".join(out)
+
+
 def main():
-    commands = {"pays": pays, "compte": compte, "fuite": fuite, "capture": capture}
+    commands = {"pays": pays, "compte": compte, "fuite": fuite, "capture": capture, "pari": pari}
     if len(sys.argv) < 2 or sys.argv[1] not in commands:
         print(__doc__)
         sys.exit(1)

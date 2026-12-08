@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test du CRM sur un vrai Postgres : schéma, données d'exemple, puis les 13 requêtes des KPIs.
+"""Test du CRM sur un vrai Postgres : schéma, données d'exemple, puis toutes les requêtes des KPIs.
 
   PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres python3 tools/run_sql_tests.py
 

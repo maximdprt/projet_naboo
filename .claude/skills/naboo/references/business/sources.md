@@ -43,6 +43,14 @@ Quand un chiffre vient d'une interview du CEO ou du site de Naboo, c'est une dé
 | 38 | CB Insights, Dealroom, PitchBook (agrégateurs) | 2026 | 101,76 millions de dollars levés en 6 tours ; valorisation estimée entre 250 et 500 millions de dollars (Dealroom) ; environ 300 salariés (PitchBook) |
 | 39 | Statista, cité par FrenchWeb et Planète Grandes Écoles | 2025 | Marché européen du MICE de plus de 65 milliards d'euros par an |
 
+## Indices boursiers (liste des cibles du pari)
+
+| # | Source | Date | Ce qu'elle établit |
+|---|---|---|---|
+| 42 | Euronext, « Euronext announces 2025 annual review results CAC family », et AOF / Option Finance | 11 septembre 2025 | Euronext entre dans le CAC 40 et remplace Teleperformance, à partir du 22 septembre 2025 ; revue chaque trimestre (mars, juin, septembre, décembre) |
+| 43 | Wikipédia, « CAC 40 », tableau de composition, et presse boursière | composition de décembre 2025 | Les 40 valeurs du CAC 40, dont Eiffage (remplace Edenred le 22 décembre 2025) et Bureau Veritas (remplace Vivendi en décembre 2024) ; aucun changement en mars, juin et septembre 2026 ; prochaine revue le 10 décembre 2026 |
+| 44 | Jeu de données public « datasets/s-and-p-500-companies » (GitHub), repris de la liste S&P 500 | à jour au 4 décembre 2026 | 503 lignes, 500 entreprises (trois ont deux classes d'actions) ; secteur, siège, date d'entrée dans l'indice |
+
 ## Études sur la vitesse de réponse aux leads
 
 | # | Source | Date | Ce qu'elle établit |
@@ -56,6 +64,8 @@ Quand un chiffre vient d'une interview du CEO ou du site de Naboo, c'est une dé
 | # | Source | Date | Ce qu'elle établit |
 |---|---|---|---|
 | 30 | Cours « CRM for Revenue », Eugenia School (encadrant et intervenant) | 7 décembre 2026 | Hypothèses du projet (15 % = 10 + 5, croissance, exemple « Apple », CAC américain de 2 000 euros pour 5 000 euros de revenu), baignoire et fuites, exemple de la demande de démo, livrables. Détail : `references/course/course-notes.md` |
+| 40 | Récap du jour 1, « Naboo » (Léo Martin) | 7 décembre 2026 | Le pari du groupe et les quatre questions à documenter ; environ 180 salariés (Naboo, février 2026) ; volume d'environ 150 millions de dollars (communiqué, février 2026) ; commission en conflit (17 % contre 6 % dans une source de 2024) ; fiches mémo ; 8 fuites et leur chiffre ; programme et notation de la semaine ; contenu attendu du repo vendredi 9 h |
+| 41 | Slides du jour 1, « CRM for Revenue » (57 pages) | 7 décembre 2026 | Iceberg, boucles de revenu, théorie des contraintes, Minto, AARRR, repères (LTV ÷ CAC, NRR, Rule of 40), RevOps, question du CEO chaque jour, niveaux du Demo Day, règle « un groupe, un responsable de la relation » |
 
 ## Fiabilité
 

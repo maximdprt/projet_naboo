@@ -9,9 +9,18 @@ Le CRM doit répondre en quelques secondes aux trois questions qui pilotent la c
 
 Si une table, un champ ou une vue n'aide pas à répondre à l'une de ces trois questions, il peut attendre.
 
+**La question du CEO de mardi (15 h 30)** : « Qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ? »
+Le CRM y répond avec deux requêtes : 13 (la liste d'appels, avec qui décide chez le client) et 14 (le pipeline pondéré, total en un chiffre).
+Réponse attendue, façon Minto : « Cette semaine, j'appelle ces cinq comptes. On signe environ X euros d'ici le 31 décembre. »
+
+**L'outil, dans l'ordre du cours** : d'abord un Google Sheet (un onglet par table), puis Supabase (le vrai CRM, que les agents de mercredi
+liront et écriront). On construit sur notre ordinateur, pas sur HubSpot ni Salesforce [40].
+Pour le Google Sheet : un onglet par table de `assets/schema.sql`, avec les mêmes noms de colonnes, pour passer ensuite à Supabase sans rien renommer.
+La liste des cibles du pari (`assets/cibles-indices.csv`) s'importe telle quelle en onglet ou en table.
+
 ## Point de départ : les one-page briefs
 
-Avant de créer une table ou une vue, ouvre `references/briefs/one-page-briefs.md`. Chacun des 7 briefs répond aux quatre questions du cours
+Avant de créer une table ou une vue, ouvre `references/briefs/one-page-briefs.md`. Chacun des 8 briefs répond aux quatre questions du cours
 (problème, métrique qui bouge, données nécessaires, test écrit avant la construction). **Pas de construction sans brief signé.**
 Chaque table du CRM doit servir au moins une métrique d'un brief, et chaque brief a son test : lance-le une fois l'élément construit.
 
@@ -33,7 +42,7 @@ Chaque table du CRM doit servir au moins une métrique d'un brief, et chaque bri
 |---|---|---|
 | Schéma SQL : 17 tables, index, 2 vues | `assets/schema.sql` | Testé sur Postgres 16 |
 | Générateur de données d'exemple fictives | `scripts/seed_data.py` | Testé : 2025 donne exactement 4 000 clients et 17 millions d'euros |
-| 13 requêtes des KPIs | `references/crm/kpi-queries.md` | Toutes exécutées sans erreur sur les données d'exemple |
+| 22 requêtes des KPIs (0 à 21) | `references/crm/kpi-queries.md` | Toutes exécutées sans erreur sur les données d'exemple |
 
 Mise en route (Postgres local ou Supabase) :
 
@@ -57,20 +66,22 @@ Ce que montrent les données d'exemple (fictives, mais calées sur les hypothès
 
 | Besoin | Fichier |
 |---|---|
-| Les 7 one-page briefs : problème, métrique, données, test, responsable | `references/briefs/one-page-briefs.md` |
+| Les 8 one-page briefs : problème, métrique, données, test, responsable | `references/briefs/one-page-briefs.md` |
 | Tables, champs, relations, pipelines, correspondance Salesforce et HubSpot, règles de saisie | `references/crm/data-model.md` |
-| Les 13 requêtes SQL des KPIs | `references/crm/kpi-queries.md` |
+| Les 22 requêtes SQL des KPIs (0 à 21) | `references/crm/kpi-queries.md` |
 | Les vues par utilisateur (CEO, key account manager, commercial, pays, opérations) | `references/crm/views.md` |
 
 ## Ordre de construction (mardi)
 
 1. Créer le schéma (`assets/schema.sql`) ou ses équivalents dans l'outil choisi (correspondances dans `data-model.md`).
 2. Charger les données d'exemple et vérifier les totaux (requête 0).
-3. Construire la **vue CEO** : croissance (1), pays (2), NRR (3), capture (10), vitesse de réponse (7). C'est la démo principale.
+3. Construire la **vue CEO** : d'abord la réponse à la question de mardi (13, 14), puis croissance (1), pays (2), NRR (3),
+   capture (10), vitesse de réponse (7). C'est la démo principale.
 4. Construire la **vue key account manager** : pénétration (4), équipes à relancer (5), capture (10), renouvellement (11).
 5. Construire la **vue commercial** : leads du jour avec potentiel en euros, leads non rappelés, délai de rappel (7, 8).
-6. Ajouter les pipelines : leads, expansion de compte, appels d'offres, renouvellement.
-7. Préparer pour mercredi : la table `agent_actions` est déjà dans le schéma ; chaque agent y écrit ses propositions.
+6. Ajouter les pipelines : leads, expansion de compte, appels d'offres, renouvellement. Chaque deal a une probabilité et une date de dernière activité (14, 18).
+7. Ajouter la **vue du pari** : groupes cibles par indice et par pays, et qui décide (15).
+8. Préparer pour mercredi : la table `agent_actions` est déjà dans le schéma ; chaque agent y écrit ses propositions.
 
 ## Format d'une spécification d'élément du CRM
 

@@ -1,6 +1,22 @@
 # Plan des slides
 
-Six slides au maximum pour un pitch de 2 à 3 minutes. Chaque slide : un titre court, un visuel, des mots clés. Un seul message par slide.
+Chaque slide : un titre court, un visuel, des mots clés. Un seul message par slide.
+
+## Présentation de vendredi : 15 minutes
+
+Le récap du lundi fixe le contenu : **notre pari, notre CRM, deux agents en direct, leurs chiffres** [40].
+La présentation compte pour 40 points sur 100. Réponse d'abord (Minto), puis 2 ou 3 arguments, puis les données.
+
+| Minutes | Bloc | Support |
+|---|---|---|
+| 0 à 2 | Naboo en chiffres, puis notre pari | Slides 1 et 7 |
+| 2 à 4 | La métrique et la baignoire : deux fuites chiffrées | Slides 2 à 6, en version courte |
+| 4 à 7 | Le CRM en direct : il répond à « Qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ? » | Requêtes 13 et 14, vue « CEO » |
+| 7 à 12 | Les deux agents en direct : l'agent revenue, puis l'agent ops (dont l'escalade vers un humain) | Score sur les 10 cas de chaque agent |
+| 12 à 14 | Le business case : ce que rapportent les agents, comparé au pari | `livrables/reponses-jeudi.md` |
+| 14 à 15 | Ce qu'on ferait ensuite, et ce qu'il reste à vérifier | Une slide |
+
+Les slides 1 à 6 restent le pitch court de 2 à 3 minutes, si on nous le demande seul.
 
 ## Slide 1 : Naboo en chiffres
 
@@ -60,3 +76,15 @@ Six slides au maximum pour un pitch de 2 à 3 minutes. Chaque slide : un titre c
   - budgets sous contrat non réservés.
 - **Un seul chiffre** : **306 000 euros perdus par an** si 30 % des demandes de démo attendent plus de 48 heures.
 - **Variante validée précédemment** : le flux « aha moment (brief de 3 lignes → séminaire en 10 minutes) → flèche → croissance », avec les gouttes rouges sous la flèche.
+
+## Slide 7 : notre pari
+
+- **Message** : le ×10 se gagne en groupes et en pays, pas en nombre de clients.
+- **Titre** : « Notre pari : ×10 avec les grands groupes, pays par pays »
+- **Visuel** : 540 carrés (CAC 40 + S&P 500). 135 colorés (déjà clients, notre hypothèse), 405 en gris (les cibles).
+- **Trois chiffres** :
+  - **405 cibles** (et non 430)
+  - **170 millions d'euros** visés, contre 17 millions d'euros en 2025
+  - **environ 378 000 euros** par groupe gagné et par an
+- **Mention discrète** : « quart sourcé pour le CAC 40 seulement ; S&P 500 = hypothèse ».
+- Détail et calcul : `references/growth/pari.md`, commande `python3 scripts/projection.py pari`.

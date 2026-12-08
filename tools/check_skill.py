@@ -3,8 +3,9 @@
 
   python3 tools/check_skill.py
 
-Vérifie : en-tête du skill, liens entre fichiers, abréviations interdites, chiffres clés présents dans SKILL.md,
-fichiers JSON valides, scripts qui tournent, test du brief 1, même résultat entre le routeur Python et le nœud n8n,
+Vérifie : en-tête du skill, liens entre fichiers (skill et livrables), abréviations interdites, chiffres clés présents dans SKILL.md,
+fichiers JSON valides, scripts qui tournent, tests des briefs 1 et 8, même résultat entre le routeur Python et le nœud n8n,
+schema.sql de la racine identique à celui du skill, liste des cibles du pari, absence de clé API,
 syntaxe des requêtes SQL (si pglast est installé). Sort avec le code 1 au premier groupe d'erreurs.
 """
 import glob
@@ -46,16 +47,18 @@ else:
     if text.count("\n") > 500:
         notes.append(f"SKILL.md fait {text.count(chr(10))} lignes : au-delà de 500, déplace du contenu dans references/")
 
-# 2. Liens entre fichiers
+# 2. Liens entre fichiers (un lien se résout depuis le skill ou depuis la racine du dépôt)
 md_files = glob.glob(os.path.join(SKILL, "**", "*.md"), recursive=True)
+deliverables = glob.glob(os.path.join(ROOT, "livrables", "**", "*.md"), recursive=True) + [os.path.join(ROOT, "README.md")]
 basenames = {os.path.basename(f) for f in glob.glob(os.path.join(SKILL, "**", "*"), recursive=True) if os.path.isfile(f)}
-IGNORE = {"hypotheses.json", "compte.json", "fuite.json", "capture.json", "seed.sql", "lead.json", "CHANGELOG.md"}
-for f in md_files:
+basenames |= {os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "livrables", "**", "*"), recursive=True) if os.path.isfile(f)}
+IGNORE = {"hypotheses.json", "compte.json", "fuite.json", "capture.json", "seed.sql", "lead.json", "CHANGELOG.md", "pari.json"}
+for f in md_files + deliverables:
     t = open(f, encoding="utf-8").read()
-    for ref in re.findall(r"`([^`\s]+\.(?:md|py|sql|json))`", t):
-        if ref.startswith("*") or ref in IGNORE:
+    for ref in re.findall(r"`([^`\s]+\.(?:md|py|sql|json|csv))`", t):
+        if ref.startswith("*") or "<" in ref or ref in IGNORE:
             continue
-        ok = os.path.exists(os.path.join(SKILL, ref)) if "/" in ref else ref in basenames
+        ok = (os.path.exists(os.path.join(SKILL, ref)) or os.path.exists(os.path.join(ROOT, ref))) if "/" in ref else ref in basenames
         if not ok:
             err(f"{rel(f)} : lien cassé vers `{ref}`")
     for ref in re.findall(r"`(references/[a-z]+/)`", t):
@@ -65,7 +68,7 @@ for f in md_files:
 # 3. Abréviations interdites (montants en toutes lettres)
 BANNED = [(r"\d\s?M€", "« M€ »"), (r"\d\s?Md\s?[€$]", "« Md »"), (r"\d\s?k€", "« k€ »"), (r"≈", "« ≈ » (écris « environ »)")]
 ALLOWED_LINES = ("jamais « 17 M€ »", "abréviations « M€ »")
-for f in [x for x in md_files if not x.endswith("examples.md")] + glob.glob(os.path.join(SKILL, "assets", "*.json")):
+for f in [x for x in md_files if not x.endswith("examples.md")] + deliverables + glob.glob(os.path.join(SKILL, "assets", "*.json")):
     for i, line in enumerate(open(f, encoding="utf-8"), 1):
         if any(a in line for a in ALLOWED_LINES):
             continue
@@ -75,7 +78,8 @@ for f in [x for x in md_files if not x.endswith("examples.md")] + glob.glob(os.p
 
 # 4. Chiffres clés présents dans SKILL.md (source unique de vérité)
 REQUIRED = ["15 %", "10 % payés par le prestataire", "5 % payés par le client", "17 millions d'euros", "4 000 entreprises",
-            "4 250 euros", "346 millions d'euros", "520 000 euros", "306 000 euros", "25 500 euros", "2 000 euros", "5 000 euros"]
+            "4 250 euros", "346 millions d'euros", "520 000 euros", "306 000 euros", "25 500 euros", "2 000 euros", "5 000 euros",
+            "405 cibles", "170 millions d'euros"]
 for r in REQUIRED:
     if r not in text:
         err(f"SKILL.md : chiffre clé absent « {r} »")
@@ -104,7 +108,7 @@ def run(cmd, label):
 
 
 # 7. Scripts
-for c in ["pays", "compte", "fuite", "capture"]:
+for c in ["pays", "compte", "fuite", "capture", "pari"]:
     run([sys.executable, "scripts/projection.py", c], f"projection.py {c}")
 r = run([sys.executable, "scripts/seed_data.py", "--echelle", "0.05"], "seed_data.py")
 if r.returncode == 0 and "insert into events" not in r.stdout:
@@ -112,6 +116,37 @@ if r.returncode == 0 and "insert into events" not in r.stdout:
 r = run([sys.executable, "scripts/lead_router.py", "test"], "test du brief 1 (lead_router.py)")
 if "TEST RÉUSSI" in r.stdout:
     notes.append(r.stdout.strip().splitlines()[-3])
+r = run([sys.executable, "scripts/ops_guard.py", "test"], "test du brief 8 (ops_guard.py)")
+if r.returncode == 0:
+    notes.append("Brief 8 : " + r.stdout.strip().splitlines()[-1])
+
+# 7 bis. schema.sql de la racine = celui du skill (le repo doit le contenir vendredi)
+root_schema = os.path.join(ROOT, "schema.sql")
+if not os.path.exists(root_schema):
+    err("schema.sql absent à la racine du dépôt (demandé pour vendredi) : copie assets/schema.sql")
+elif open(root_schema, encoding="utf-8").read() != open(os.path.join(SKILL, "assets", "schema.sql"), encoding="utf-8").read():
+    err("schema.sql de la racine différent de .claude/skills/naboo/assets/schema.sql : recopie-le")
+
+# 7 ter. Liste des cibles du pari
+import csv  # noqa: E402
+rows = list(csv.DictReader(open(os.path.join(SKILL, "assets", "cibles-indices.csv"), encoding="utf-8")))
+by_index = {}
+for row in rows:
+    by_index[row["indice"]] = by_index.get(row["indice"], 0) + 1
+if by_index != {"CAC 40": 40, "S&P 500": 500}:
+    err(f"cibles-indices.csv : attendu 40 lignes CAC 40 et 500 lignes S&P 500, trouvé {by_index}")
+
+# 7 quater. Aucune clé API dans le dépôt
+SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|sk-[A-Za-z0-9]{20,}|xox[bpa]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_\-]{30,}\.[A-Za-z0-9_\-]{20,}")
+for f in glob.glob(os.path.join(ROOT, "**", "*"), recursive=True):
+    if ".git" + os.sep in f or not os.path.isfile(f) or f.endswith((".png", ".jpg", ".pdf", ".zip")):
+        continue
+    try:
+        t = open(f, encoding="utf-8").read()
+    except UnicodeDecodeError:
+        continue
+    if SECRET.search(t):
+        err(f"{rel(f)} : ressemble à une clé API. Supprime-la, révoque-la, crée-en une nouvelle")
 
 # 8. Même résultat entre le routeur Python et le nœud n8n
 if shutil.which("node"):

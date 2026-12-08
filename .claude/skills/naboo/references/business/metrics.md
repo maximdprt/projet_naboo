@@ -21,7 +21,7 @@ Le modèle complet est dans `references/growth/`.
 |---|---|---|---|
 | Demandes entrantes | nombre de leads reçus par mois (demandes de démo, briefs de non-clients, formulaires) | à mesurer ; ordre de grandeur du cours : 200 par mois | 7 |
 | Leads avec source et propriétaire | leads avec source et propriétaire renseignés ÷ leads reçus | cible 100 % | 7 |
-| Délai de première réponse (speed to lead) | heure de la première réponse − heure de réception | repère marché : 26 à 40 heures pour une réponse humaine [28] ; cible moins d'une heure | 7 |
+| Délai de première réponse (speed to lead) | heure de la première réponse − heure de réception | repère marché : 34,5 heures en moyenne (26 à 40 heures pour une réponse humaine) [28] ; cible moins d'une heure | 7 |
 | Part des leads traités en moins d'une heure | leads avec réponse en moins d'une heure ÷ leads reçus | contacter dans l'heure rend la qualification environ 7 fois plus probable qu'une heure plus tard [27] | 7 |
 | Part des leads traités après 48 heures | leads sans réponse ou avec réponse après 48 heures ÷ leads reçus | exemple du cours : 30 % ; cible moins de 5 % | 7, 8 |
 | Taux d'appel | leads appelés ÷ leads reçus | repère : 96 % des entreprises n'appellent jamais [28] | 7 |
@@ -95,6 +95,20 @@ Le modèle complet est dans `references/growth/`.
 | Litiges pour 100 événements | litiges ouverts ÷ événements livrés × 100 | à mesurer | 12 |
 | Délai de paiement des prestataires | jours entre la fin de l'événement et le paiement du prestataire | à mesurer | 12 |
 | Taux de modification | événements avec changement de date ou de jauge ÷ événements | à mesurer | — |
+
+## Repères donnés par le cours
+
+| KPI | Repère | Source |
+|---|---|---|
+| LTV ÷ CAC | au-dessus de 3 ; 7 à 8 chez les meilleurs | David Skok [41] |
+| Remboursement du CAC | moins de 12 mois | David Skok [41] |
+| NRR | médiane 101 % | SaaS Capital, 2025 [41] |
+| GRR | médiane 91 % | SaaS Capital, 2025 [41] |
+| Rule of 40 | croissance + marge au-dessus de 40 % | Brad Feld [41] |
+| Churn mensuel | 5 % par mois = 46 % par an | Récap du lundi [40] |
+| Temps de vente des commerciaux | environ 40 % de leur temps | Salesforce, *State of Sales*, février 2026 [41] |
+
+Ce sont des repères SaaS. Naboo vit de commissions : on les cite comme ordre de grandeur, jamais comme objectif de Naboo.
 
 ## L'arbre des KPIs
 

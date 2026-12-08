@@ -29,7 +29,10 @@ create table groups (
   first_signed_at     date,
   acquisition_source  text check (acquisition_source in ('appel d''offres', 'demande de démo', 'inbound', 'rachat',
                                                          'recommandation', 'signal')),
-  kam_id              bigint references team_members(id),   -- key account manager : responsable de l'expansion
+  kam_id              bigint references team_members(id),   -- key account manager : LE responsable unique de la relation (règle « un groupe, un responsable »)
+  index_membership    text not null default 'aucun'
+                      check (index_membership in ('CAC 40', 'S&P 500', 'aucun')),  -- indice boursier du groupe (le pari)
+  is_target           boolean not null default false,       -- groupe cible du pari : dans un indice et pas encore sous contrat
   created_at          timestamptz not null default now()
 );
 
@@ -64,6 +67,7 @@ create table contacts (
   phone            text,
   role             text not null check (role in ('achats', 'CFO', 'organisateur', 'chef d''équipe', 'finance', 'autre')),
   seniority        text check (seniority in ('dirigeant', 'head of', 'manager', 'stagiaire', 'autre')),
+  is_decision_maker boolean not null default false,  -- qui décide (signe ou valide le budget) dans cette entité
   first_event_date date,
   last_event_date  date
 );
@@ -78,6 +82,7 @@ create table framework_contracts (
   countries       text[] not null default '{}',  -- périmètre : pays couverts
   renewal_status  text not null default 'en cours'
                   check (renewal_status in ('en cours', 'à renégocier', 'renouvelé', 'perdu')),
+  renewal_contacted_at date,                      -- premier contact pour le renouvellement (cible : 60 jours avant l'échéance au plus tard)
   owner_id        bigint references team_members(id)
 );
 
@@ -124,7 +129,9 @@ create table opportunities (
   team_id              bigint references teams(id),
   annual_amount        numeric(14, 2),            -- chiffre d'affaires annuel potentiel (euros)
   stage                text not null,
+  probability          numeric(3, 2) check (probability between 0 and 1),  -- chance de signer : sert au pipeline pondéré
   expected_close_date  date,
+  last_activity_at     timestamptz,               -- dernier appel, email ou rendez-vous : un deal sans activité depuis 45 jours meurt en silence
   closed_at            date,
   outcome              text check (outcome in ('gagnée', 'perdue')),
   loss_reason          text,
@@ -241,6 +248,24 @@ create table off_platform_spend (
 
 -- ---------- Journal des agents IA ----------
 
+-- Réclamations et questions des clients (brief 8, agent ops). Une ligne par message reçu.
+create table support_tickets (
+  id                 bigserial primary key,
+  group_id           bigint references groups(id),
+  event_id           bigint references events(id),
+  contact_id         bigint references contacts(id),
+  received_at        timestamptz not null,
+  channel            text not null check (channel in ('email', 'formulaire', 'chat', 'téléphone')),
+  category           text check (category in ('urgence sur place', 'qualité', 'facture', 'changement', 'question', 'hors sujet')),
+  severity           text check (severity in ('urgent', 'normal', 'faible')),
+  summary            text,
+  first_response_at  timestamptz,                -- cible : moins de 15 minutes, 24 heures sur 24
+  escalated_to       bigint references team_members(id),  -- event manager d'astreinte
+  escalated_at       timestamptz,
+  resolved_at        timestamptz,
+  is_repeat          boolean not null default false     -- même client, même sujet, moins de 7 jours après : la fuite « traité deux fois »
+);
+
 create table agent_actions (
   id                bigserial primary key,
   agent             text not null,              -- 'speed to lead', 'expansion', 'relance', 'capture', 'onboarding'…
@@ -252,7 +277,9 @@ create table agent_actions (
   status            text not null default 'à valider' check (status in ('à valider', 'validée', 'refusée', 'envoyée')),
   validated_by      bigint references team_members(id),
   outcome_event_id  bigint references events(id),
-  outcome_revenue   numeric(12, 2)              -- chiffre d'affaires obtenu, pour mesurer l'effet de l'agent
+  outcome_revenue   numeric(12, 2),             -- chiffre d'affaires obtenu, pour mesurer l'effet de l'agent
+  ticket_id         bigint references support_tickets(id),
+  requires_human_yes boolean not null default false  -- vrai pour tout remboursement, geste commercial, annulation ou engagement prestataire
 );
 
 -- ---------- Index utiles ----------
@@ -283,3 +310,43 @@ select l.*,
        (l.first_response_at is not null and l.first_response_at - l.received_at <= interval '1 hour') as answered_within_1h,
        (l.first_response_at is null or l.first_response_at - l.received_at > interval '48 hours') as late_48h
 from leads l;
+
+-- Score de santé d'un compte (0 à 100) : sert à l'alerte « compte en danger » (niveau 2 du Demo Day).
+-- Règles simples et lisibles, à recaler avec l'équipe Naboo. Alerte sous 60.
+create view v_account_health as
+with vol as (
+  select group_id,
+         sum(volume) filter (where event_date >  current_date - interval '12 months') as vol_12m,
+         sum(volume) filter (where event_date <= current_date - interval '12 months'
+                               and event_date >  current_date - interval '24 months') as vol_prev_12m,
+         max(event_date) as last_event
+  from events where status = 'livré' group by group_id
+), tk as (
+  select group_id,
+         count(*) filter (where severity = 'urgent' and received_at > current_date - interval '30 days') as urgent_30j,
+         count(*) filter (where is_repeat and received_at > current_date - interval '90 days') as repeat_90j
+  from support_tickets group by group_id
+), dp as (
+  select e.group_id, count(*) as disputes_90j
+  from disputes d join events e on e.id = d.event_id
+  where d.opened_at > current_date - interval '90 days' group by e.group_id
+), dm as (
+  select e.group_id, bool_or(c.is_decision_maker) as has_decision_maker
+  from contacts c join entities e on e.id = c.entity_id group by e.group_id
+)
+select g.id as group_id, g.name, g.status, g.kam_id,
+       v.vol_12m, v.vol_prev_12m, v.last_event,
+       greatest(0, 100
+         - case when v.last_event is null or v.last_event < current_date - interval '180 days' then 30 else 0 end
+         - case when coalesce(v.vol_prev_12m, 0) > 0 and coalesce(v.vol_12m, 0) < 0.7 * v.vol_prev_12m then 20 else 0 end
+         - least(30, 15 * coalesce(tk.urgent_30j, 0))
+         - case when coalesce(tk.repeat_90j, 0) > 0 then 10 else 0 end
+         - case when coalesce(dp.disputes_90j, 0) > 0 then 10 else 0 end
+         - case when not coalesce(dm.has_decision_maker, false) then 15 else 0 end) as health_score
+from groups g
+left join vol v on v.group_id = g.id
+left join tk on tk.group_id = g.id
+left join dp on dp.group_id = g.id
+left join dm on dm.group_id = g.id
+where g.status in ('client', 'sous contrat');
+

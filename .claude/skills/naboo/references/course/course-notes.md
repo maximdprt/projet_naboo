@@ -5,14 +5,18 @@ Ce sont des consignes : elles priment sur nos préférences, sauf si l'utilisate
 
 ## Le programme de la semaine
 
-| Jour | Thème | Livrable |
-|---|---|---|
-| Lundi 7 décembre 2026 | Comprendre le business (« Day 1 - Understand the business ») | Problèmes business, métriques, données nécessaires, comment on sait que ça marche |
-| Mardi 8 décembre | Construire le CRM | Un CRM qui calcule les métriques du lundi |
-| Mercredi 9 décembre | Construire les agents IA et les automatisations | Des agents qui bouchent les fuites, par exemple le routage des leads |
-| Vendredi 11 décembre | Slides et pitch | Un pitch court et chiffré |
+Source : récap du lundi et slides du jour 1 [40][41]. Quand les deux divergent, le récap prime (il est plus récent).
+
+| Jour | Au programme | Question du CEO | Ce qu'on livre |
+|---|---|---|---|
+| Lundi 7 décembre | Comprendre le business : iceberg, boucles, AARRR, fuites, brief d'une page | Checkpoint : la réponse d'abord, la queen metric, le funnel, deux fuites chiffrées | Problèmes, métriques, données, tests (checkpoint sur 5 points) |
+| Mardi 8 décembre | CRM : la théorie, puis notre CRM sur Google Sheet, puis dans Supabase. Démo Salesforce rapide. On construit sur notre ordinateur, pas sur HubSpot ni Salesforce | **« Qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ? »** (15 h 30) | Un CRM qui répond à la question (checkpoint sur 5 points) |
+| Mercredi 9 décembre | Matin : agent revenue. Après-midi : agent ops. Dans n8n, avec Gemini ou Mistral (petite clé API gratuite), lecture et écriture dans Supabase | « Un lead arrive. Que se passe-t-il sans que personne n'y touche ? » | Deux agents, chacun avec son brief signé et ses 10 cas de test (checkpoint sur 5 points) |
+| Jeudi 10 décembre | Pas de cours : travail dans le repo sur 3 questions | « Un client se plaint à 2 heures du matin. » | Réponses aux 3 questions (`livrables/reponses-jeudi.md`) |
+| Vendredi 11 décembre | 9 h à 12 h. Évaluer des agents (dataset, quoi mesurer, human in the loop, latence, coût, ROI, drift), RGPD, puis présentation | — | Présentation de 15 minutes et repo complet à 9 h |
 
 Consigne transversale : **tout encapsuler dans des skills**, pour que le CRM, les agents et les slides réutilisent les mêmes connaissances.
+Claude est l'assistant de travail dans le repo. **Il n'est pas le moteur des agents livrés** : ce sont Gemini ou Mistral.
 
 ## Lundi matin : la fiche « Being a CEO »
 
@@ -123,4 +127,93 @@ Exemple de la slide (même SaaS inventé que la demande de démo) : les demandes
 la métrique est le délai de réponse, de 48 heures à moins d'une heure, pour chaque demande entrante ; les données sont l'heure de la demande et de la première réponse,
 depuis le formulaire et la boîte mail commerciale, et personne ne note les réponses aujourd'hui ; le test : 10 demandes, 9 routées vers le bon commercial et traitées en moins d'une heure.
 
-Le principe : le CEO signe la page, **puis** on construit. Les 7 briefs de Naboo sont dans `references/briefs/one-page-briefs.md`.
+Le principe : le CEO signe la page, **puis** on construit. Les 8 briefs de Naboo sont dans `references/briefs/one-page-briefs.md`.
+
+## Jour 1 : les règles, la notation et le repo (récap et slides)
+
+### Trois règles de la semaine
+
+1. **Pas de build sans brief signé.**
+2. **Chaque agent a un responsable, une métrique et un jeu de test de 10 cas**, écrit avant le build.
+3. **Une surprise par jour** (vers 13 h selon les slides) : notre système doit l'encaisser en direct.
+
+### Notation (récap du lundi)
+
+| Partie | Points | Ce qui est noté |
+|---|---|---|
+| Présentation | 40 | Vendredi, en groupe, 15 minutes : notre pari, notre CRM, deux agents en direct, leurs chiffres |
+| Repo | 35 | En groupe |
+| Checkpoints | 15 | Lundi, mardi, mercredi : 5 points chacun |
+| Participation | 10 | Individuelle : poser des questions, répondre, aider |
+
+Pas de formulaire individuel. Les slides donnaient une autre répartition et une présentation de 10 minutes : le récap prime.
+
+### Ce que le repo doit contenir vendredi à 9 h
+
+| Élément | Où il est |
+|---|---|
+| Le contexte partagé | `.claude/skills/naboo/` (ce skill) |
+| Le `schema.sql` | `schema.sql` à la racine (copie de `assets/schema.sql`) |
+| Les briefs signés | `livrables/briefs-signes.md` |
+| Les prompts | `livrables/prompts/` |
+| Les jeux de test | `livrables/tests/` |
+| La fiche d'évaluation | `livrables/fiche-evaluation.md` |
+| Les réponses aux 3 questions de jeudi | `livrables/reponses-jeudi.md` |
+
+### Les trois questions de jeudi
+
+1. Notre agent revenue sur ses 10 cas : taux de réussite, l'échec le plus instructif, ce qu'on a changé.
+2. Notre agent ops : quelles actions demandent un oui humain, et où est-ce écrit (prompt, nœud, règle) ?
+3. Notre business case : ce que les agents rapportent par rapport à notre pari, chaque hypothèse écrite.
+
+### Les niveaux du Demo Day (slides)
+
+| Niveau | Ce qu'il faut montrer |
+|---|---|
+| 1 | Le CRM et un agent évalué |
+| 2 | En plus : le pipeline, un chatbot client avec escalade vers un humain, une alerte sur le score de santé d'un compte |
+| 3 | En plus : un registre des agents (responsable, métrique, coût, critère d'arrêt), un système qui tient si on coupe un agent, une démo fluide |
+
+### Ce que l'encadrant écoute au checkpoint
+
+- **La réponse d'abord**, puis la queen metric, le funnel et deux fuites chiffrées.
+- Ce qui fait perdre des points : citer un outil au lieu d'un problème, lire sa slide, dire « l'IA l'a dit ».
+
+### La sécurité des clés API
+
+« Votre clé API est un mot de passe. » Jamais dans une slide, un document partagé, le chat du groupe ou le repo.
+Collée par erreur : on la supprime et on en crée une nouvelle. Dans n8n, elle vit dans les credentials, pas dans un nœud.
+
+## Jour 1 : les fiches mémo
+
+| Fiche | À retenir | Source |
+|---|---|---|
+| Iceberg | Les événements visibles sont des symptômes. Dessous : les schémas, les structures, les modèles mentaux. Le RevOps agit sur les structures | Jay Forrester (MIT, années 1950) ; Peter Senge, *The Fifth Discipline*, 1990 |
+| Boucles de revenu | 5 % de churn par mois = 46 % de clients perdus en un an (1 − 0,95¹²). Plafond = nouveaux clients par mois ÷ churn mensuel : 50 nouveaux par mois donnent 1 000 clients à 5 %, 2 500 à 2 %. Garder 5 clients de plus sur 100 fait monter le profit de 25 à 95 % | Reichheld (Bain), cité par HBR, 2014 |
+| AARRR | Acquisition (CAC), Activation (time to value), Retention (churn), Referral (NPS), Revenue (LTV) | Dave McClure, 500 Startups, 2007 |
+| Métriques | CAC = dépenses sales et marketing ÷ nouveaux clients. LTV ÷ CAC au-dessus de 3 est sain, 7 à 8 chez les meilleurs. CAC remboursé en moins de 12 mois. NPS = % de promoteurs − % de détracteurs | David Skok ; récap |
+| Repères de rétention | NRR médiane 101 %, GRR médiane 91 % | SaaS Capital, 2025 |
+| Rule of 40 | Croissance + marge au-dessus de 40 % | Brad Feld |
+| Théorie des contraintes | La sortie d'un système dépend de son maillon le plus faible. On le trouve, on le répare, on passe au suivant : acquisition, conversion ou rétention, un à la fois | Eliyahu Goldratt, *The Goal*, 1984 |
+| Speed to lead | Répondre dans l'heure : lead 7 fois plus souvent qualifié qu'une heure plus tard, 60 fois plus qu'après 24 heures. Données américaines d'avant les chatbots : à tester | HBR, mars 2011 [27] |
+| Minto (BLUF) | Analyser du bas vers le haut, parler du haut vers le bas : la réponse, puis 2 ou 3 arguments, puis les données | Barbara Minto, *The Pyramid Principle* |
+| RevOps | Sales Ops + Marketing Ops + CS Ops, avec un seul jeu de données. Les commerciaux passent environ 40 % de leur temps à vendre | Salesforce, *State of Sales*, février 2026 |
+| Règle de Malt | Un groupe, un responsable de la relation | Léo Martin (Malt) |
+
+### L'iceberg appliqué à Naboo (exemple des slides)
+
+| Niveau | Chez Naboo |
+|---|---|
+| Événement | Notre plus gros client a réservé son séminaire ailleurs |
+| Schéma | Les clients fidèles réservent moins après un changement de contact RH |
+| Structure | Le CRM ne garde qu'un contact par compte, sans successeur |
+| Modèle mental | « Les renouvellements sont automatiques », donc personne n'en est responsable |
+
+Ce que le CRM en tire : plusieurs contacts par entité, un champ `is_decision_maker`, un responsable de la relation par groupe,
+et une alerte quand le contact principal change.
+
+### La piste donnée pour Naboo
+
+« Un super offsite cette année. Est-ce qu'ils réservent à nouveau l'an prochain, via la plateforme ? »
+C'est notre fuite numéro un à mesurer : le taux de réservation l'année suivante, par compte (requêtes 3 et 5).
+Une fuite s'écrit : « on perd X parce que Y », avec un chiffre et sa source.

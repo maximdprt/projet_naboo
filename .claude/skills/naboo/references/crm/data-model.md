@@ -12,6 +12,18 @@ Un client de Naboo n'est pas une seule ligne :
 
 Sans le niveau équipe, impossible de mesurer l'expansion. Sans le niveau pays, impossible de piloter l'international.
 
+### Un groupe, ses filiales, ses pays, ses décideurs (le pari)
+
+Le modèle « une entreprise = un pays » du pari se lit ainsi :
+
+- **groups** : le groupe (ex. Danone). Un seul responsable de la relation (`kam_id`), son indice boursier, s'il est une cible.
+- **entities** : une ligne par pays où le groupe est présent (Danone France, Danone États-Unis…). C'est l'unité du chiffre d'affaires par pays.
+- **contacts** : rattachés à une entité. `is_decision_maker` marque qui décide dans ce pays (souvent les achats).
+- **framework_contracts** : le contrat du groupe, avec la liste des pays couverts.
+
+Ainsi, le CRM répond aux trois questions du récap : quel groupe cibler (requête 15), dans quel pays (entités à ouvrir),
+qui décide (contacts décideurs). Détail : `references/growth/pari.md`.
+
 ## Relations
 
 ```
@@ -36,12 +48,12 @@ agent_actions : journal des agents IA
 |---|---|---|
 | **team_members** | L'équipe Naboo : chaque étape a un propriétaire | nom, rôle (SDR, account executive, key account manager, event manager, responsable pays…), région, compte Slack |
 | **leads** | Demandes entrantes (étapes 1 à 3) | heure de réception, canal (demande de démo, brief, formulaire, salon, signal), source, entreprise, contact, poste, **niveau** (dirigeant, head of, manager, stagiaire), **dans le persona**, téléphone trouvé, fournisseur d'enrichissement, **score**, **potentiel annuel en euros**, pays, région de routage, **propriétaire**, heure d'attribution, **heure de première réponse**, mode de réponse, heure d'appel, statut |
-| **groups** | Le client au niveau du groupe | nom, secteur, pays du siège, segment (CAC 40, grand compte, ETI, PME), statut (prospect, client, sous contrat, perdu), date de première signature, source d'acquisition, key account manager |
+| **groups** | Le client au niveau du groupe | nom, secteur, pays du siège, segment (CAC 40, grand compte, ETI, PME), statut (prospect, client, sous contrat, perdu), date de première signature, source d'acquisition, key account manager (**le responsable unique de la relation**), **indice** (CAC 40, S&P 500, aucun), **cible du pari** (oui / non) |
 | **entities** | Filiales par pays | groupe, **pays**, nom, date d'ouverture, statut (active, à ouvrir) |
 | **teams** | Équipes qui réservent | entité, département, effectif, **fréquence attendue** (trimestriel, semestriel, annuel), **dernier événement**, statut (à ouvrir, active, récurrente, à relancer, inactive), propriétaire |
-| **contacts** | Personnes chez le client | entité, équipe, rôle (achats, CFO, organisateur, chef d'équipe, finance), niveau, premier et dernier événement |
-| **framework_contracts** | Contrats-cadres | groupe, début, fin, exclusif, **budget annuel confié**, pays couverts, statut de renouvellement, propriétaire |
-| **opportunities** | Tout ce qui peut rapporter | groupe, lead d'origine, **type**, pays, entité, équipe, montant annuel potentiel, étape, date de clôture prévue, résultat, raison de perte, concurrent, propriétaire |
+| **contacts** | Personnes chez le client | entité, équipe, rôle (achats, CFO, organisateur, chef d'équipe, finance), niveau, **décideur** (oui / non), premier et dernier événement |
+| **framework_contracts** | Contrats-cadres | groupe, début, fin, exclusif, **budget annuel confié**, pays couverts, statut de renouvellement, **date du premier contact de renouvellement**, propriétaire |
+| **opportunities** | Tout ce qui peut rapporter | groupe, lead d'origine, **type**, pays, entité, équipe, montant annuel potentiel, étape, **probabilité**, date de clôture prévue, **dernière activité**, résultat, raison de perte, concurrent, propriétaire |
 | **briefs** | Demandes d'événement | équipe, contact, heure de réception, participants, jours, ville, pays, budget, **heure du premier devis** |
 | **quotes** | Devis | brief, montant, version, généré par IA, statut |
 | **events** | Le revenu | groupe, entité, équipe, **pays de l'entité**, pays du lieu, date, participants, jours, type, **volume**, taux prestataire (10 %), taux client (5 %), **commission prestataire, frais client et chiffre d'affaires calculés par la base**, statut, nombre de modifications, satisfaction |
