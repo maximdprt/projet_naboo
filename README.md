@@ -30,7 +30,7 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 - **CAC 40 ou S&P 500 : 15 points.** C'est la liste des 405 cibles du pari ×10.
   - Un bonus moyen : ces groupes sont déjà grands, la taille compte donc déjà en partie.
 - **Secteur : 10 points.** Les secteurs de bureau font plus de séminaires que l'industrie. Ce sont aussi les clients connus de Naboo.
-  - Conseil, banque, assurance, tech : 10 ; télécom, communication, pharma, santé : 8 ; énergie, agroalimentaire, distribution : 6 ; industrie, matériaux, automobile, logistique : 4.
+  - Conseil, banque, assurance, tech : 10 ; télécom, communication, pharma, santé : 8 ; énergie, agroalimentaire, distribution : 6 ; industrie, matériaux, automobile, logistique, mobilité : 4.
   - Le plus petit bloc : le secteur est déduit du nom de l'entreprise, et il le restera tant que Clay ne l'a pas confirmé.
 - **Multinational : 15 points.** C'est notre pari : un contact en filiale est la porte d'entrée d'un contrat qui couvre tous les pays du groupe.
   - Contact en filiale : 10. Groupe qui nous écrit depuis plusieurs pays : 5 de plus.
@@ -72,7 +72,28 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 - **Doublon** (même entreprise et même téléphone) : P4 d'office. On traite la fiche d'origine.
 - **Email mal formé** : pas de pénalité, car c'est une faute de frappe. On appelle par téléphone.
 
-Le détail complet, champ par champ, avec des exemples réels : `livrables/scoring-leads.md`. Les points se changent sans code, dans la table `scoring_rules`.
+### Le tri se fait tout seul
+
+- **À chaque lead qui entre** (formulaire, import, n8n, CRM) : la base le score avant de l'enregistrer.
+- **À chaque lead modifié** (statut, email, téléphone, entreprise) : il est rescoré.
+- **Les collègues de la même entreprise** sont rescorés en même temps : comité d'achat, groupe vu dans plusieurs pays, doublons.
+- **Toutes les heures** (à la cinquième minute), tous les leads existants sont recalculés : la fraîcheur baisse avec le temps.
+- **L'ordre d'appel** est dans la vue `v_leads_chauds` : priorité, puis valeur potentielle du compte, puis score, puis ancienneté. Elle donne un rang global et un rang par région.
+
+### Ce que chaque fiche donne au commercial
+
+- **Pourquoi ce score** : une phrase (`score_reason`) et le détail des points (`score_details`).
+- **Ce qui manque pour passer P1** (`gap_to_p1`).
+- **Quoi faire, quand, par quel canal** (`next_action`, `next_action_`, `best_channel`).
+- **Quoi dire** : la première phrase (`call_opener`) et trois questions de qualification (`qualification_questions`).
+- **Comment l'aborder** (`description_leads`) et **qui d'autre dans l'entreprise** (`buying_committee`).
+- **Ce que le compte peut rapporter** (`potential_tier`, `potential_revenue`) : hypothèse du projet, pour classer.
+
+### Vérifier que la base applique exactement ce barème
+
+Lancer `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Les 12 tests créent des leads types, vérifient chaque score, puis annulent tout. Résultat attendu : « 12 tests réussis ».
+
+Le détail complet, champ par champ, avec des exemples réels : `livrables/scoring-leads.md`. Les points se changent sans code, dans la table `scoring_rules`, puis `select rescore_leads();`. Si vous changez un point, changez-le aussi dans ce README et dans `tests-scoring.sql`.
 
 ## Ce qu'il y a dedans
 

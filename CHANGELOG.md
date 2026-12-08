@@ -2,6 +2,14 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (16 h 45) : le scoring retenu, vérifié et automatique
+
+- Le groupe retient ce système de scoring.
+- `livrables/supabase/tests-scoring.sql` : 12 tests (barème identique au README, P1, comité d'achat, rescoring des voisins, engagement, doublon, piège, email personnel, nurture, pays non couvert, fraîcheur, cohérence des P1). Réussis en local et dans Supabase.
+- `livrables/supabase/10-tri-automatique.sql`, appliqué : pg_cron recalcule tous les leads chaque heure à la cinquième minute.
+- `README.md` : secteur « mobilité » ajouté ; nouvelles parties « Le tri se fait tout seul », « Ce que chaque fiche donne au commercial », « Vérifier que la base applique exactement ce barème ».
+- `livrables/prompts/cursor-scoring-leads.md` : prompt Cursor pour brancher le scoring dans le CRM (ajout et import de leads scorés à l'entrée, liste triée en temps réel, explications identiques au README, page Barème).
+
 ## 8 décembre 2026 (16 h 15) : le scoring expliqué dans le README
 
 - `README.md` : nouvelle section « Le scoring des leads ». Chaque critère du fit et de l'intent, avec ses points, la raison du critère et la raison du nombre de points ; les quatre cases, le seuil de 60 et les garde-fous.

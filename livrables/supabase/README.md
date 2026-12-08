@@ -20,6 +20,8 @@ Dans Supabase : SQL Editor, New query, puis lancer les fichiers dans l'ordre.
 | `07-scoring-leads.sql` | Scoring fit × intent (cours de mardi) : tables `scoring_rules` (points modifiables) et `lead_scores`, calcul automatique à chaque lead (trigger), routage par région (KAM France, KAM États-Unis, KAM Europe), vue `v_leads_chauds`, « Qui j'appelle » limité aux leads P1 ; suppression des policies « tout utilisateur connecté » créées par Cursor |
 | `08-table-leads-unique.sql` | Une seule table de leads : les 16 leads écartés reviennent, `lead_scores` et `leads_rejetes` sont supprimées après contrôle. 16 champs ajoutés à `leads` : scores, priorité, raison du score, rôle, qualité de la donnée, doublon, canal, prochaine action, échéance, angle d'approche |
 | `09-scoring-detaille.sql` | Scoring détaillé : fit sur cinq critères (poste, taille, ICP, secteur, multinational), intent sur quatre (source, fraîcheur, comité d'achat, engagement). 13 champs ajoutés : secteur, compte connu, détail JSON, fiabilité, ce qui manque pour passer P1, comité d'achat, valeur potentielle, accroche, questions, séquence de nurture. Suit les noms choisis par le groupe (`description_leads`, `next_action_`) |
+| `10-tri-automatique.sql` | Tâche pg_cron `rescorer-les-leads-chaque-heure` : recalcule tous les leads à la cinquième minute de chaque heure (la fraîcheur baisse avec le temps) |
+| `tests-scoring.sql` | 12 tests dans une transaction annulée : la base applique exactement le barème du README. Résultat attendu : « 12 tests réussis » |
 
 Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
 
