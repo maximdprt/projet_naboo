@@ -19,6 +19,7 @@ Dans Supabase : SQL Editor, New query, puis lancer les fichiers dans l'ordre.
 | `06-securite-temps-reel.sql` | Accès réservé aux emails de `team_members` (RLS), aucun accès anonyme, pas de suppression depuis l'application ; temps réel activé sur les 6 tables |
 | `07-scoring-leads.sql` | Scoring fit × intent (cours de mardi) : tables `scoring_rules` (points modifiables) et `lead_scores`, calcul automatique à chaque lead (trigger), routage par région (KAM France, KAM États-Unis, KAM Europe), vue `v_leads_chauds`, « Qui j'appelle » limité aux leads P1 ; suppression des policies « tout utilisateur connecté » créées par Cursor |
 | `08-table-leads-unique.sql` | Une seule table de leads : les 16 leads écartés reviennent, `lead_scores` et `leads_rejetes` sont supprimées après contrôle. 16 champs ajoutés à `leads` : scores, priorité, raison du score, rôle, qualité de la donnée, doublon, canal, prochaine action, échéance, angle d'approche |
+| `09-scoring-detaille.sql` | Scoring détaillé : fit sur cinq critères (poste, taille, ICP, secteur, multinational), intent sur quatre (source, fraîcheur, comité d'achat, engagement). 13 champs ajoutés : secteur, compte connu, détail JSON, fiabilité, ce qui manque pour passer P1, comité d'achat, valeur potentielle, accroche, questions, séquence de nurture. Suit les noms choisis par le groupe (`description_leads`, `next_action_`) |
 
 Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
 
@@ -47,20 +48,20 @@ Avec les exemples : 9 appels à passer cette semaine, et 338 000 euros pondéré
 
 ## Le scoring des leads (fit × intent)
 
-- **Fit** (la bonne personne dans la bonne boîte, sur 100) : poste (40), taille du groupe (30), CAC 40 ou S&P 500 (20), contact en filiale (10).
-- **Intent** (le bon moment, sur 100) : source (60), fraîcheur (30 le premier jour, 15 la première semaine), plusieurs leads de la même entreprise (10).
+- **Fit** (sur 100) : poste (35), taille du groupe (25), CAC 40 ou S&P 500 (15), secteur (10), dimension multinationale (15).
+- **Intent** (sur 100) : source (50), fraîcheur (25), comité d'achat (15), engagement (10).
 - Fit et intent à 60 ou plus : P1, à appeler cette semaine. Fit seul : P2, à nurturer. Intent seul : P3, piège. Aucun : P4, ne pas contacter.
+- Garde-fous : email personnel = fit plafonné à 40 ; doublon = P4 ; email mal formé = appeler par téléphone.
 
-Garde-fous : email personnel = fit plafonné à 40 (identité non vérifiable) ; doublon = P4 ; email mal formé = appeler par téléphone.
-
-Résultat au 8 décembre (105 leads, une seule table) : 50 P1 (30 aux États-Unis, 20 en France), 21 P2, 27 P3, 7 P4.
-Le système complet, avec le barème, les exemples et la version LLM pour n8n : `livrables/scoring-leads.md`.
-La fraîcheur baisse avec le temps : lancer `select rescore_leads();` chaque heure (n8n ou pg_cron).
+Résultat au 8 décembre (105 leads) : 48 P1 (29 aux États-Unis, 19 en France), 19 P2, 29 P3, 9 P4.
+Le système complet, champ par champ, avec les exemples et la version LLM pour n8n : `livrables/scoring-leads.md`.
 
 ```sql
-select * from v_leads_chauds where priority = 'P1' order by region, lead_score desc;   -- qui appeler, par région
-select score_reason, next_action, sales_angle from leads where lead_id = 54;           -- pourquoi ce score, quoi faire
+select * from v_leads_chauds where priority = 'P1' order by region, rang_region;   -- qui appeler, dans l'ordre
+select score_reason, call_opener, description_leads from leads where lead_id = 54;  -- pourquoi, quoi dire
 ```
+
+La fraîcheur baisse avec le temps : lancer `select rescore_leads();` chaque heure (n8n ou pg_cron).
 
 ## Ce qui est vrai, ce qui est fictif
 

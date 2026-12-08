@@ -2,6 +2,18 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 8 décembre 2026 (15 h 45) : scoring détaillé au maximum
+
+- `livrables/supabase/09-scoring-detaille.sql`, appliqué dans Supabase. Fit sur cinq critères (poste 35, taille 25, ICP 15, secteur 10,
+  multinational 15) et intent sur quatre (source 50, fraîcheur 25, comité d'achat 15, engagement 10).
+- 13 champs ajoutés : secteur (déduit du nom, à confirmer), compte connu, détail JSON, fiabilité, ce qui manque pour passer P1, comité d'achat,
+  valeur potentielle (hypothèses du skill : modèle « Apple » et pari ×10), accroche, questions de qualification, séquence de nurture.
+- Classement par région et statut d'échéance dans `v_leads_chauds`.
+- Renommages faits par le groupe dans le Table Editor, gardés : `sales_angle` devenu `description_leads`, `next_action_due` devenu `next_action_`,
+  `scored_at` supprimée. Le calcul a été adapté (avant la correction, toute écriture sur un lead échouait).
+- Résultat : 48 P1 (29 aux États-Unis, 19 en France), 19 P2, 29 P3, 9 P4.
+- `livrables/scoring-leads.md` et le prompt Cursor v2 mis à jour.
+
 ## 8 décembre 2026 (15 h) : une seule table de leads et le système de scoring
 
 - `livrables/supabase/08-table-leads-unique.sql`, appliqué dans Supabase : les 16 leads écartés reviennent dans `leads` ;
