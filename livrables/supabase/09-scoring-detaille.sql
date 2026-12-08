@@ -12,6 +12,21 @@
 
 begin;
 
+-- 0. Les renommages faits par le groupe dans le Table Editor (8 décembre, vers 15 h) : on les garde.
+--    sales_angle devient description_leads, next_action_due devient next_action_, scored_at est supprimée.
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leads' and column_name = 'sales_angle') then
+    alter table public.leads rename column sales_angle to description_leads;
+  end if;
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leads' and column_name = 'next_action_due') then
+    alter table public.leads rename column next_action_due to next_action_;
+  end if;
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leads' and column_name = 'scored_at') then
+    alter table public.leads drop column scored_at;
+  end if;
+end $$;
+
 -- 1. Nouveaux champs
 alter table leads
   add column industry                 text,
@@ -341,7 +356,7 @@ begin
     when l.priority = 'P3' then 'Réponse type, sans y passer de temps'
     else 'Ne pas contacter'
   end;
-  l.next_action_due := case
+  l.next_action_ := case
     when l.status in ('converti', 'perdu') or l.duplicate_of is not null then null
     when l.priority = 'P1' and l.first_response_at is null then l.created_at + interval '1 hour'
     when l.priority = 'P1' then l.first_response_at + interval '2 days'
@@ -357,7 +372,7 @@ begin
     else 'LinkedIn'
   end;
 
-  l.sales_angle := concat_ws(' ',
+  l.description_leads := concat_ws(' ',
     case when co_statut in ('client', 'sous contrat') then format('Compte déjà %s : parler d''extension à de nouvelles équipes et de nouveaux pays.', co_statut) end,
     case when l.subsidiary_country is not null and l.country is not null
          then format('Contact en filiale %s d''un groupe basé en %s : proposer un contrat multinational qui couvre %s et %s.',
@@ -409,13 +424,40 @@ begin
     else 'Séquence générale, 4 emails sur 4 semaines : présentation de Naboo, un cas client, la newsletter événementielle, une question sur le prochain événement.'
   end;
 
-  l.scored_at := now();
   return l;
 end $$;
 
 revoke execute on function public.score_lead(public.leads) from public, anon;
 
--- 4. Tout recalculer (deux passes : la seconde lit les rôles et priorités des collègues calculés à la première)
+-- 4. Les fonctions qui relancent le calcul n'utilisent plus scored_at (colonne supprimée par le groupe)
+create or replace function public.leads_rescore_company()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.leads set email_valid = email_valid
+  where lead_id <> new.lead_id
+    and (lower(company_name) = lower(new.company_name)
+         or (tg_op = 'UPDATE' and lower(company_name) = lower(old.company_name)));
+  return null;
+end $$;
+
+create or replace function public.rescore_leads()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare n integer;
+begin
+  update public.leads set email_valid = email_valid;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Tout recalculer (deux passes : la seconde lit les rôles et priorités des collègues calculés à la première)
 select public.rescore_leads();
 select public.rescore_leads();
 
@@ -431,13 +473,13 @@ select row_number() over (partition by coalesce(subsidiary_country, country)
        priority, segment, lead_score, fit_score, intent_score, score_confidence,
        first_name, last_name, job_title, persona, company_name, stock_index, industry,
        email, phone, best_channel, source, status,
-       next_action, next_action_due,
-       case when next_action_due is null then null
-            when next_action_due < now() then 'en retard'
-            when next_action_due < now() + interval '1 hour' then 'dans l''heure'
+       next_action, next_action_,
+       case when next_action_ is null then null
+            when next_action_ < now() then 'en retard'
+            when next_action_ < now() + interval '1 hour' then 'dans l''heure'
             else 'à venir' end as echeance_statut,
        potential_tier, potential_revenue,
-       score_reason, gap_to_p1, sales_angle, call_opener, qualification_questions, buying_committee,
+       score_reason, gap_to_p1, description_leads, call_opener, qualification_questions, buying_committee,
        round(extract(epoch from now() - created_at) / 60) as minutes_depuis_arrivee
 from leads
 where status in ('nouveau', 'contacté', 'qualifié') and duplicate_of is null;
