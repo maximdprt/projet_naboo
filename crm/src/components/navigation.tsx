@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BellRing, LifeBuoy, Building2, CalendarCheck, CalendarRange, Columns3, Globe2, Inbox, SlidersHorizontal, Target, Users } from "lucide-react";
+import { Bot, BellRing, LifeBuoy, Building2, CalendarCheck, CalendarRange, Columns3, Globe2, Inbox, SlidersHorizontal, Target, Users } from "lucide-react";
 
 const sections = [
   {
@@ -21,6 +21,7 @@ const sections = [
       { href: "/contacts", libelle: "Contacts", icone: Users },
       { href: "/pipeline", libelle: "Pipeline", icone: Columns3 },
       { href: "/leads", libelle: "Leads", icone: Inbox },
+      { href: "/agents", libelle: "Agents", icone: Bot },
     ],
   },
   {

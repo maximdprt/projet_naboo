@@ -32,7 +32,7 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
       >
         Aller au contenu
       </a>
-      <aside className="fixed inset-y-0 left-0 flex w-[232px] flex-col border-r border-filet bg-fond px-3 py-5">
+      <aside className="fixed inset-y-0 left-0 flex w-[232px] flex-col border-r border-filet bg-fond px-3 py-5 print:hidden">
         <div className="px-2.5 pb-7">
           <p className="text-lg font-semibold">naboo</p>
           <p className="text-xs text-texte-3">Tour de contrôle commerciale</p>
@@ -55,7 +55,7 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
           )}
         </div>
       </aside>
-      <main id="contenu" className="relative ml-[232px] px-6 py-6 xl:px-8 xl:py-8">
+      <main id="contenu" className="relative ml-[232px] px-6 py-6 xl:px-8 xl:py-8 print:ml-0 print:p-0">
         {children}
       </main>
     </div>

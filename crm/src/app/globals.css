@@ -116,3 +116,18 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Impression (fiche d'une page d'un agent) : A4, sans barre latérale ni navigation. */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  html {
+    background: #ffffff;
+  }
+  .fiche-a4 {
+    max-width: none;
+    font-size: 12px;
+  }
+}

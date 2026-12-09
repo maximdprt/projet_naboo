@@ -19,7 +19,9 @@ const arrondi = (n, d = 0) => Math.round(Number(n) * 10 ** d) / 10 ** d;
 const listePays = (texte) => String(texte ?? '').toUpperCase().split(/[\s,;/]+/).filter((p) => /^[A-Z]{2}$/.test(p));
 
 // La fiche du groupe, calculée à partir d'une ligne de la requête « Lire les groupes sous contrat ».
-function calculerFiche(ligne, maintenant = new Date()) {
+// config (facultative) : la version publiée ; elle fixe le délai de relance.
+function calculerFiche(ligne, maintenant = new Date(), config) {
+  const delaiRelance = configAppliquee(config).garde_fous.delai_relance_jours;
   const contrats = ligne.contrats ?? [];
   const entites = ligne.entites ?? [];
   const evenements = (ligne.evenements ?? []).filter((e) => STATUTS_VALIDES.includes(e.status));
@@ -69,7 +71,7 @@ function calculerFiche(ligne, maintenant = new Date()) {
     return {
       contact_id: Number(k.contact_id), nom: `${k.prenom ?? ''} ${k.nom ?? ''}`.trim(), poste: k.poste ?? null,
       pays: k.pays ?? paysEntite.get(Number(k.company_id)) ?? null, decideur: Boolean(k.decideur), email: k.email ?? null,
-      derniere_relance: derniere, relance_recente: derniere ? jours(maintenant, derniere) < DELAI_RELANCE_JOURS : false,
+      derniere_relance: derniere, relance_recente: derniere ? jours(maintenant, derniere) < delaiRelance : false,
     };
   });
 
@@ -110,12 +112,15 @@ const PLAYBOOK = {
   risque: 'Compte à risque : pas d\'email au client. Prévenir le KAM, résumer la situation en chiffres de la fiche, proposer qu\'il appelle le décideur du groupe cette semaine.',
 };
 
-function extraitPlaybook(fiche) {
+// config (facultative) : les textes des connaissances viennent de la version publiée.
+function extraitPlaybook(fiche, config) {
+  const connaissances = configAppliquee(config).connaissances;
+  const texte = (cle) => connaissances.find((k) => k.cle === cle)?.texte ?? PLAYBOOK[cle];
   const parties = [];
-  if (fiche.statut === 'à_risque') parties.push(PLAYBOOK.risque);
-  if (!fiche.premier_evenement_fait) parties.push(PLAYBOOK.lancement);
-  if (fiche.pays_couverts_sans_evenement.length > 0) parties.push(PLAYBOOK.pays);
-  if (fiche.equipes_dormantes.length > 0) parties.push(PLAYBOOK.relance);
+  if (fiche.statut === 'à_risque') parties.push(texte('risque'));
+  if (!fiche.premier_evenement_fait) parties.push(texte('lancement'));
+  if (fiche.pays_couverts_sans_evenement.length > 0) parties.push(texte('pays'));
+  if (fiche.equipes_dormantes.length > 0) parties.push(texte('relance'));
   return parties.join('\n');
 }
 
@@ -211,14 +216,16 @@ const SCHEMA_SORTIE = {
 };
 
 // Le corps de la requête HTTP envoyée à l'API generateContent de Gemini.
-function requeteGemini(fiche) {
+// config (facultative) : prompt, température et actions actives de la version publiée. Le modèle est dans l'URL (nœud HTTP).
+function requeteGemini(fiche, config) {
+  const c = configAppliquee(config);
   return {
-    systemInstruction: { parts: [{ text: PROMPT_SYSTEME }] },
+    systemInstruction: { parts: [{ text: c.prompt_systeme }] },
     contents: [{
       role: 'user',
-      parts: [{ text: 'Fiche du groupe :\n' + JSON.stringify(fiche, null, 2) + '\n\nExtrait du playbook :\n' + extraitPlaybook(fiche) }],
+      parts: [{ text: 'Fiche du groupe :\n' + JSON.stringify(fiche, null, 2) + '\n\nExtrait du playbook :\n' + extraitPlaybook(fiche, c) }],
     }],
-    generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: SCHEMA_SORTIE },
+    generationConfig: { temperature: c.temperature, responseMimeType: 'application/json', responseSchema: schemaSortie(c) },
   };
 }
 
@@ -248,14 +255,17 @@ function nombresDuTexte(texte) {
 }
 
 // Vérifie la sortie de Gemini. Renvoie { ok, erreurs } ; une erreur bloque la proposition (statut « erreur » dans le journal).
-function verifierSortie(sortie, fiche) {
+// config (facultative) : actions actives, mots interdits ajoutés, longueur de l'email et délai de relance de la version publiée.
+function verifierSortie(sortie, fiche, config) {
+  const c = configAppliquee(config);
   const erreurs = [];
   if (!sortie) return { ok: false, erreurs: ['réponse de Gemini absente ou illisible'] };
   if (!ACTIONS.includes(sortie.action)) erreurs.push(`action inconnue : ${sortie.action}`);
+  else if (!actionsActives(c).includes(sortie.action)) erreurs.push(`action désactivée dans la configuration : ${sortie.action}`);
 
   const contact = sortie.contact_id == null ? null : fiche.contacts.find((k) => k.contact_id === Number(sortie.contact_id));
   if (sortie.contact_id != null && !contact) erreurs.push(`contact inventé : ${sortie.contact_id}`);
-  if (contact?.relance_recente) erreurs.push(`contact relancé il y a moins de ${DELAI_RELANCE_JOURS} jours : ${contact.nom}`);
+  if (contact?.relance_recente) erreurs.push(`contact relancé il y a moins de ${c.garde_fous.delai_relance_jours} jours : ${contact.nom}`);
   if (ACTIONS_AVEC_CONTACT.includes(sortie.action) && !contact) erreurs.push(`l'action ${sortie.action} demande un contact de la liste`);
 
   if (sortie.pays_cible && !fiche.contrat.pays_couverts.includes(sortie.pays_cible)) erreurs.push(`pays hors contrat : ${sortie.pays_cible}`);
@@ -266,11 +276,13 @@ function verifierSortie(sortie, fiche) {
   if (sortie.email) {
     if (!contact?.email) erreurs.push('email rédigé pour un contact sans email');
     const mots = String(sortie.email.corps ?? '').split(/\s+/).filter(Boolean).length;
-    if (mots > MOTS_MAX_EMAIL) erreurs.push(`email trop long : ${mots} mots`);
+    if (mots > c.garde_fous.mots_max_email) erreurs.push(`email trop long : ${mots} mots`);
   }
   const textes = [sortie.message_kam, sortie.raison, sortie.email?.objet, sortie.email?.corps].join(' ');
   const email = [sortie.email?.objet, sortie.email?.corps].join(' ');
   if (PROMESSES.test(textes) || POURCENTAGE.test(email)) erreurs.push('promesse interdite (remise, gratuité ou pourcentage dans l\'email)');
+  const ajoutes = motsInterditsTrouves(textes, c);
+  if (ajoutes.length > 0) erreurs.push(`mot interdit ajouté dans la configuration : ${ajoutes.join(', ')}`);
 
   const autorises = nombresAutorises(fiche);
   const inventes = [...new Set(nombresDuTexte([sortie.raison, sortie.message_kam].join(' ')))].filter((n) => !autorises.has(n));
@@ -280,7 +292,8 @@ function verifierSortie(sortie, fiche) {
 }
 
 // La ligne écrite dans agent_actions (nœud « Journaliser la proposition »).
-function ligneJournal(fiche, sortie, verification, latenceMs = null, jetons = null) {
+// config (facultative) : la version publiée ; son version_id est écrit dans details.
+function ligneJournal(fiche, sortie, verification, latenceMs = null, jetons = null, config) {
   return {
     agent: 'activation des contrats',
     company_id: fiche.groupe_id,
@@ -293,6 +306,7 @@ function ligneJournal(fiche, sortie, verification, latenceMs = null, jetons = nu
       taux_capture_pct: fiche.taux_capture_pct,
       sortie,
       erreurs: verification.erreurs,
+      version_id: config?.version_id ?? null,
     },
     status: verification.ok ? 'à valider' : 'erreur',
     requires_human_yes: true,
@@ -326,9 +340,187 @@ function comparerAuxAttendus(cas, resultat) {
   return { cas: cas.cas, situation: cas.situation, reussi: ecarts.length === 0, ecarts };
 }
 
+// ─── La configuration versionnée (studio des agents) ───────────────────────────────────────────────────────────────
+// Le studio du CRM écrit des versions de configuration dans Supabase (table agent_versions). n8n lit la version publiée
+// (vue v_config_publiee) et la passe à chaque fonction. Sans config, chaque fonction garde exactement le comportement d'avant.
+// Les bornes et les verrous sont les mêmes que dans crm/src/lib/agents/config.ts (validerConfig) : change les deux ensemble.
+
+const MODELE_PAR_DEFAUT = 'gemini-3.8-flash';
+const BORNES = {
+  temperature: { min: 0, max: 0.7 },
+  delai_relance_jours: { min: 7, max: 60 },
+  mots_max_email: { min: 60, max: 200 },
+  intervalle_minutes: { min: 5, max: 60 },
+};
+const PROMPT_MAX_CARACTERES = 12000;
+const SECTIONS_OBLIGATOIRES = ['role', 'tache', 'regles', 'format'];
+const ACTIONS_VERROUILLEES = ['alerter_kam', 'rien'];   // les sorties de secours de l'agent : toujours actives
+// La liste de base des mots interdits (même liste que PROMESSES) : on peut en ajouter, jamais en retirer.
+const MOTS_INTERDITS_BASE = ['remise', 'rabais', 'gratuit', 'offert', 'discount', 'free of charge', 'kostenlos', 'rabatt', 'descuento', 'gratis', 'sconto'];
+const JOURS_SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const MODES_GMAIL = ['envoi_apres_oui', 'brouillon'];
+const CONNAISSANCES = [
+  { cle: 'lancement', titre: 'Lancement (J+0 à J+30)', chargee_quand: 'aucun premier événement' },
+  { cle: 'pays', titre: 'Ouvrir un pays couvert', chargee_quand: 'un pays couvert n\'a aucun événement' },
+  { cle: 'relance', titre: 'Relancer une équipe', chargee_quand: 'une équipe dort depuis 6 mois' },
+  { cle: 'risque', titre: 'Compte à risque', chargee_quand: 'statut à risque' },
+];
+
+const CONFIG_PAR_DEFAUT = {
+  modele: MODELE_PAR_DEFAUT,
+  temperature: 0.2,
+  prompt_systeme: PROMPT_SYSTEME,
+  actions: ACTIONS.map((valeur) => ({ valeur, active: true, verrouillee: ACTIONS_VERROUILLEES.includes(valeur) })),
+  connaissances: CONNAISSANCES.map((k) => ({ ...k, texte: PLAYBOOK[k.cle] })),
+  outils: {
+    slack_validation: { actif: true, verrouille: true },
+    gmail: { mode: 'envoi_apres_oui' },
+    ecrire_activites: { actif: true },
+    mcp_supabase_lecture: { actif: false },
+  },
+  garde_fous: {
+    delai_relance_jours: DELAI_RELANCE_JOURS,
+    mots_max_email: MOTS_MAX_EMAIL,
+    mots_interdits_ajoutes: [],
+    pourcentage_interdit_dans_email: true,
+  },
+  declencheurs: {
+    revue_hebdomadaire: { actif: true, jour: 'lundi', heure: '07:00' },
+    contrat_gagne: { actif: true, intervalle_minutes: 15 },
+    evenement_livre: { actif: true },
+  },
+};
+
+const estObjet = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const copie = (v) => JSON.parse(JSON.stringify(v));
+
+// Ramène un nombre dans ses bornes ; signale toute correction.
+function borner(valeur, defaut, bornes, nom, avertissements) {
+  const n = Number(valeur);
+  if (valeur === undefined || valeur === null || valeur === '' || !Number.isFinite(n)) {
+    if (valeur !== undefined) avertissements.push(`${nom} illisible (${valeur}) : valeur par défaut ${defaut}`);
+    return defaut;
+  }
+  if (n < bornes.min) { avertissements.push(`${nom} ${n} ramené à ${bornes.min} (minimum)`); return bornes.min; }
+  if (n > bornes.max) { avertissements.push(`${nom} ${n} ramené à ${bornes.max} (maximum)`); return bornes.max; }
+  return n;
+}
+
+// Les sections présentes dans un prompt : <role>…</role>, <tache>…</tache>, etc.
+function sectionsDuPrompt(prompt) {
+  return [...String(prompt ?? '').matchAll(/<([a-z_]+)>[\s\S]*?<\/\1>/g)].map((m) => m[1]);
+}
+
+// Fusionne une config (venue de la base ou du studio) avec CONFIG_PAR_DEFAUT, applique les bornes et les verrous.
+// Renvoie { config, avertissements } : chaque correction est expliquée en français.
+function appliquerConfig(config) {
+  const av = [];
+  const c = estObjet(config) ? config : {};
+  if (config !== undefined && config !== null && !estObjet(config)) av.push('configuration illisible : configuration par défaut');
+  const d = CONFIG_PAR_DEFAUT;
+  const sortie = copie(d);
+
+  if (typeof c.modele === 'string' && c.modele.trim()) sortie.modele = c.modele.trim();
+  sortie.temperature = borner(c.temperature, d.temperature, BORNES.temperature, 'température', av);
+
+  if (c.prompt_systeme !== undefined) {
+    const p = String(c.prompt_systeme ?? '');
+    const manquantes = SECTIONS_OBLIGATOIRES.filter((s) => !sectionsDuPrompt(p).includes(s));
+    if (p.length > PROMPT_MAX_CARACTERES) av.push(`prompt de ${p.length} caractères (maximum ${PROMPT_MAX_CARACTERES}) : prompt par défaut utilisé`);
+    else if (manquantes.length > 0) av.push(`sections manquantes dans le prompt (${manquantes.map((s) => `<${s}>`).join(', ')}) : prompt par défaut utilisé`);
+    else sortie.prompt_systeme = p;
+  }
+
+  if (Array.isArray(c.actions)) {
+    for (const a of c.actions) {
+      if (!a || !ACTIONS.includes(a.valeur)) { av.push(`action inconnue ignorée : ${a?.valeur}`); continue; }
+      const cible = sortie.actions.find((x) => x.valeur === a.valeur);
+      if (ACTIONS_VERROUILLEES.includes(a.valeur)) {
+        if (a.active === false) av.push(`l'action ${a.valeur} est verrouillée : elle reste active`);
+      } else if (typeof a.active === 'boolean') cible.active = a.active;
+    }
+  }
+
+  if (Array.isArray(c.connaissances)) {
+    for (const k of c.connaissances) {
+      const cible = sortie.connaissances.find((x) => x.cle === k?.cle);
+      if (!cible) { av.push(`connaissance inconnue ignorée : ${k?.cle}`); continue; }
+      if (typeof k.texte === 'string' && k.texte.trim()) cible.texte = k.texte.trim();
+      else av.push(`connaissance « ${cible.titre} » vide : texte par défaut`);
+    }
+  }
+
+  const o = estObjet(c.outils) ? c.outils : {};
+  if (o.slack_validation?.actif === false) av.push('la validation dans Slack est verrouillée : elle reste active');
+  if (o.gmail?.mode !== undefined) {
+    if (MODES_GMAIL.includes(o.gmail.mode)) sortie.outils.gmail.mode = o.gmail.mode;
+    else av.push(`mode Gmail inconnu (${o.gmail.mode}) : envoi après le oui du KAM`);
+  }
+  if (typeof o.ecrire_activites?.actif === 'boolean') sortie.outils.ecrire_activites.actif = o.ecrire_activites.actif;
+  if (typeof o.mcp_supabase_lecture?.actif === 'boolean') sortie.outils.mcp_supabase_lecture.actif = o.mcp_supabase_lecture.actif;
+
+  const g = estObjet(c.garde_fous) ? c.garde_fous : {};
+  sortie.garde_fous.delai_relance_jours = Math.round(borner(g.delai_relance_jours, d.garde_fous.delai_relance_jours, BORNES.delai_relance_jours, 'délai de relance (jours)', av));
+  sortie.garde_fous.mots_max_email = Math.round(borner(g.mots_max_email, d.garde_fous.mots_max_email, BORNES.mots_max_email, 'mots maximum de l\'email', av));
+  if (Array.isArray(g.mots_interdits_ajoutes)) {
+    sortie.garde_fous.mots_interdits_ajoutes = [...new Set(g.mots_interdits_ajoutes
+      .map((m) => String(m ?? '').trim().toLowerCase()).filter((m) => m && !MOTS_INTERDITS_BASE.includes(m)))];
+  }
+  if (g.pourcentage_interdit_dans_email === false) av.push('l\'interdiction du pourcentage dans l\'email est verrouillée : elle reste active');
+
+  const t = estObjet(c.declencheurs) ? c.declencheurs : {};
+  const rh = t.revue_hebdomadaire ?? {};
+  if (typeof rh.actif === 'boolean') sortie.declencheurs.revue_hebdomadaire.actif = rh.actif;
+  if (rh.jour !== undefined) {
+    if (JOURS_SEMAINE.includes(rh.jour)) sortie.declencheurs.revue_hebdomadaire.jour = rh.jour;
+    else av.push(`jour de revue inconnu (${rh.jour}) : lundi`);
+  }
+  if (rh.heure !== undefined) {
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(rh.heure))) sortie.declencheurs.revue_hebdomadaire.heure = rh.heure;
+    else av.push(`heure de revue illisible (${rh.heure}) : 07:00`);
+  }
+  const cg = t.contrat_gagne ?? {};
+  if (typeof cg.actif === 'boolean') sortie.declencheurs.contrat_gagne.actif = cg.actif;
+  sortie.declencheurs.contrat_gagne.intervalle_minutes = Math.round(borner(cg.intervalle_minutes, d.declencheurs.contrat_gagne.intervalle_minutes, BORNES.intervalle_minutes, 'intervalle du déclencheur « contrat gagné » (minutes)', av));
+  if (typeof t.evenement_livre?.actif === 'boolean') sortie.declencheurs.evenement_livre.actif = t.evenement_livre.actif;
+
+  if (c.version_id !== undefined && c.version_id !== null) sortie.version_id = Number(c.version_id);
+  return { config: sortie, avertissements: av };
+}
+
+// Chaque fonction accepte une config brute : on l'applique une seule fois (cache par objet).
+const CACHE_CONFIG = new WeakMap();
+function configAppliquee(config) {
+  if (config === undefined || config === null || config === CONFIG_PAR_DEFAUT) return CONFIG_PAR_DEFAUT;
+  if (!estObjet(config)) return appliquerConfig(config).config;
+  if (!CACHE_CONFIG.has(config)) CACHE_CONFIG.set(config, appliquerConfig(config).config);
+  return CACHE_CONFIG.get(config);
+}
+
+function actionsActives(config) {
+  const c = configAppliquee(config);
+  return ACTIONS.filter((a) => ACTIONS_VERROUILLEES.includes(a) || c.actions.find((x) => x.valeur === a)?.active !== false);
+}
+
+const echapperRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function motsInterditsTrouves(texte, config) {
+  const ajoutes = configAppliquee(config).garde_fous.mots_interdits_ajoutes;
+  return ajoutes.filter((m) => new RegExp(`(^|[^\\p{L}])${echapperRegex(m)}([^\\p{L}]|$)`, 'iu').test(String(texte ?? '')));
+}
+
+// Le schéma de sortie avec l'enum des seules actions actives (identique à SCHEMA_SORTIE quand toutes sont actives).
+function schemaSortie(config) {
+  const actives = actionsActives(config);
+  if (actives.length === ACTIONS.length) return SCHEMA_SORTIE;
+  return { ...SCHEMA_SORTIE, properties: { ...SCHEMA_SORTIE.properties, action: { type: 'STRING', enum: actives } } };
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     ACTIONS, PLAYBOOK, PROMPT_SYSTEME, SCHEMA_SORTIE, DELAI_RELANCE_JOURS,
     calculerFiche, rienAFaire, extraitPlaybook, requeteGemini, lireReponseGemini, verifierSortie, ligneJournal, nombresDuTexte, comparerAuxAttendus,
+    // Studio des agents : configuration versionnée
+    CONFIG_PAR_DEFAUT, BORNES, ACTIONS_VERROUILLEES, MOTS_INTERDITS_BASE, SECTIONS_OBLIGATOIRES, PROMPT_MAX_CARACTERES, CONNAISSANCES,
+    appliquerConfig, actionsActives, schemaSortie, sectionsDuPrompt,
   };
 }

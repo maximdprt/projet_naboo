@@ -1,4 +1,4 @@
-// Généré depuis la base Supabase (generate_typescript_types). Ne pas modifier à la main.
+// Généré depuis la base Supabase (generate_typescript_types), le 9 décembre 2026 après les migrations du studio des agents. Ne pas modifier à la main.
 export type Json =
   | string
   | number
@@ -27,7 +27,6 @@ export type Database = {
           occurred_at: string
           type: string
         }
-        ComputedFields: never
         Insert: {
           activity_id?: number
           company_id?: number | null
@@ -76,44 +75,67 @@ export type Database = {
       }
       agent_actions: {
         Row: {
+          action: string | null
           action_id: number
           agent: string
           amount: number
           company_id: number | null
           created_at: string
+          deal_id: number | null
+          decided_at: string | null
+          decided_by: string | null
           detail: string | null
+          details: Json | null
+          latency_ms: number | null
+          lead_id: number | null
           requires_human_yes: boolean
           status: string
           ticket_id: number | null
+          tokens: number | null
           type: string
           validated_at: string | null
           validated_by: string | null
         }
-        ComputedFields: never
         Insert: {
+          action?: string | null
           action_id?: number
           agent?: string
           amount?: number
           company_id?: number | null
           created_at?: string
+          deal_id?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
           detail?: string | null
+          details?: Json | null
+          latency_ms?: number | null
+          lead_id?: number | null
           requires_human_yes?: boolean
           status?: string
           ticket_id?: number | null
+          tokens?: number | null
           type?: string
           validated_at?: string | null
           validated_by?: string | null
         }
         Update: {
+          action?: string | null
           action_id?: number
           agent?: string
           amount?: number
           company_id?: number | null
           created_at?: string
+          deal_id?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
           detail?: string | null
+          details?: Json | null
+          latency_ms?: number | null
+          lead_id?: number | null
           requires_human_yes?: boolean
           status?: string
           ticket_id?: number | null
+          tokens?: number | null
           type?: string
           validated_at?: string | null
           validated_by?: string | null
@@ -127,11 +149,291 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "agent_actions_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["deal_id"]
+          },
+          {
+            foreignKeyName: "agent_actions_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["email"]
+          },
+          {
+            foreignKeyName: "agent_actions_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["lead_id"]
+          },
+          {
             foreignKeyName: "agent_actions_ticket_id_fkey"
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "support_tickets"
             referencedColumns: ["ticket_id"]
+          },
+        ]
+      }
+      agent_test_cases: {
+        Row: {
+          actif: boolean
+          agent_slug: string
+          attendu: Json
+          cas_id: number
+          critique: boolean
+          entree: Json
+          numero: number
+          situation: string
+        }
+        Insert: {
+          actif?: boolean
+          agent_slug: string
+          attendu: Json
+          cas_id?: never
+          critique?: boolean
+          entree: Json
+          numero: number
+          situation: string
+        }
+        Update: {
+          actif?: boolean
+          agent_slug?: string
+          attendu?: Json
+          cas_id?: never
+          critique?: boolean
+          entree?: Json
+          numero?: number
+          situation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_test_cases_agent_slug_fkey"
+            columns: ["agent_slug"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      agent_test_runs: {
+        Row: {
+          cas_id: number | null
+          config_essayee: Json | null
+          ecarts: Json | null
+          entree: Json | null
+          erreur: string | null
+          jetons: number | null
+          lance_le: string
+          lance_par: string | null
+          latence_ms: number | null
+          mode: string
+          reussi: boolean | null
+          run_id: number
+          sortie: Json | null
+          verification: Json | null
+          version_id: number | null
+        }
+        Insert: {
+          cas_id?: number | null
+          config_essayee?: Json | null
+          ecarts?: Json | null
+          entree?: Json | null
+          erreur?: string | null
+          jetons?: number | null
+          lance_le?: string
+          lance_par?: string | null
+          latence_ms?: number | null
+          mode: string
+          reussi?: boolean | null
+          run_id?: never
+          sortie?: Json | null
+          verification?: Json | null
+          version_id?: number | null
+        }
+        Update: {
+          cas_id?: number | null
+          config_essayee?: Json | null
+          ecarts?: Json | null
+          entree?: Json | null
+          erreur?: string | null
+          jetons?: number | null
+          lance_le?: string
+          lance_par?: string | null
+          latence_ms?: number | null
+          mode?: string
+          reussi?: boolean | null
+          run_id?: never
+          sortie?: Json | null
+          verification?: Json | null
+          version_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_test_runs_cas_id_fkey"
+            columns: ["cas_id"]
+            isOneToOne: false
+            referencedRelation: "agent_test_cases"
+            referencedColumns: ["cas_id"]
+          },
+          {
+            foreignKeyName: "agent_test_runs_lance_par_fkey"
+            columns: ["lance_par"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["email"]
+          },
+          {
+            foreignKeyName: "agent_test_runs_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["version_id"]
+          },
+        ]
+      }
+      agent_versions: {
+        Row: {
+          agent_slug: string
+          config: Json
+          config_modifiee_le: string
+          cree_le: string
+          cree_par: string | null
+          note: string | null
+          numero: number
+          publiee_le: string | null
+          publiee_par: string | null
+          resultat_tests: Json | null
+          statut: string
+          version_id: number
+        }
+        Insert: {
+          agent_slug: string
+          config: Json
+          config_modifiee_le?: string
+          cree_le?: string
+          cree_par?: string | null
+          note?: string | null
+          numero: number
+          publiee_le?: string | null
+          publiee_par?: string | null
+          resultat_tests?: Json | null
+          statut?: string
+          version_id?: never
+        }
+        Update: {
+          agent_slug?: string
+          config?: Json
+          config_modifiee_le?: string
+          cree_le?: string
+          cree_par?: string | null
+          note?: string | null
+          numero?: number
+          publiee_le?: string | null
+          publiee_par?: string | null
+          resultat_tests?: Json | null
+          statut?: string
+          version_id?: never
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_versions_agent_slug_fkey"
+            columns: ["agent_slug"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "agent_versions_cree_par_fkey"
+            columns: ["cree_par"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["email"]
+          },
+          {
+            foreignKeyName: "agent_versions_publiee_par_fkey"
+            columns: ["publiee_par"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["email"]
+          },
+        ]
+      }
+      agents: {
+        Row: {
+          beneficiaires: string[] | null
+          created_at: string
+          donnees_crm: string | null
+          donnees_externes: string | null
+          famille: string
+          kpis: Json
+          metrique: string | null
+          nom: string
+          nom_journal: string
+          ou_on_le_voit: string | null
+          owner_email: string | null
+          preuve_3_4_mois: string | null
+          probleme: string | null
+          slug: string
+          statut: string
+          updated_at: string
+          version_publiee_id: number | null
+        }
+        Insert: {
+          beneficiaires?: string[] | null
+          created_at?: string
+          donnees_crm?: string | null
+          donnees_externes?: string | null
+          famille: string
+          kpis?: Json
+          metrique?: string | null
+          nom: string
+          nom_journal: string
+          ou_on_le_voit?: string | null
+          owner_email?: string | null
+          preuve_3_4_mois?: string | null
+          probleme?: string | null
+          slug: string
+          statut?: string
+          updated_at?: string
+          version_publiee_id?: number | null
+        }
+        Update: {
+          beneficiaires?: string[] | null
+          created_at?: string
+          donnees_crm?: string | null
+          donnees_externes?: string | null
+          famille?: string
+          kpis?: Json
+          metrique?: string | null
+          nom?: string
+          nom_journal?: string
+          ou_on_le_voit?: string | null
+          owner_email?: string | null
+          preuve_3_4_mois?: string | null
+          probleme?: string | null
+          slug?: string
+          statut?: string
+          updated_at?: string
+          version_publiee_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agents_owner_email_fkey"
+            columns: ["owner_email"]
+            isOneToOne: false
+            referencedRelation: "team_members"
+            referencedColumns: ["email"]
+          },
+          {
+            foreignKeyName: "agents_version_publiee_fk"
+            columns: ["version_publiee_id"]
+            isOneToOne: false
+            referencedRelation: "agent_versions"
+            referencedColumns: ["version_id"]
           },
         ]
       }
@@ -146,7 +448,6 @@ export type Database = {
           slack_user_id: string | null
           starts_at: string
         }
-        ComputedFields: never
         Insert: {
           astreinte_id?: number
           email: string
@@ -182,7 +483,6 @@ export type Database = {
           statut: string
           type: string
         }
-        ComputedFields: never
         Insert: {
           filiale?: number | null
           id?: number
@@ -230,7 +530,6 @@ export type Database = {
           lifecycle_stage: string
           source: string | null
         }
-        ComputedFields: never
         Insert: {
           company_id?: number | null
           contact_id?: number
@@ -265,6 +564,27 @@ export type Database = {
           },
         ]
       }
+      couts_acquisition: {
+        Row: {
+          mois: string
+          montant: number
+          nature: string
+          pays: string
+        }
+        Insert: {
+          mois: string
+          montant: number
+          nature: string
+          pays: string
+        }
+        Update: {
+          mois?: string
+          montant?: number
+          nature?: string
+          pays?: string
+        }
+        Relationships: []
+      }
       deals: {
         Row: {
           amount: number | null
@@ -278,7 +598,6 @@ export type Database = {
           stage: string
           type: string
         }
-        ComputedFields: never
         Insert: {
           amount?: number | null
           close_date?: string | null
@@ -333,7 +652,6 @@ export type Database = {
           status: string
           venue_country: string | null
         }
-        ComputedFields: never
         Insert: {
           amount_booked: number
           company_id?: number | null
@@ -377,193 +695,69 @@ export type Database = {
       }
       leads: {
         Row: {
-          best_channel: string | null
-          buying_committee: string | null
-          call_opener: string | null
-          company_id: number | null
           company_name: string | null
           converted_contact_id: number | null
           country: string | null
           created_at: string
-          data_completeness: number | null
           data_issues: string | null
-          description_leads: string | null
-          duplicate_of: number | null
           email: string | null
-          email_valid: boolean | null
           employees: number | null
           first_name: string | null
           first_response_at: string | null
-          fit_score: number | null
-          gap_to_p1: string | null
-          identity_verified: boolean | null
-          industry: string | null
-          intent_score: number | null
           job_title: string | null
           last_name: string | null
           lead_id: number
           lead_score: number | null
-          next_action: string | null
-          next_action_: string | null
-          nurture_track: string | null
           owner_id: string | null
-          persona: string | null
           phone: string | null
-          potential_revenue: number | null
-          potential_tier: string | null
-          potential_volume: number | null
           priority: string | null
-          qualification_questions: string | null
-          score_breakdown: Json | null
-          score_confidence: string | null
-          score_details: string | null
           score_reason: string | null
-          segment: string | null
           source: string | null
           status: string
           stock_index: string | null
           subsidiary_country: string | null
-          score_lead: {
-            best_channel: string | null
-            buying_committee: string | null
-            call_opener: string | null
-            company_id: number | null
-            company_name: string | null
-            converted_contact_id: number | null
-            country: string | null
-            created_at: string
-            data_completeness: number | null
-            data_issues: string | null
-            description_leads: string | null
-            duplicate_of: number | null
-            email: string | null
-            email_valid: boolean | null
-            employees: number | null
-            first_name: string | null
-            first_response_at: string | null
-            fit_score: number | null
-            gap_to_p1: string | null
-            identity_verified: boolean | null
-            industry: string | null
-            intent_score: number | null
-            job_title: string | null
-            last_name: string | null
-            lead_id: number
-            lead_score: number | null
-            next_action: string | null
-            next_action_: string | null
-            nurture_track: string | null
-            owner_id: string | null
-            persona: string | null
-            phone: string | null
-            potential_revenue: number | null
-            potential_tier: string | null
-            potential_volume: number | null
-            priority: string | null
-            qualification_questions: string | null
-            score_breakdown: Json | null
-            score_confidence: string | null
-            score_details: string | null
-            score_reason: string | null
-            segment: string | null
-            source: string | null
-            status: string
-            stock_index: string | null
-            subsidiary_country: string | null
-          } | null
         }
-        ComputedFields: "score_lead"
         Insert: {
-          best_channel?: string | null
-          buying_committee?: string | null
-          call_opener?: string | null
-          company_id?: number | null
           company_name?: string | null
           converted_contact_id?: number | null
           country?: string | null
           created_at?: string
-          data_completeness?: number | null
           data_issues?: string | null
-          description_leads?: string | null
-          duplicate_of?: number | null
           email?: string | null
-          email_valid?: boolean | null
           employees?: number | null
           first_name?: string | null
           first_response_at?: string | null
-          fit_score?: number | null
-          gap_to_p1?: string | null
-          identity_verified?: boolean | null
-          industry?: string | null
-          intent_score?: number | null
           job_title?: string | null
           last_name?: string | null
           lead_id?: number
           lead_score?: number | null
-          next_action?: string | null
-          next_action_?: string | null
-          nurture_track?: string | null
           owner_id?: string | null
-          persona?: string | null
           phone?: string | null
-          potential_revenue?: number | null
-          potential_tier?: string | null
-          potential_volume?: number | null
           priority?: string | null
-          qualification_questions?: string | null
-          score_breakdown?: Json | null
-          score_confidence?: string | null
-          score_details?: string | null
           score_reason?: string | null
-          segment?: string | null
           source?: string | null
           status?: string
           stock_index?: string | null
           subsidiary_country?: string | null
         }
         Update: {
-          best_channel?: string | null
-          buying_committee?: string | null
-          call_opener?: string | null
-          company_id?: number | null
           company_name?: string | null
           converted_contact_id?: number | null
           country?: string | null
           created_at?: string
-          data_completeness?: number | null
           data_issues?: string | null
-          description_leads?: string | null
-          duplicate_of?: number | null
           email?: string | null
-          email_valid?: boolean | null
           employees?: number | null
           first_name?: string | null
           first_response_at?: string | null
-          fit_score?: number | null
-          gap_to_p1?: string | null
-          identity_verified?: boolean | null
-          industry?: string | null
-          intent_score?: number | null
           job_title?: string | null
           last_name?: string | null
           lead_id?: number
           lead_score?: number | null
-          next_action?: string | null
-          next_action_?: string | null
-          nurture_track?: string | null
           owner_id?: string | null
-          persona?: string | null
           phone?: string | null
-          potential_revenue?: number | null
-          potential_tier?: string | null
-          potential_volume?: number | null
           priority?: string | null
-          qualification_questions?: string | null
-          score_breakdown?: Json | null
-          score_confidence?: string | null
-          score_details?: string | null
           score_reason?: string | null
-          segment?: string | null
           source?: string | null
           status?: string
           stock_index?: string | null
@@ -571,34 +765,34 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "leads_company_id_fkey"
-            columns: ["company_id"]
-            isOneToOne: false
-            referencedRelation: "companies"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "leads_converted_contact_id_fkey"
             columns: ["converted_contact_id"]
             isOneToOne: false
             referencedRelation: "contacts"
             referencedColumns: ["contact_id"]
           },
-          {
-            foreignKeyName: "leads_duplicate_of_fkey"
-            columns: ["duplicate_of"]
-            isOneToOne: false
-            referencedRelation: "leads"
-            referencedColumns: ["lead_id"]
-          },
-          {
-            foreignKeyName: "leads_duplicate_of_fkey"
-            columns: ["duplicate_of"]
-            isOneToOne: false
-            referencedRelation: "v_leads_chauds"
-            referencedColumns: ["lead_id"]
-          },
         ]
+      }
+      modeles_autorises: {
+        Row: {
+          actif: boolean
+          description: string | null
+          fournisseur: string
+          modele: string
+        }
+        Insert: {
+          actif?: boolean
+          description?: string | null
+          fournisseur: string
+          modele: string
+        }
+        Update: {
+          actif?: boolean
+          description?: string | null
+          fournisseur?: string
+          modele?: string
+        }
+        Relationships: []
       }
       scoring_rules: {
         Row: {
@@ -609,7 +803,6 @@ export type Database = {
           rule_id: number
           value: string
         }
-        ComputedFields: never
         Insert: {
           category: string
           label?: string | null
@@ -659,7 +852,6 @@ export type Database = {
           summary: string | null
           ticket_id: number
         }
-        ComputedFields: never
         Insert: {
           category?: string | null
           channel?: string
@@ -752,7 +944,6 @@ export type Database = {
           full_name: string | null
           role: string
         }
-        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -771,6 +962,34 @@ export type Database = {
       }
     }
     Views: {
+      v_agents_tableau: {
+        Row: {
+          brouillon_id: number | null
+          brouillon_numero: number | null
+          dernier_test: Json | null
+          dernier_test_version: number | null
+          derniere_execution: string | null
+          famille: string | null
+          kpi_resultat_cible: string | null
+          kpi_resultat_nom: string | null
+          kpi_resultat_unite: string | null
+          kpi_resultat_valeur: number | null
+          nom: string | null
+          nom_journal: string | null
+          owner_email: string | null
+          owner_nom: string | null
+          propositions_7j: number | null
+          propositions_a_valider: number | null
+          publiee_le: string | null
+          publiee_par: string | null
+          publiee_par_nom: string | null
+          slug: string | null
+          statut: string | null
+          version_publiee_id: number | null
+          version_publiee_numero: number | null
+        }
+        Relationships: []
+      }
       v_combien_on_signe_31_decembre: {
         Row: {
           deals: number | null
@@ -778,48 +997,100 @@ export type Database = {
           montant_pondere: number | null
           type_de_deal: string | null
         }
-        ComputedFields: never
+        Relationships: []
+      }
+      v_config_publiee: {
+        Row: {
+          agent_slug: string | null
+          config: Json | null
+          nom_journal: string | null
+          numero: number | null
+          statut_agent: string | null
+          version_id: number | null
+        }
+        Relationships: []
+      }
+      v_kpi_activation_des_contrats: {
+        Row: {
+          actions_acceptees_pct_30j: number | null
+          groupes_sous_contrat: number | null
+          ltv_moyenne_3_ans: number | null
+          taux_capture_pct: number | null
+        }
+        Relationships: []
+      }
+      v_kpi_agents_hebdo: {
+        Row: {
+          agent_slug: string | null
+          kpi: string | null
+          semaine: string | null
+          valeur: number | null
+        }
+        Relationships: []
+      }
+      v_kpi_compte_rendu: {
+        Row: {
+          deals_dormants: number | null
+          deals_dormants_pct: number | null
+          rdv_avec_prochaine_action_pct_30j: number | null
+          valeur_ponderee_dormante: number | null
+          valides_sans_correction_pct_30j: number | null
+        }
         Relationships: []
       }
       v_leads_chauds: {
         Row: {
-          best_channel: string | null
-          buying_committee: string | null
-          call_opener: string | null
           company_name: string | null
-          description_leads: string | null
-          echeance_statut: string | null
           email: string | null
           first_name: string | null
-          fit_score: number | null
-          gap_to_p1: string | null
-          industry: string | null
-          intent_score: number | null
           job_title: string | null
           last_name: string | null
           lead_id: number | null
           lead_score: number | null
           minutes_depuis_arrivee: number | null
-          next_action: string | null
-          next_action_: string | null
-          persona: string | null
           phone: string | null
-          potential_revenue: number | null
-          potential_tier: string | null
           priority: string | null
-          qualification_questions: string | null
           rang: number | null
           rang_region: number | null
           region: string | null
           responsable: string | null
-          score_confidence: string | null
           score_reason: string | null
-          segment: string | null
           source: string | null
           status: string | null
           stock_index: string | null
         }
-        ComputedFields: never
+        Relationships: []
+      }
+      v_leads_tries: {
+        Row: {
+          a_scorer: boolean | null
+          company_name: string | null
+          created_at: string | null
+          data_issues: string | null
+          email: string | null
+          employees: number | null
+          first_name: string | null
+          job_title: string | null
+          last_name: string | null
+          lead_id: number | null
+          lead_score: number | null
+          phone: string | null
+          priority: string | null
+          rang: number | null
+          region: string | null
+          responsable: string | null
+          score_reason: string | null
+          source: string | null
+          status: string | null
+          stock_index: string | null
+        }
+        Relationships: []
+      }
+      v_requetes_kpis: {
+        Row: {
+          requete: string | null
+          vue: string | null
+        }
         Relationships: []
       }
       v_qui_jappelle_cette_semaine: {
@@ -831,7 +1102,6 @@ export type Database = {
           responsable: string | null
           valeur_ponderee: number | null
         }
-        ComputedFields: never
         Relationships: []
       }
       v_support_a_traiter: {
@@ -856,7 +1126,6 @@ export type Database = {
           summary: string | null
           ticket_id: number | null
         }
-        ComputedFields: never
         Relationships: []
       }
       v_support_kpi: {
@@ -878,7 +1147,6 @@ export type Database = {
           urgents: number | null
           urgents_escalades_15_min: number | null
         }
-        ComputedFields: never
         Relationships: []
       }
       v_support_tickets: {
@@ -920,7 +1188,6 @@ export type Database = {
           ticket_id: number | null
           urgent_escalade_15_min: boolean | null
         }
-        ComputedFields: never
         Relationships: []
       }
     }
@@ -938,75 +1205,14 @@ export type Database = {
           starts_at: string
         }[]
       }
-      gravite_reclamation: {
-        Args: { p_category: string; p_heures_avant_evenement: number }
-        Returns: string
-      }
+      email_membre: { Args: Record<PropertyKey, never>; Returns: string }
+      enregistrer_resultat_tests: { Args: { p_version_id: number }; Returns: Json }
+      est_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      gravite_reclamation: { Args: { p_category: string; p_heures_avant_evenement: number }; Returns: string }
       is_team_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      peut_modifier_agent: { Args: { p_slug: string }; Returns: boolean }
+      publier_version: { Args: { p_version_id: number }; Returns: undefined }
       region_astreinte: { Args: { p_pays: string }; Returns: string }
-      rescore_leads: { Args: Record<PropertyKey, never>; Returns: number }
-      score_lead: {
-        Args: {
-          l: Omit<
-            Database["public"]["Tables"]["leads"]["Row"],
-            Database["public"]["Tables"]["leads"]["ComputedFields"]
-          >
-        }
-        Returns: {
-          best_channel: string | null
-          buying_committee: string | null
-          call_opener: string | null
-          company_id: number | null
-          company_name: string | null
-          converted_contact_id: number | null
-          country: string | null
-          created_at: string
-          data_completeness: number | null
-          data_issues: string | null
-          description_leads: string | null
-          duplicate_of: number | null
-          email: string | null
-          email_valid: boolean | null
-          employees: number | null
-          first_name: string | null
-          first_response_at: string | null
-          fit_score: number | null
-          gap_to_p1: string | null
-          identity_verified: boolean | null
-          industry: string | null
-          intent_score: number | null
-          job_title: string | null
-          last_name: string | null
-          lead_id: number
-          lead_score: number | null
-          next_action: string | null
-          next_action_: string | null
-          nurture_track: string | null
-          owner_id: string | null
-          persona: string | null
-          phone: string | null
-          potential_revenue: number | null
-          potential_tier: string | null
-          potential_volume: number | null
-          priority: string | null
-          qualification_questions: string | null
-          score_breakdown: Json | null
-          score_confidence: string | null
-          score_details: string | null
-          score_reason: string | null
-          segment: string | null
-          source: string | null
-          status: string
-          stock_index: string | null
-          subsidiary_country: string | null
-        }
-        SetofOptions: {
-          from: "leads"
-          to: "leads"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
     }
     Enums: {
       [_ in never]: never
@@ -1098,40 +1304,6 @@ export type TablesUpdate<
       }
       ? U
       : never
-    : never
-
-export type Enums<
-  DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never
-
-export type CompositeTypes<
-  PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
-    | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals
-  }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {

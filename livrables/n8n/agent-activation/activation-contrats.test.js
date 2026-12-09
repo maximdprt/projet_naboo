@@ -128,3 +128,126 @@ test('l\'évaluation compare la réponse au résultat attendu', () => {
   const c4 = CAS.find((x) => x.cas === 4);
   assert.equal(A.comparerAuxAttendus(c4, { rien_a_faire: true }).reussi, true);
 });
+
+// ─── Configuration versionnée (studio des agents) : ajouts, les 25 tests ci-dessus restent la référence ───
+
+// L'ancienne requête, recopiée telle qu'elle était avant l'ajout du paramètre config.
+const ancienExtrait = (f) => {
+  const p = [];
+  if (f.statut === 'à_risque') p.push(A.PLAYBOOK.risque);
+  if (!f.premier_evenement_fait) p.push(A.PLAYBOOK.lancement);
+  if (f.pays_couverts_sans_evenement.length > 0) p.push(A.PLAYBOOK.pays);
+  if (f.equipes_dormantes.length > 0) p.push(A.PLAYBOOK.relance);
+  return p.join('\n');
+};
+const ancienneRequete = (f) => ({
+  systemInstruction: { parts: [{ text: A.PROMPT_SYSTEME }] },
+  contents: [{ role: 'user', parts: [{ text: 'Fiche du groupe :\n' + JSON.stringify(f, null, 2) + '\n\nExtrait du playbook :\n' + ancienExtrait(f) }] }],
+  generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: A.SCHEMA_SORTIE },
+});
+
+test('config : sans config ou avec CONFIG_PAR_DEFAUT, la requête Gemini est identique à l\'ancienne', () => {
+  for (const c of CAS) {
+    const f = fiche(c.cas);
+    assert.deepEqual(A.requeteGemini(f), ancienneRequete(f));
+    assert.deepEqual(A.requeteGemini(f, A.CONFIG_PAR_DEFAUT), ancienneRequete(f));
+    assert.deepEqual(A.requeteGemini(f, A.appliquerConfig({}).config), ancienneRequete(f));
+  }
+});
+
+test('config : CONFIG_PAR_DEFAUT reprend exactement les constantes du code', () => {
+  const d = A.CONFIG_PAR_DEFAUT;
+  assert.equal(d.prompt_systeme, A.PROMPT_SYSTEME);
+  assert.equal(d.temperature, 0.2);
+  assert.equal(d.modele, 'gemini-3.8-flash');
+  assert.deepEqual(d.actions.map((a) => a.valeur), A.ACTIONS);
+  for (const k of d.connaissances) assert.equal(k.texte, A.PLAYBOOK[k.cle]);
+  assert.equal(d.garde_fous.delai_relance_jours, A.DELAI_RELANCE_JOURS);
+  assert.deepEqual(A.appliquerConfig(undefined), { config: JSON.parse(JSON.stringify(d)), avertissements: [] });
+});
+
+test('config : une action désactivée sort de l\'enum du schéma et une sortie qui la choisit est refusée', () => {
+  const config = { actions: [{ valeur: 'relancer_equipe', active: false }] };
+  const f = fiche(8);
+  const req = A.requeteGemini(f, config);
+  assert.deepEqual(req.generationConfig.responseSchema.properties.action.enum, ['premier_evenement', 'ouvrir_pays_couvert', 'alerter_kam', 'rien']);
+  const sortie = { action: 'relancer_equipe', contact_id: 172, raison: 'Équipe UK sans réservation.', message_kam: 'À relancer.', confiance: 'haute', email: null };
+  assert.equal(A.verifierSortie(sortie, f).ok, true, 'sans config, la sortie passe');
+  const v = A.verifierSortie(sortie, f, config);
+  assert.equal(v.ok, false);
+  assert.ok(v.erreurs.includes('action désactivée dans la configuration : relancer_equipe'));
+});
+
+test('config : un mot interdit ajouté est refusé dans l\'email et dans le message au KAM', () => {
+  const config = { garde_fous: { mots_interdits_ajoutes: ['Promotion'] } };
+  const f = fiche(5);
+  const base = {
+    action: 'ouvrir_pays_couvert', pays_cible: 'DE', contact_id: 142, raison: 'Capture à 60 % : DE et ES sans événement.',
+    message_kam: 'Je propose d\'écrire à Anna Schmidt.', confiance: 'haute', alerte: null,
+    email: { langue: 'de', objet: 'Ihr Naboo-Vertrag', corps: 'Guten Tag Frau Schmidt, planen Sie ein Seminar?' },
+  };
+  assert.equal(A.verifierSortie(base, f, config).ok, true);
+  const dansEmail = A.verifierSortie({ ...base, email: { ...base.email, corps: 'Une promotion pour votre prochain séminaire.' } }, f, config);
+  assert.ok(dansEmail.erreurs.includes('mot interdit ajouté dans la configuration : promotion'));
+  const dansMessage = A.verifierSortie({ ...base, message_kam: 'Propose-lui la PROMOTION de décembre.' }, f, config);
+  assert.ok(dansMessage.erreurs.includes('mot interdit ajouté dans la configuration : promotion'));
+  assert.equal(A.verifierSortie({ ...base, message_kam: 'Propose-lui la promotion.' }, f).ok, true, 'sans config, le mot reste permis');
+});
+
+test('config : les bornes sont appliquées et chaque correction est signalée', () => {
+  const { config, avertissements } = A.appliquerConfig({
+    temperature: 2, garde_fous: { delai_relance_jours: 3, mots_max_email: 500 }, declencheurs: { contrat_gagne: { intervalle_minutes: 1 } },
+  });
+  assert.equal(config.temperature, 0.7);
+  assert.equal(config.garde_fous.delai_relance_jours, 7);
+  assert.equal(config.garde_fous.mots_max_email, 200);
+  assert.equal(config.declencheurs.contrat_gagne.intervalle_minutes, 5);
+  assert.ok(avertissements.some((a) => a.startsWith('température 2 ramené à 0.7')));
+  assert.equal(avertissements.length, 4);
+  assert.equal(A.requeteGemini(fiche(1), { temperature: 2 }).generationConfig.temperature, 0.7);
+});
+
+test('config : alerter_kam et rien restent actives même si la config les désactive', () => {
+  const { config, avertissements } = A.appliquerConfig({ actions: A.ACTIONS.map((valeur) => ({ valeur, active: false })) });
+  assert.deepEqual(config.actions.filter((a) => a.active).map((a) => a.valeur), ['alerter_kam', 'rien']);
+  assert.equal(avertissements.filter((a) => a.includes('verrouillée')).length, 2);
+  const brut = { actions: [{ valeur: 'alerter_kam', active: false }, { valeur: 'rien', active: false }] };
+  assert.deepEqual(A.actionsActives(brut), A.ACTIONS);
+  assert.equal(A.verifierSortie({ action: 'rien', raison: 'Rien cette semaine.', message_kam: 'Rien.', confiance: 'haute' }, fiche(4), brut).ok, true);
+});
+
+test('config : le délai de relance de la config change la règle des relances', () => {
+  const c = CAS.find((x) => x.cas === 6);
+  const maintenant = new Date(c.maintenant + 'T12:00:00Z');
+  assert.equal(A.calculerFiche(c.ligne, maintenant).contacts.find((k) => k.contact_id === 152).relance_recente, true);
+  const court = A.calculerFiche(c.ligne, maintenant, { garde_fous: { delai_relance_jours: 7 } });
+  assert.equal(court.contacts.find((k) => k.contact_id === 152).relance_recente, true, 'relancé il y a 5 jours : encore trop tôt à 7 jours');
+  const sortie = { action: 'ouvrir_pays_couvert', pays_cible: 'DE', contact_id: 152, raison: 'x', message_kam: 'x', confiance: 'haute' };
+  assert.ok(A.verifierSortie(sortie, court, { garde_fous: { delai_relance_jours: 21 } }).erreurs.some((e) => e === 'contact relancé il y a moins de 21 jours : ' + court.contacts.find((k) => k.contact_id === 152).nom));
+});
+
+test('config : prompt, connaissances et longueur de l\'email viennent de la config', () => {
+  const prompt = A.PROMPT_SYSTEME.replace('Tu proposes, le KAM décide.', 'Tu proposes, le KAM décide toujours.');
+  const config = {
+    prompt_systeme: prompt,
+    connaissances: [{ cle: 'risque', texte: 'Compte à risque : appeler le décideur dans les 48 heures.' }],
+    garde_fous: { mots_max_email: 60 },
+  };
+  const req = A.requeteGemini(fiche(3), config);
+  assert.equal(req.systemInstruction.parts[0].text, prompt);
+  assert.match(req.contents[0].parts[0].text, /appeler le décideur dans les 48 heures/);
+  const long = { action: 'premier_evenement', contact_id: 101, raison: 'x', message_kam: 'x', confiance: 'haute', email: { langue: 'fr', objet: 'Lancement', corps: Array(80).fill('mot').join(' ') } };
+  assert.ok(A.verifierSortie(long, fiche(1), config).erreurs.includes('email trop long : 80 mots'));
+  assert.equal(A.verifierSortie(long, fiche(1)).erreurs.includes('email trop long : 80 mots'), false);
+  const sansRegles = A.appliquerConfig({ prompt_systeme: '<role>x</role><tache>y</tache><format>z</format>' });
+  assert.equal(sansRegles.config.prompt_systeme, A.PROMPT_SYSTEME);
+  assert.ok(sansRegles.avertissements[0].includes('<regles>'));
+});
+
+test('config : le journal porte le version_id de la version publiée', () => {
+  const f = fiche(5);
+  const sortie = { action: 'alerter_kam', raison: 'x', message_kam: 'x', confiance: 'haute' };
+  const v = A.verifierSortie(sortie, f);
+  assert.equal(A.ligneJournal(f, sortie, v).details.version_id, null);
+  assert.equal(A.ligneJournal(f, sortie, v, 1200, 900, { ...A.CONFIG_PAR_DEFAUT, version_id: 7 }).details.version_id, 7);
+});
