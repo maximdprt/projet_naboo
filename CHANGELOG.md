@@ -2,6 +2,17 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 9 décembre 2026 (11 h 30) : les quatre agents
+
+- `livrables/agents/` : fiches complètes de quatre agents (un par personne), à discuter en groupe :
+  - 1, activation des contrats (business) : LTV, taux de capture, actions acceptées ;
+  - 2, conquête internationale (business, contient l'agent revenue du cours) : CAC, conversion lead → rendez-vous, leads P1 ou P2 ;
+  - 3, réclamations 24 heures sur 24 (support, agent ops du cours) : satisfaction, délai de première réponse, urgences escaladées ;
+  - 4, compte rendu et mise à jour du CRM (support) : deals dormants, prochaine action, comptes rendus validés.
+  Chaque fiche contient les trois KPIs, leurs requêtes SQL testées, la structure, le workflow n8n, le prompt complet avec un schéma à enums, les garde-fous et 10 cas de test.
+- `livrables/supabase/12-tables-agents.sql` : proposition de tables `agent_actions`, `support_tickets`, `couts_acquisition`. Testée en local, pas encore appliquée.
+- `livrables/registre-agents.md` mis à jour avec les quatre agents.
+
 ## 8 décembre 2026 (17 h 15) : kit pour construire le workflow n8n
 
 - `livrables/n8n/prompt-workflow.md` : le prompt à donner à un assistant IA, avec le kit en pièce jointe, pour écrire le workflow n8n importable.

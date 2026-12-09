@@ -10,6 +10,7 @@ Le contexte partagé (faits, hypothèses, CRM, agents, pitch) est dans le skill 
 | Le CRM construit par le groupe (Miro, puis Google Sheet, puis Supabase) | `livrables/supabase/README.md` | appliqué dans Supabase le 8 décembre |
 | Le système de scoring des leads (fit × intent) | `livrables/scoring-leads.md` | retenu le 8 décembre |
 | Le workflow n8n de scoring : guide, code testé, prompt | `livrables/n8n/README.md`, `livrables/n8n/scoring-leads.js`, `livrables/n8n/prompt-workflow.md` | à construire dans n8n |
+| Les quatre agents : fiches complètes (KPIs, prompts, outils, workflows, tests) | `livrables/agents/README.md` | proposition à discuter |
 | Le prompt Cursor du CRM (palette Naboo, ×10 en 2027, leads) | `livrables/prompts/cursor-crm-naboo-v2.md` | prêt |
 | Le prompt Cursor du scoring (leads scorés à l'entrée, tri en temps réel, page Barème) | `livrables/prompts/cursor-scoring-leads.md` | prêt |
 | Les briefs signés | `livrables/briefs-signes.md` | à signer |
