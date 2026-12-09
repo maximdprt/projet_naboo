@@ -53,7 +53,7 @@ deliverables = glob.glob(os.path.join(ROOT, "livrables", "**", "*.md"), recursiv
 basenames = {os.path.basename(f) for f in glob.glob(os.path.join(SKILL, "**", "*"), recursive=True) if os.path.isfile(f)}
 basenames |= {os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "livrables", "**", "*"), recursive=True) if os.path.isfile(f)}
 IGNORE = {"hypotheses.json", "compte.json", "fuite.json", "capture.json", "seed.sql", "lead.json", "CHANGELOG.md", "pari.json", "DESIGN.md"}
-KIT = {"prompt-workflow.md"}  # chemins relatifs au dossier zip envoyé au collègue (livrables/n8n/), pas au dépôt
+KIT = {"prompt-workflow.md", "PROMPT.md"}  # chemins relatifs au dossier zip envoyé au collègue (livrables/n8n/), pas au dépôt
 for f in md_files + deliverables:
     t = open(f, encoding="utf-8").read()
     if os.path.basename(f) in KIT:

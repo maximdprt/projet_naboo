@@ -2,6 +2,14 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 9 décembre 2026 (12 h 30) : kit de construction de l'agent 1
+
+- `livrables/n8n/agent-activation/` : le code de l'agent 1 (`activation-contrats.js`).
+  - Ce qu'il fait : calcul de la fiche du groupe, filtre « rien à faire », prompt avec exemple, requête Gemini à enums, vérification de la sortie, journal et évaluation.
+  - Avec lui : 25 tests, les 10 cas de test au format SQL, la requête de lecture testée sur notre schéma, le guide n8n nœud par nœud, le playbook et le prompt pour le Claude du responsable.
+- La fiche de l'agent 1 reprend le prompt du code (source unique).
+- Kit zip envoyé au collègue responsable de l'agent 1.
+
 ## 9 décembre 2026 (12 h) : démonstration des agents 1 et 2
 
 - Le groupe se concentre d'abord sur les agents business 1 (activation des contrats) et 2 (conquête internationale).
