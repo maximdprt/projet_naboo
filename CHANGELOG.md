@@ -2,6 +2,12 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 9 décembre 2026 (15 h 20) : nœud Supabase à la place du nœud Postgres dans n8n
+
+- Décision du groupe : les workflows des agents 1 et 4 utilisent le nœud « Supabase ».
+- `livrables/supabase/13-vues-n8n.sql` (à appliquer après le 12) : trois vues pour les lectures que le nœud Supabase ne sait pas faire (jointures, agrégats) : `v_agent1_groupes_sous_contrat`, `v_agent4_contexte_compte`, `v_agent4_deals_ouverts`. Testées sur la copie locale ; accès anonyme refusé.
+- `livrables/n8n/noeuds-supabase.md` : la correspondance nœud par nœud, le credential et le message à envoyer à Cursor.
+
 ## 9 décembre 2026 (14 h) : prompt Cursor des agents 1 et 4 et du studio des agents
 
 - `livrables/prompts/cursor-agents-1-4-studio.md` : Cursor construit les agents 1 (activation des contrats) et 4 (compte rendu), et un studio dans le CRM pour modifier l'intérieur de chaque agent (modèle, prompt, connaissances, outils, garde-fous, déclencheurs), l'essayer, le tester sur ses 10 cas, le publier en versions et suivre ses 3 KPIs.
