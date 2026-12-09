@@ -15,6 +15,7 @@ Le contexte partagé (faits, hypothèses, CRM, agents, pitch) est dans le skill 
 | Agent 1 : code testé, cas de test, guide n8n, prompt de construction | `livrables/n8n/agent-activation/README.md` | à construire dans n8n |
 | Le prompt Cursor de la démonstration des agents 1 et 2 (données 2026 fictives, pilote, page Impact) | `livrables/prompts/cursor-agents-impact.md` | prêt |
 | Le prompt Cursor des agents 1 et 4 et du studio des agents (modifier, essayer, tester, publier, suivre les KPIs) | `livrables/prompts/cursor-agents-1-4-studio.md` | prêt |
+| Les workflows des agents 1 et 4 avec le nœud Supabase : vues SQL et correspondance nœud par nœud | `livrables/n8n/noeuds-supabase.md`, `livrables/supabase/13-vues-n8n.sql` | vues testées, pas encore appliquées |
 | Le prompt Cursor du CRM (palette Naboo, ×10 en 2027, leads) | `livrables/prompts/cursor-crm-naboo-v2.md` | prêt |
 | Le prompt Cursor du scoring (leads scorés à l'entrée, tri en temps réel, page Barème) | `livrables/prompts/cursor-scoring-leads.md` | prêt |
 | Les briefs signés | `livrables/briefs-signes.md` | à signer |
