@@ -320,7 +320,7 @@ Les migrations de la partie 5. Après mon go, applique-les, puis vérifie et mon
   - `CONFIG_PAR_DEFAUT` et `appliquerConfig(config)`, comme l'agent 1.
 - `cas-de-test.json` : les 10 cas de la partie 7 de la fiche de l'agent 4, avec pour chacun `entree` (notes, sociétés candidates, deal, activités, date du jour fixée au 2026-12-08), `sortie_simulee` (une réponse de Gemini plausible ; pour les cas 3, 4, 9 et 10, ajoute aussi une mauvaise réponse que le code doit refuser) et `attendu`. Seuil : 9 sur 10, et 0 erreur sur les cas 4, 9 et 10.
 - `compte-rendu.test.js` : `node --test`, au moins 25 tests (retrouver le compte, chaque règle de vérification, chaque cas).
-- `retrouver-compte-et-deal.sql` et `deals-dormants.sql` : les requêtes des nœuds Postgres, testées sur la vraie base en lecture.
+- deux fichiers SQL, « retrouver-compte-et-deal » et « deals-dormants » : les requêtes des nœuds Postgres, testées sur la vraie base en lecture.
 - `README.md` : le guide du workflow, comme celui de l'agent 1.
 
 **Stop. Montre-moi la sortie des deux `node --test`.**
