@@ -18,6 +18,7 @@ Agent business. Responsable : [nom]. Version du 9 décembre 2026, à discuter en
 | **Qualité** (l'agent fonctionne-t-il ?) | **Actions acceptées par le KAM** | propositions validées (telles quelles ou modifiées) ÷ propositions tranchées | — | au moins 70 % | hebdomadaire |
 
 - **Argent en jeu (estimation) :** chaque point de capture vaut environ 520 000 euros de chiffre d'affaires par an (1 % de 346 millions d'euros × 15 %).
+- **LTV pour mesurer le pilote :** la LTV sur 12 mois bouge lentement. Pour comparer avant et après le lancement, le front affiche aussi la LTV « au rythme de la période » : chiffre d'affaires de la période ÷ nombre de jours × 365 × 3 ans (`livrables/prompts/cursor-agents-impact.md`).
 - **Dans le front :** l'agent 1 fait monter la LTV, l'agent 2 fait baisser le CAC. Le CRM affiche le ratio **LTV ÷ CAC** (cible au-dessus de 3).
 - **Critère d'arrêt :** si la capture des comptes traités ne bouge pas en 3 mois par rapport aux comptes non traités, ou si moins de 50 % des actions sont acceptées pendant un mois, on revoit l'agent.
 

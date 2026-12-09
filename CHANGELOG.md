@@ -2,6 +2,14 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 9 décembre 2026 (12 h) : démonstration des agents 1 et 2
+
+- Le groupe se concentre d'abord sur les agents business 1 (activation des contrats) et 2 (conquête internationale).
+- `livrables/prompts/cursor-agents-impact.md` : prompt Cursor pour générer une année 2026 fictive et réaliste, calée sur les ordres de grandeur du skill.
+  Le calage : environ 35 millions d'euros de chiffre d'affaires, 120 groupes sous contrat, 346 millions d'euros de budgets, 35 % de capture, CAC de 2 000 euros aux États-Unis.
+  Le prompt simule aussi un pilote des agents à partir du 1er septembre 2026 (groupes traités et témoins) et construit la page « Impact des agents » du CRM.
+- Fiche de l'agent 1 : ajout de la LTV « au rythme de la période », pour mesurer le pilote.
+
 ## 9 décembre 2026 (11 h 30) : les quatre agents
 
 - `livrables/agents/` : fiches complètes de quatre agents (un par personne), à discuter en groupe :
