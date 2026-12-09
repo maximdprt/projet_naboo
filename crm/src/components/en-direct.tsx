@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clientNavigateur } from "@/lib/supabase/browser";
 
-type Table = "companies" | "contacts" | "deals" | "activities" | "leads" | "events";
+type Table = "companies" | "contacts" | "deals" | "activities" | "leads" | "events" | "support_tickets" | "agent_actions";
 
 const heure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
 const formatHeure = (d: Date) => heure.format(d).replace(":", " h ");

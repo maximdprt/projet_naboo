@@ -502,7 +502,7 @@ def main():
     for r in rng2.sample(recent, min(len(recent), round(len(recent) * 0.06))):
         tkid += 1
         cat = rng2.choices(["urgence sur place", "facture", "changement", "question", "hors sujet"], [0.2, 0.3, 0.25, 0.2, 0.05])[0]
-        sev = "urgent" if cat == "urgence sur place" else ("normal" if cat in ("facture", "changement") else "faible")
+        sev = "urgent" if cat == "urgence sur place" else ("important" if cat in ("facture", "changement") else "normal")
         night = rng2.random() < 0.3
         hour = rng2.choice([0, 1, 2, 3, 4, 5, 22, 23]) if night else rng2.randint(8, 20)
         received = datetime(r["event_date"].year, r["event_date"].month, r["event_date"].day, hour, rng2.randint(0, 59))

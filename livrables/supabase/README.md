@@ -21,6 +21,8 @@ Dans Supabase : SQL Editor, New query, puis lancer les fichiers dans l'ordre.
 | `08-table-leads-unique.sql` | Une seule table de leads : les 16 leads écartés reviennent, `lead_scores` et `leads_rejetes` sont supprimées après contrôle. 16 champs ajoutés à `leads` : scores, priorité, raison du score, rôle, qualité de la donnée, doublon, canal, prochaine action, échéance, angle d'approche |
 | `09-scoring-detaille.sql` | Scoring détaillé : fit sur cinq critères (poste, taille, ICP, secteur, multinational), intent sur quatre (source, fraîcheur, comité d'achat, engagement). 13 champs ajoutés : secteur, compte connu, détail JSON, fiabilité, ce qui manque pour passer P1, comité d'achat, valeur potentielle, accroche, questions, séquence de nurture. Suit les noms choisis par le groupe (`description_leads`, `next_action_`) |
 | `10-tri-automatique.sql` | Tâche pg_cron `rescorer-les-leads-chaque-heure` : recalcule tous les leads à la cinquième minute de chaque heure (la fraîcheur baisse avec le temps) |
+| `11-reclamations-24-7.sql` | Agent 3, réclamations 24 heures sur 24 : tables `support_tickets` (délais, gravité urgent, important ou normal, satisfaction `csat`), `astreinte` (planning, Slack et SMS), `agent_actions` (oui humain) ; gravité et répétition calculées par la base ; aucun argent validé sans un humain ; vues des 3 KPI `v_support_kpi`, `v_support_tickets`, `v_support_a_traiter` ; 14 réclamations d'exemple (`is_sample`) |
+| `tests-reclamations.sql` | 10 tests dans une transaction annulée : gravité, rattachement au client, répétition, note après résolution, oui humain forcé, validation par un humain seulement, KPI. Résultat attendu : « 10 tests réussis » |
 | `tests-scoring.sql` | 12 tests dans une transaction annulée : la base applique exactement le barème du README. Résultat attendu : « 12 tests réussis » |
 
 Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
@@ -64,6 +66,16 @@ select score_reason, call_opener, description_leads from leads where lead_id = 5
 ```
 
 La fraîcheur baisse avec le temps : lancer `select rescore_leads();` chaque heure (n8n ou pg_cron).
+
+## L'agent réclamations (agent 3) : les 3 KPI
+
+```sql
+select * from v_support_kpi;            -- satisfaction, délai médian, part sous 15 minutes, urgences escaladées : 30 derniers jours et 30 jours précédents
+select * from v_support_a_traiter;      -- réclamations ouvertes, urgentes d'abord
+```
+
+Avec les exemples : délai médian de 2 minutes (contre 7 heures avant l'agent), 100 % sous 15 minutes, 2 urgences sur 3 escaladées à temps, satisfaction de 8 sur 10.
+Workflow n8n : `.claude/skills/naboo/assets/n8n-reclamations-24-7.json`. Prompt : `livrables/prompts/agent-ops.md`. Page « Support » du CRM.
 
 ## Ce qui est vrai, ce qui est fictif
 

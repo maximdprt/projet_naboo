@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BellRing, Building2, CalendarCheck, CalendarRange, Columns3, Globe2, Inbox, SlidersHorizontal, Target, Users } from "lucide-react";
+import { BellRing, LifeBuoy, Building2, CalendarCheck, CalendarRange, Columns3, Globe2, Inbox, SlidersHorizontal, Target, Users } from "lucide-react";
 
 const sections = [
   {
@@ -25,7 +25,10 @@ const sections = [
   },
   {
     titre: "Livrer",
-    liens: [{ href: "/evenements", libelle: "Événements", icone: CalendarRange }],
+    liens: [
+      { href: "/evenements", libelle: "Événements", icone: CalendarRange },
+      { href: "/support", libelle: "Support", icone: LifeBuoy },
+    ],
   },
 ] as const;
 
