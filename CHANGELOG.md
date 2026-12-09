@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 9 décembre 2026 (15 h 45) : agent 3 branché par l'API Supabase (Alexandre, avec Claude)
+
+- `livrables/supabase/12-reclamations-api-n8n.sql` : 11 fonctions pour n8n (contexte client, enregistrer la réclamation, escalade, KAM, action à valider, filets, note), appelables seulement avec la clé secrète. Testées sur Postgres 16.
+- `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json` : le même workflow, nœuds Postgres remplacés par des appels HTTP (en-tête `apikey`). Généré par `tools/gen_n8n_reclamations_api.py` (option `--demo` pour une version prête à importer).
+
 ## 9 décembre 2026 : agent 3, réclamations 24 heures sur 24 (Alexandre, avec Claude)
 
 - `livrables/supabase/11-reclamations-24-7.sql` (à appliquer) : tables `support_tickets`, `astreinte`, `agent_actions` ; gravité et répétition calculées par la base ;
