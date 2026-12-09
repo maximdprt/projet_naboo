@@ -18,6 +18,8 @@ Le front du CRM affiche un chiffre central : **LTV ÷ CAC** (cible au-dessus de 
 
 ## Les quatre agents
 
+La version d'une page, au format de l'encadrant (problème, métrique, données, preuve à 3-4 mois, owner, bénéficiaires, requête du dashboard) : `fiches-une-page.md`.
+
 | # | Agent | Type | Fiche | Résultat (front) | Levier (preuve rapide) | Qualité |
 |---|---|---|---|---|---|---|
 | 1 | Activation des contrats | business | `agent-1-activation-contrats.md` | LTV par compte sous contrat | Taux de capture des budgets | Actions acceptées par le KAM |

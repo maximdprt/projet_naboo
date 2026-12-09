@@ -2,6 +2,13 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 9 décembre 2026 (12 h 45) : une page par agent et par workflow
+
+- `livrables/agents/fiches-une-page.md` : au format de l'encadrant, pour les quatre agents et le workflow de scoring.
+  - Les quatre points : le problème, l'agent et sa métrique, les données (CRM et externe), comment on sait que ça marche dans 3 à 4 mois et ce qu'on aura généré.
+  - En plus : l'owner, les bénéficiaires, et la requête du dashboard (testée sur notre base).
+- Owners à remplir par le groupe.
+
 ## 9 décembre 2026 (12 h 30) : kit de construction de l'agent 1
 
 - `livrables/n8n/agent-activation/` : le code de l'agent 1 (`activation-contrats.js`).
