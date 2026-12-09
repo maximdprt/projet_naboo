@@ -8,8 +8,8 @@ const libelles: Record<EtatPays, string> = {
 
 const styles: Record<EtatPays, string> = {
   contrat: "border-contrat bg-contrat text-white",
-  nego: "pastille-nego border-nego bg-surface text-nego",
-  ouvrir: "border-ouvrir bg-surface text-ouvrir-texte",
+  nego: "pastille-nego border-cours bg-surface text-cours",
+  ouvrir: "border-ouvrir-texte bg-ouvrir-clair text-ouvrir-texte",
 };
 
 const tailles = {
@@ -32,7 +32,7 @@ export function Pastille({ pays, etat, taille = "normal" }: { pays: string; etat
 }
 
 export function BandePays({ pays, taille = "normal" }: { pays: PaysEtat[]; taille?: keyof typeof tailles }) {
-  if (pays.length === 0) return <span className="text-xs text-texte-2">Aucun pays renseigné</span>;
+  if (pays.length === 0) return <span className="text-xs text-texte-3">Aucun pays renseigné</span>;
   return (
     <div className="flex flex-wrap items-center gap-1" aria-label="Bande pays">
       {pays.map((p) => (
@@ -44,7 +44,7 @@ export function BandePays({ pays, taille = "normal" }: { pays: PaysEtat[]; taill
 
 export function LegendeBande() {
   return (
-    <div className="flex flex-wrap items-center gap-4 text-xs text-texte-2">
+    <div className="flex flex-wrap items-center gap-4 text-xs text-texte-3">
       {(Object.keys(libelles) as EtatPays[]).map((etat) => (
         <span key={etat} className="inline-flex items-center gap-1.5">
           <Pastille pays="XX" etat={etat} taille="mini" />

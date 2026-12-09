@@ -2,20 +2,24 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AlertTriangle } from "lucide-react";
 import { createClient, verifier } from "@/lib/supabase/server";
-import { aujourdhui, formatDateCourte, formatEur, formatNombre, type Appel } from "@/lib/naboo";
+import { aujourdhui, formatDateCourte, formatEur, formatNombre, formatPourcentFin, type Appel } from "@/lib/naboo";
+import { calculerObjectif } from "@/lib/objectif";
+import { EnDirect } from "@/components/en-direct";
 import { Badge, EtatVide, Panneau } from "@/components/ui";
 import { FiltreUrl } from "@/components/filtre-url";
 
 export const metadata = { title: "Cette semaine | Naboo CRM" };
 
+const RAISON_LEAD = "lead chaud (P1) sans réponse";
+
 const ORDRE_RAISONS = [
-  "lead sans réponse",
+  RAISON_LEAD,
   "action prévue cette semaine (ou en retard)",
   "deal à signer avant le 31 décembre",
 ];
 
 const TITRES_RAISONS: Record<string, string> = {
-  "lead sans réponse": "Leads sans réponse",
+  [RAISON_LEAD]: "Leads chauds sans réponse",
   "action prévue cette semaine (ou en retard)": "Actions prévues cette semaine ou en retard",
   "deal à signer avant le 31 décembre": "Deals à signer avant le 31 décembre",
 };
@@ -23,25 +27,40 @@ const TITRES_RAISONS: Record<string, string> = {
 export default async function PageCetteSemaine({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
   const responsable = typeof sp.responsable === "string" ? sp.responsable : "";
+  const raison = typeof sp.raison === "string" ? sp.raison : "";
 
   const supabase = await createClient();
-  const [resAppels, resPipeline, resLeads, resCompanies] = await Promise.all([
+  const [resAppels, resPipeline, resLeads, resCompanies, resDeals, resEvents] = await Promise.all([
     supabase.from("v_qui_jappelle_cette_semaine").select("*"),
     supabase.from("v_combien_on_signe_31_decembre").select("*"),
-    supabase.from("leads").select("email, created_at").eq("status", "nouveau").is("first_response_at", null),
-    supabase.from("companies").select("id, nom"),
+    supabase
+      .from("leads")
+      .select("lead_id, first_name, last_name, email, company_name, created_at")
+      .eq("priority", "P1")
+      .eq("status", "nouveau")
+      .is("first_response_at", null),
+    supabase.from("companies").select("*"),
+    supabase.from("deals").select("*"),
+    supabase.from("events").select("*"),
   ]);
   const tousAppels = verifier(resAppels, "appels de la semaine");
   const pipeline = verifier(resPipeline, "pipeline au 31 décembre");
   const leads = verifier(resLeads, "leads");
   const companies = verifier(resCompanies, "comptes");
+  const objectif = calculerObjectif(companies, verifier(resDeals, "deals"), verifier(resEvents, "événements"));
 
   const idParNom = new Map(companies.map((c) => [c.nom, c.id]));
-  const arriveeLead = new Map(leads.map((l) => [l.email, l.created_at]));
+  // La vue nomme le contact « Prénom Nom », sinon l'email : on retrouve le lead par entreprise et contact.
+  const cleLead = (compte: string | null, contact: string | null) => `${compte ?? ""}|${contact ?? ""}`;
+  const leadParCle = new Map(
+    leads.map((l) => [cleLead(l.company_name, l.first_name && l.last_name ? `${l.first_name} ${l.last_name}` : l.email), l]),
+  );
   const responsables = Array.from(new Set(tousAppels.map((a) => a.responsable).filter((r): r is string => Boolean(r)))).sort();
 
   const maintenant = new Date().getTime();
-  const appels = responsable ? tousAppels.filter((a) => a.responsable === responsable) : tousAppels;
+  const appels = tousAppels
+    .filter((a) => !responsable || (responsable === "aucun" ? !a.responsable : a.responsable === responsable))
+    .filter((a) => !raison || a.raison === raison);
   const total = pipeline.find((l) => l.type_de_deal === "Total");
   const lignesTypes = pipeline.filter((l) => l.type_de_deal !== "Total");
   const pondere = total?.montant_pondere ?? 0;
@@ -58,6 +77,7 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
 
   return (
     <div className="grid grid-cols-12 gap-6">
+      <EnDirect tables={["leads", "activities", "deals"]} />
       <header className="col-span-12 flex flex-wrap items-start justify-between gap-6">
         <div className="max-w-[760px]">
           <p className="text-sm text-texte-2">Qui j&apos;appelle cette semaine, et combien on signe d&apos;ici le 31 décembre ?</p>
@@ -65,19 +85,31 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
             Cette semaine : {formatNombre(appels.length)} {appels.length > 1 ? "appels" : "appel"}. D&apos;ici le 31
             décembre : {formatEur(pondere)} pondérés à signer.
           </h1>
-          {responsable ? (
-            <p className="mt-2 text-sm text-texte-2">
-              Appels de {responsable}. Le montant à signer couvre toute l&apos;équipe.
-            </p>
+          <p className="mt-2 text-sm">
+            <Link href="/objectif" className="underline decoration-filet underline-offset-2 hover:decoration-texte">
+              Objectif 2027 : <span className="nums">{formatPourcentFin(objectif.part)}</span> du chemin suivi dans le CRM
+            </Link>
+          </p>
+          {responsable || raison ? (
+            <p className="mt-2 text-sm text-texte-2">Liste filtrée. Le montant à signer couvre toute l&apos;équipe.</p>
           ) : null}
         </div>
         <Suspense>
-          <FiltreUrl
-            nom="responsable"
-            libelle="Responsable"
-            tous="Toute l'équipe"
-            options={responsables.map((r) => ({ valeur: r, libelle: r }))}
-          />
+          <div className="flex flex-wrap items-end gap-3">
+            <FiltreUrl
+              nom="raison"
+              libelle="Raison"
+              tous="Toutes"
+              options={ORDRE_RAISONS.map((r) => ({ valeur: r, libelle: TITRES_RAISONS[r] }))}
+              largeur="w-56"
+            />
+            <FiltreUrl
+              nom="responsable"
+              libelle="Responsable"
+              tous="Toute l'équipe"
+              options={[{ valeur: "aucun", libelle: "Sans responsable" }, ...responsables.map((r) => ({ valeur: r, libelle: r }))]}
+            />
+          </div>
         </Suspense>
       </header>
 
@@ -93,13 +125,19 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
               .filter((g) => g.lignes.length > 0)
               .map((g) => (
                 <section key={g.raison} aria-labelledby={`raison-${g.raison}`}>
-                  <h3 id={`raison-${g.raison}`} className="flex items-center gap-2 bg-fond/60 px-4 py-2 text-xs font-semibold text-texte-2">
+                  <h3 id={`raison-${g.raison}`} className="flex items-center gap-2 bg-fond/60 px-4 py-2 text-xs font-semibold text-texte-3">
                     {TITRES_RAISONS[g.raison] ?? "Autres"}
                     <span className="nums">({g.lignes.length})</span>
                   </h3>
                   <ul className="divide-y divide-filet">
                     {g.lignes.map((a, i) => (
-                      <LigneAppel key={`${g.raison}-${i}`} appel={a} idCompte={idParNom.get(a.compte ?? "")} arrivee={arriveeLead.get(a.contact)} maintenant={maintenant} />
+                      <LigneAppel
+                        key={`${g.raison}-${i}`}
+                        appel={a}
+                        idCompte={idParNom.get(a.compte ?? "")}
+                        lead={a.raison === RAISON_LEAD ? leadParCle.get(cleLead(a.compte, a.contact)) : undefined}
+                        maintenant={maintenant}
+                      />
                     ))}
                   </ul>
                 </section>
@@ -110,7 +148,7 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
 
       <Panneau titre="À signer d'ici le 31 décembre" className="col-span-12 lg:col-span-4">
         <p className="nums text-xl font-semibold">{formatEur(pondere)}</p>
-        <p className="nums text-xs text-texte-2">
+        <p className="nums text-xs text-texte-3">
           pondérés, sur {formatEur(total?.montant_brut)} bruts ({formatNombre(total?.deals)} {(total?.deals ?? 0) > 1 ? "deals" : "deal"})
         </p>
         {lignesTypes.length === 0 ? (
@@ -127,9 +165,9 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
                   </div>
                   <div className="relative mt-1.5 h-2 rounded-ctl bg-fond" aria-hidden>
                     <div className="absolute inset-y-0 left-0 rounded-ctl bg-filet" style={{ width: `${((l.montant_brut ?? 0) / max) * 100}%` }} />
-                    <div className="absolute inset-y-0 left-0 rounded-ctl bg-nego" style={{ width: `${((l.montant_pondere ?? 0) / max) * 100}%` }} />
+                    <div className="absolute inset-y-0 left-0 rounded-ctl bg-cours" style={{ width: `${((l.montant_pondere ?? 0) / max) * 100}%` }} />
                   </div>
-                  <p className="nums mt-1 text-xs text-texte-2">
+                  <p className="nums mt-1 text-xs text-texte-3">
                     {formatEur(l.montant_brut)} bruts, {formatNombre(l.deals)} {(l.deals ?? 0) > 1 ? "deals" : "deal"}
                   </p>
                 </li>
@@ -137,34 +175,46 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
             })}
           </ul>
         )}
-        <p className="mt-6 border-t border-filet pt-3 text-xs text-texte-2">
-          Bleu : montant pondéré par la probabilité. Gris : montant brut.
+        <p className="mt-6 border-t border-filet pt-3 text-xs text-texte-3">
+          Violet : montant pondéré par la probabilité. Gris : montant brut.
         </p>
       </Panneau>
     </div>
   );
 }
 
-function LigneAppel({ appel, idCompte, arrivee, maintenant }: { appel: Appel; idCompte?: number; arrivee?: string; maintenant: number }) {
+function LigneAppel({
+  appel,
+  idCompte,
+  lead,
+  maintenant,
+}: {
+  appel: Appel;
+  idCompte?: number;
+  lead?: { lead_id: number; created_at: string };
+  maintenant: number;
+}) {
   const today = aujourdhui();
-  const enRetard = appel.raison !== "lead sans réponse" && appel.echeance !== null && appel.echeance < today;
-  // Lead en attente depuis plus d'une heure : ligne en rouge.
-  const minutes = arrivee ? Math.floor((maintenant - new Date(arrivee).getTime()) / 60_000) : null;
-  const fuite = appel.raison === "lead sans réponse" && minutes !== null && minutes > 60;
+  const estLead = appel.raison === RAISON_LEAD;
+  const enRetard = !estLead && appel.echeance !== null && appel.echeance < today;
+  // Lead chaud en attente depuis plus d'une heure : ligne en rouge.
+  const minutes = lead ? Math.floor((maintenant - new Date(lead.created_at).getTime()) / 60_000) : null;
+  const fuite = estLead && minutes !== null && minutes > 60;
+  const lien = estLead && lead ? `/leads?ouvert=${lead.lead_id}#lead-${lead.lead_id}` : idCompte ? `/comptes/${idCompte}` : null;
 
   return (
     <li className={`grid min-h-11 grid-cols-12 items-center gap-3 px-4 py-2 text-sm ${fuite ? "bg-alerte-clair" : ""}`}>
       <div className="col-span-5 min-w-0">
-        {idCompte ? (
-          <Link href={`/comptes/${idCompte}`} className={`font-semibold hover:underline ${fuite ? "text-alerte" : ""}`}>
+        {lien ? (
+          <Link href={lien} className={`font-semibold hover:underline ${fuite ? "text-alerte" : ""}`}>
             {appel.compte}
           </Link>
         ) : (
           <span className={`font-semibold ${fuite ? "text-alerte" : ""}`}>{appel.compte ?? "Compte inconnu"}</span>
         )}
-        <p className="truncate text-xs text-texte-2">{appel.contact ?? "Contact non renseigné"}</p>
+        <p className="truncate text-xs text-texte-3">{appel.contact ?? "Contact non renseigné"}</p>
       </div>
-      <div className="col-span-3 truncate text-xs text-texte-2">{appel.responsable ?? "Sans responsable"}</div>
+      <div className="col-span-3 truncate text-xs text-texte-3">{appel.responsable ?? "Sans responsable"}</div>
       <div className="nums col-span-2 text-right">{appel.valeur_ponderee ? formatEur(appel.valeur_ponderee) : ""}</div>
       <div className="col-span-2 flex justify-end">
         {fuite ? (
@@ -175,7 +225,7 @@ function LigneAppel({ appel, idCompte, arrivee, maintenant }: { appel: Appel; id
         ) : enRetard ? (
           <Badge ton="alerte">En retard, {formatDateCourte(appel.echeance)}</Badge>
         ) : (
-          <span className="nums text-xs text-texte-2">{formatDateCourte(appel.echeance)}</span>
+          <span className="nums text-xs text-texte-3">{formatDateCourte(appel.echeance)}</span>
         )}
       </div>
     </li>

@@ -5,12 +5,27 @@ import { useEffect, useState, useTransition } from "react";
 import { Search } from "lucide-react";
 import { classeChamp, classeLibelle } from "./ui";
 
-export function Recherche({ nom = "q", libelle = "Rechercher un compte" }: { nom?: string; libelle?: string }) {
+export function Recherche({
+  nom = "q",
+  libelle = "Rechercher un compte",
+  placeholder = "Nom du groupe ou d'une filiale",
+}: {
+  nom?: string;
+  libelle?: string;
+  placeholder?: string;
+}) {
   const router = useRouter();
   const chemin = usePathname();
   const params = useSearchParams();
   const [valeur, setValeur] = useState(params.get(nom) ?? "");
   const [, demarrer] = useTransition();
+  // « Réinitialiser » vide l'URL : on vide aussi le champ.
+  const urlVal = params.get(nom) ?? "";
+  const [urlPrec, setUrlPrec] = useState(urlVal);
+  if (urlVal !== urlPrec) {
+    setUrlPrec(urlVal);
+    if (urlVal === "") setValeur("");
+  }
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -36,7 +51,7 @@ export function Recherche({ nom = "q", libelle = "Rechercher un compte" }: { nom
           type="search"
           value={valeur}
           onChange={(e) => setValeur(e.target.value)}
-          placeholder="Nom du groupe ou d'une filiale"
+          placeholder={placeholder}
           className={`${classeChamp} pl-8`}
         />
       </div>

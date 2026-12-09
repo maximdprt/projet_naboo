@@ -1,11 +1,28 @@
 import { Navigation } from "@/components/navigation";
 import { seDeconnecter } from "@/app/connexion/actions";
 import { createClient } from "@/lib/supabase/server";
+import { classeBoutonSecondaire } from "@/components/ui";
 
 export default async function LayoutCrm({ children }: LayoutProps<"/">) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = typeof data?.claims?.email === "string" ? data.claims.email : "";
+
+  // La RLS ne montre team_members qu'aux membres : aucune ligne = pas membre. On n'interroge rien d'autre.
+  const { data: membre } = email
+    ? await supabase.from("team_members").select("full_name, role, active").ilike("email", email).maybeSingle()
+    : { data: null };
+
+  if (!membre || !membre.active) return <AccesEnAttente email={email} />;
+
+  const ilYaUneHeure = new Date(new Date().getTime() - 60 * 60_000).toISOString();
+  const { count: p1EnAttente } = await supabase
+    .from("leads")
+    .select("lead_id", { count: "exact", head: true })
+    .eq("priority", "P1")
+    .eq("status", "nouveau")
+    .is("first_response_at", null)
+    .lt("created_at", ilYaUneHeure);
 
   return (
     <div className="min-h-screen">
@@ -15,30 +32,51 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
       >
         Aller au contenu
       </a>
-      <aside className="fixed inset-y-0 left-0 flex w-[232px] flex-col border-r border-filet bg-surface px-3 py-4">
-        <div className="px-2.5 pb-6">
-          <p className="text-base font-semibold">Naboo CRM</p>
-          <p className="text-xs text-texte-2">Tour de contrôle commerciale</p>
+      <aside className="fixed inset-y-0 left-0 flex w-[232px] flex-col border-r border-filet bg-fond px-3 py-5">
+        <div className="px-2.5 pb-7">
+          <p className="text-lg font-semibold">naboo</p>
+          <p className="text-xs text-texte-3">Tour de contrôle commerciale</p>
         </div>
-        <Navigation />
+        <Navigation compteurs={{ "/leads": p1EnAttente ?? 0 }} />
         <div className="mt-auto border-t border-filet px-2.5 pt-3">
-          <p className="truncate text-xs text-texte-2" title={email}>
-            {email}
+          <Navigation bas />
+          <p className="mt-3 truncate text-sm font-semibold" title={email}>
+            {membre.full_name ?? email}
           </p>
+          <p className="text-xs text-texte-3">{membre.role}</p>
           {process.env.CRM_DEV_EMAIL ? (
-            <p className="mt-1 text-xs text-texte-2">Mode dev : connexion automatique</p>
+            <p className="mt-1 text-xs text-texte-3">Mode dev : connexion automatique</p>
           ) : (
             <form action={seDeconnecter}>
-              <button type="submit" className="mt-1 text-xs font-semibold text-texte-2 hover:text-texte">
+              <button type="submit" className="mt-1 text-xs font-semibold text-texte-3 hover:text-texte hover:underline">
                 Se déconnecter
               </button>
             </form>
           )}
         </div>
       </aside>
-      <main id="contenu" className="ml-[232px] px-6 py-6 xl:px-8 xl:py-8">
+      <main id="contenu" className="relative ml-[232px] px-6 py-6 xl:px-8 xl:py-8">
         {children}
       </main>
     </div>
+  );
+}
+
+function AccesEnAttente({ email }: { email: string }) {
+  return (
+    <main id="contenu" className="flex min-h-screen items-center justify-center px-6">
+      <div className="max-w-[480px]">
+        <p className="text-lg font-semibold">naboo</p>
+        <h1 className="mt-6 text-xl font-semibold">Accès en attente</h1>
+        <p className="mt-3 text-base text-texte-3">
+          Ton compte {email || "actuel"} n&apos;est pas encore dans l&apos;équipe Naboo. Demande à un admin d&apos;ajouter ton email.
+        </p>
+        <form action={seDeconnecter} className="mt-6">
+          <button type="submit" className={classeBoutonSecondaire}>
+            Se déconnecter
+          </button>
+        </form>
+      </div>
+    </main>
   );
 }

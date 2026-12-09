@@ -12,7 +12,7 @@ export default function Erreur({ error, retry }: { error: Error & { digest?: str
           ? "Votre session a peut-être expiré. Se reconnecter, puis réessayer."
           : "La base de données n'a pas répondu. Vérifier la connexion internet, puis réessayer."}
       </p>
-      {error.message ? <p className="mt-2 text-xs text-texte-2">Détail : {error.message}</p> : null}
+      {error.message ? <p className="mt-2 text-xs text-texte-3">Détail : {error.message}</p> : null}
       <div className="mt-4 flex gap-2">
         <button type="button" onClick={() => retry()} className={classeBouton}>
           Réessayer

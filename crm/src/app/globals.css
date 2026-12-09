@@ -1,36 +1,62 @@
 @import "tailwindcss";
 
-/* Jetons de DESIGN.md. Une couleur, un sens. */
+/* Jetons de DESIGN.md : couleurs mesurées sur naboo.app. Une couleur, un sens. */
 @theme {
-  --color-fond: #f5f6f8;
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+
+  --color-fond: #f7f8f4;
   --color-surface: #ffffff;
-  --color-filet: #e3e6eb;
-  --color-texte: #141820;
-  --color-texte-2: #5b6472;
-  --color-contrat: #0e7a5c;
-  --color-contrat-clair: #e6f2ee;
-  --color-ouvrir: #c77a12;
-  --color-ouvrir-texte: #8f560a;
-  --color-ouvrir-clair: #fbf1e3;
-  --color-nego: #2f5bd3;
-  --color-nego-clair: #eaeffb;
-  --color-alerte: #b83a32;
-  --color-alerte-clair: #f8eaea;
+  --color-filet: #e1e2dc;
+  /* Encre : texte principal et contrat signé (pastille pleine). */
+  --color-texte: #030302;
+  --color-texte-2: #71726e;
+  --color-texte-3: #3e3f3c;
+  --color-contrat: #030302;
+
+  /* Élan (lime) : ce qui fait avancer le ×10. Jamais en texte : utiliser elan-texte. */
+  --color-elan: #a2de1e;
+  --color-elan-texte: #4b7a0f;
+  --color-elan-clair: #f1f9e0;
+
+  /* En cours (violet) : deal ouvert, pays en négociation, lead contacté. */
+  --color-cours: #7f2fff;
+  --color-cours-clair: #f1eaff;
+
+  /* Opportunité (pêche) : jamais seul, toujours avec ouvrir-texte. */
+  --color-ouvrir: #f3bc77;
+  --color-ouvrir-texte: #8a5410;
+  --color-ouvrir-clair: #fceedb;
+
+  /* Déjà acquis, historique (sauge). */
+  --color-realise: #aabba5;
+  --color-realise-texte: #4e6148;
+  --color-realise-clair: #eef2ec;
+
+  /* Écarté (lavande) : leads P3 piège, leads rejetés. */
+  --color-ecarte: #96a1bd;
+  --color-ecarte-texte: #5a6585;
+  --color-ecarte-clair: #eef0f5;
+
+  /* Fuite seulement. */
+  --color-alerte: #b42318;
+  --color-alerte-clair: #fbeae8;
 
   --font-sans: var(--font-schibsted), sans-serif;
 
   --text-xs: 12px;
-  --text-xs--line-height: 16px;
+  --text-xs--line-height: 1.4;
   --text-sm: 14px;
-  --text-sm--line-height: 20px;
+  --text-sm--line-height: 1.4;
   --text-base: 16px;
-  --text-base--line-height: 24px;
+  --text-base--line-height: 1.4;
   --text-lg: 20px;
-  --text-lg--line-height: 28px;
+  --text-lg--line-height: 1.4;
   --text-xl: 28px;
-  --text-xl--line-height: 36px;
+  --text-xl--line-height: 1.15;
   --text-2xl: 40px;
-  --text-2xl--line-height: 48px;
+  --text-2xl--line-height: 1.15;
 
   --radius-ctl: 6px;
   --radius-panel: 10px;
@@ -39,11 +65,9 @@
   @keyframes apparition {
     from {
       opacity: 0;
-      transform: translateY(-2px);
     }
     to {
       opacity: 1;
-      transform: none;
     }
   }
 }
@@ -56,7 +80,7 @@ html {
 body {
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 20px;
+  line-height: 1.4;
 }
 
 .nums {
@@ -64,13 +88,23 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-nego);
+  outline: 2px solid var(--color-texte);
   outline-offset: 2px;
 }
 
-/* Pastille « en négociation » : contour en pointillés. */
+/* Pastille « en négociation » : contour en pointillés violet. */
 .pastille-nego {
   border-style: dashed;
+}
+
+/* Ligne dont la priorité vient de changer en temps réel. */
+.signal-changement {
+  animation: signal 200ms ease-out;
+}
+@keyframes signal {
+  from {
+    background-color: var(--color-elan-clair);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

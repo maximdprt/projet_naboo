@@ -20,9 +20,9 @@ export function TableauComptes({ lignes }: { lignes: LigneCompte[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] text-sm">
+      <table className="w-full min-w-[1060px] text-sm">
         <thead>
-          <tr className="h-11 border-b border-filet text-left text-xs text-texte-2">
+          <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
             <th scope="col" className="w-10 pl-2" aria-label="Filiales" />
             <th scope="col" className="font-semibold">Groupe</th>
             <th scope="col" className="font-semibold">Indice</th>
@@ -30,7 +30,12 @@ export function TableauComptes({ lignes }: { lignes: LigneCompte[] }) {
             <th scope="col" className="font-semibold">Responsable</th>
             <th scope="col" className="font-semibold">Bande pays</th>
             <th scope="col" className="pr-2 text-right font-semibold">CA 12 mois</th>
-            <th scope="col" className="pr-4 text-right font-semibold">Pipeline pondéré</th>
+            <th scope="col" className="pr-2 text-right font-semibold">Pipeline pondéré</th>
+            <th scope="col" className="pr-4 text-right font-semibold">
+              <abbr title="Pays à ouvrir multipliés par la présence d'un décideur connu" className="no-underline">
+                Potentiel multinational
+              </abbr>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -57,7 +62,7 @@ export function TableauComptes({ lignes }: { lignes: LigneCompte[] }) {
                     <Link href={`/comptes/${l.groupe.id}`} className="font-semibold hover:underline">
                       {l.groupe.nom}
                     </Link>
-                    <span className="ml-2 text-xs text-texte-2">
+                    <span className="ml-2 text-xs text-texte-3">
                       {l.groupe.pays}
                       {l.filiales.length > 0 ? `, ${l.filiales.length} ${l.filiales.length > 1 ? "filiales" : "filiale"}` : ""}
                     </span>
@@ -71,7 +76,11 @@ export function TableauComptes({ lignes }: { lignes: LigneCompte[] }) {
                     <BandePays pays={l.bande} />
                   </td>
                   <td className="nums pr-2 text-right">{formatEur(l.ca12Mois)}</td>
-                  <td className="nums pr-4 text-right font-semibold">{formatEur(l.pipelinePondere)}</td>
+                  <td className="nums pr-2 text-right font-semibold">{formatEur(l.pipelinePondere)}</td>
+                  <td className="nums pr-4 text-right">
+                    <span className="font-semibold">{l.potentiel}</span>
+                    {l.aOuvrir.length > 0 && !l.decideur ? <p className="text-xs font-semibold text-alerte">Aucun décideur connu</p> : null}
+                  </td>
                 </tr>
                 {ouvert
                   ? l.filiales.map((f) => (
@@ -81,7 +90,7 @@ export function TableauComptes({ lignes }: { lignes: LigneCompte[] }) {
                           <Link href={`/comptes/${f.id}`} className="hover:underline">
                             {f.nom}
                           </Link>
-                          <span className="ml-2 text-xs text-texte-2">{f.pays ?? "Pays non renseigné"}</span>
+                          <span className="ml-2 text-xs text-texte-3">{f.pays ?? "Pays non renseigné"}</span>
                         </td>
                         <td />
                         <td className="pr-3">
@@ -91,6 +100,7 @@ export function TableauComptes({ lignes }: { lignes: LigneCompte[] }) {
                         <td className="py-2 pr-3">
                           <BandePays pays={f.bande} taille="mini" />
                         </td>
+                        <td />
                         <td />
                         <td />
                       </tr>

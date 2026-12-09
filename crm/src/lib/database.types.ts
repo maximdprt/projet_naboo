@@ -282,43 +282,206 @@ export type Database = {
       }
       leads: {
         Row: {
+          best_channel: string | null
+          buying_committee: string | null
+          call_opener: string | null
+          company_id: number | null
           company_name: string | null
           converted_contact_id: number | null
           country: string | null
           created_at: string
+          data_completeness: number | null
+          data_issues: string | null
+          description_leads: string | null
+          duplicate_of: number | null
           email: string | null
+          email_valid: boolean | null
+          employees: number | null
+          first_name: string | null
           first_response_at: string | null
+          fit_score: number | null
+          gap_to_p1: string | null
+          identity_verified: boolean | null
+          industry: string | null
+          intent_score: number | null
+          job_title: string | null
+          last_name: string | null
           lead_id: number
+          lead_score: number | null
+          next_action: string | null
+          next_action_: string | null
+          nurture_track: string | null
           owner_id: string | null
+          persona: string | null
+          phone: string | null
+          potential_revenue: number | null
+          potential_tier: string | null
+          potential_volume: number | null
+          priority: string | null
+          qualification_questions: string | null
+          score_breakdown: Json | null
+          score_confidence: string | null
+          score_details: string | null
+          score_reason: string | null
+          segment: string | null
           source: string | null
           status: string
+          stock_index: string | null
+          subsidiary_country: string | null
+          score_lead: {
+            best_channel: string | null
+            buying_committee: string | null
+            call_opener: string | null
+            company_id: number | null
+            company_name: string | null
+            converted_contact_id: number | null
+            country: string | null
+            created_at: string
+            data_completeness: number | null
+            data_issues: string | null
+            description_leads: string | null
+            duplicate_of: number | null
+            email: string | null
+            email_valid: boolean | null
+            employees: number | null
+            first_name: string | null
+            first_response_at: string | null
+            fit_score: number | null
+            gap_to_p1: string | null
+            identity_verified: boolean | null
+            industry: string | null
+            intent_score: number | null
+            job_title: string | null
+            last_name: string | null
+            lead_id: number
+            lead_score: number | null
+            next_action: string | null
+            next_action_: string | null
+            nurture_track: string | null
+            owner_id: string | null
+            persona: string | null
+            phone: string | null
+            potential_revenue: number | null
+            potential_tier: string | null
+            potential_volume: number | null
+            priority: string | null
+            qualification_questions: string | null
+            score_breakdown: Json | null
+            score_confidence: string | null
+            score_details: string | null
+            score_reason: string | null
+            segment: string | null
+            source: string | null
+            status: string
+            stock_index: string | null
+            subsidiary_country: string | null
+          } | null
         }
-        ComputedFields: never
+        ComputedFields: "score_lead"
         Insert: {
+          best_channel?: string | null
+          buying_committee?: string | null
+          call_opener?: string | null
+          company_id?: number | null
           company_name?: string | null
           converted_contact_id?: number | null
           country?: string | null
           created_at?: string
+          data_completeness?: number | null
+          data_issues?: string | null
+          description_leads?: string | null
+          duplicate_of?: number | null
           email?: string | null
+          email_valid?: boolean | null
+          employees?: number | null
+          first_name?: string | null
           first_response_at?: string | null
+          fit_score?: number | null
+          gap_to_p1?: string | null
+          identity_verified?: boolean | null
+          industry?: string | null
+          intent_score?: number | null
+          job_title?: string | null
+          last_name?: string | null
           lead_id?: number
+          lead_score?: number | null
+          next_action?: string | null
+          next_action_?: string | null
+          nurture_track?: string | null
           owner_id?: string | null
+          persona?: string | null
+          phone?: string | null
+          potential_revenue?: number | null
+          potential_tier?: string | null
+          potential_volume?: number | null
+          priority?: string | null
+          qualification_questions?: string | null
+          score_breakdown?: Json | null
+          score_confidence?: string | null
+          score_details?: string | null
+          score_reason?: string | null
+          segment?: string | null
           source?: string | null
           status?: string
+          stock_index?: string | null
+          subsidiary_country?: string | null
         }
         Update: {
+          best_channel?: string | null
+          buying_committee?: string | null
+          call_opener?: string | null
+          company_id?: number | null
           company_name?: string | null
           converted_contact_id?: number | null
           country?: string | null
           created_at?: string
+          data_completeness?: number | null
+          data_issues?: string | null
+          description_leads?: string | null
+          duplicate_of?: number | null
           email?: string | null
+          email_valid?: boolean | null
+          employees?: number | null
+          first_name?: string | null
           first_response_at?: string | null
+          fit_score?: number | null
+          gap_to_p1?: string | null
+          identity_verified?: boolean | null
+          industry?: string | null
+          intent_score?: number | null
+          job_title?: string | null
+          last_name?: string | null
           lead_id?: number
+          lead_score?: number | null
+          next_action?: string | null
+          next_action_?: string | null
+          nurture_track?: string | null
           owner_id?: string | null
+          persona?: string | null
+          phone?: string | null
+          potential_revenue?: number | null
+          potential_tier?: string | null
+          potential_volume?: number | null
+          priority?: string | null
+          qualification_questions?: string | null
+          score_breakdown?: Json | null
+          score_confidence?: string | null
+          score_details?: string | null
+          score_reason?: string | null
+          segment?: string | null
           source?: string | null
           status?: string
+          stock_index?: string | null
+          subsidiary_country?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_converted_contact_id_fkey"
             columns: ["converted_contact_id"]
@@ -326,7 +489,74 @@ export type Database = {
             referencedRelation: "contacts"
             referencedColumns: ["contact_id"]
           },
+          {
+            foreignKeyName: "leads_duplicate_of_fkey"
+            columns: ["duplicate_of"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["lead_id"]
+          },
+          {
+            foreignKeyName: "leads_duplicate_of_fkey"
+            columns: ["duplicate_of"]
+            isOneToOne: false
+            referencedRelation: "v_leads_chauds"
+            referencedColumns: ["lead_id"]
+          },
         ]
+      }
+      scoring_rules: {
+        Row: {
+          category: string
+          label: string | null
+          persona: string | null
+          points: number
+          rule_id: number
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          label?: string | null
+          persona?: string | null
+          points: number
+          rule_id?: never
+          value: string
+        }
+        Update: {
+          category?: string
+          label?: string | null
+          persona?: string | null
+          points?: number
+          rule_id?: never
+          value?: string
+        }
+        Relationships: []
+      }
+      team_members: {
+        Row: {
+          active: boolean
+          created_at: string
+          email: string
+          full_name: string | null
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          email: string
+          full_name?: string | null
+          role?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          role?: string
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -336,6 +566,47 @@ export type Database = {
           montant_brut: number | null
           montant_pondere: number | null
           type_de_deal: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_leads_chauds: {
+        Row: {
+          best_channel: string | null
+          buying_committee: string | null
+          call_opener: string | null
+          company_name: string | null
+          description_leads: string | null
+          echeance_statut: string | null
+          email: string | null
+          first_name: string | null
+          fit_score: number | null
+          gap_to_p1: string | null
+          industry: string | null
+          intent_score: number | null
+          job_title: string | null
+          last_name: string | null
+          lead_id: number | null
+          lead_score: number | null
+          minutes_depuis_arrivee: number | null
+          next_action: string | null
+          next_action_: string | null
+          persona: string | null
+          phone: string | null
+          potential_revenue: number | null
+          potential_tier: string | null
+          priority: string | null
+          qualification_questions: string | null
+          rang: number | null
+          rang_region: number | null
+          region: string | null
+          responsable: string | null
+          score_confidence: string | null
+          score_reason: string | null
+          segment: string | null
+          source: string | null
+          status: string | null
+          stock_index: string | null
         }
         ComputedFields: never
         Relationships: []
@@ -354,7 +625,70 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      is_team_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      rescore_leads: { Args: Record<PropertyKey, never>; Returns: number }
+      score_lead: {
+        Args: {
+          l: Omit<
+            Database["public"]["Tables"]["leads"]["Row"],
+            Database["public"]["Tables"]["leads"]["ComputedFields"]
+          >
+        }
+        Returns: {
+          best_channel: string | null
+          buying_committee: string | null
+          call_opener: string | null
+          company_id: number | null
+          company_name: string | null
+          converted_contact_id: number | null
+          country: string | null
+          created_at: string
+          data_completeness: number | null
+          data_issues: string | null
+          description_leads: string | null
+          duplicate_of: number | null
+          email: string | null
+          email_valid: boolean | null
+          employees: number | null
+          first_name: string | null
+          first_response_at: string | null
+          fit_score: number | null
+          gap_to_p1: string | null
+          identity_verified: boolean | null
+          industry: string | null
+          intent_score: number | null
+          job_title: string | null
+          last_name: string | null
+          lead_id: number
+          lead_score: number | null
+          next_action: string | null
+          next_action_: string | null
+          nurture_track: string | null
+          owner_id: string | null
+          persona: string | null
+          phone: string | null
+          potential_revenue: number | null
+          potential_tier: string | null
+          potential_volume: number | null
+          priority: string | null
+          qualification_questions: string | null
+          score_breakdown: Json | null
+          score_confidence: string | null
+          score_details: string | null
+          score_reason: string | null
+          segment: string | null
+          source: string | null
+          status: string
+          stock_index: string | null
+          subsidiary_country: string | null
+        }
+        SetofOptions: {
+          from: "leads"
+          to: "leads"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never

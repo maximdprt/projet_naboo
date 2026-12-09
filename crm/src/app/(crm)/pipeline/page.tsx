@@ -1,15 +1,21 @@
 import { createClient, verifier } from "@/lib/supabase/server";
 import { bandePays, perimetre } from "@/lib/bande";
-import { joursEntre, lirePays } from "@/lib/naboo";
+import { joursEntre, lirePays, TYPES_DEAL } from "@/lib/naboo";
+import { BarreFiltres } from "@/components/barre-filtres";
 import { EnTete, EtatVide, Panneau } from "@/components/ui";
 import { LegendeBande } from "@/components/bande-pays";
+import { EnDirect } from "@/components/en-direct";
 import { Tableau, type CarteDeal } from "./tableau";
 
 export const metadata = { title: "Pipeline | Naboo CRM" };
 
 const SEUIL_INACTIVITE = 45;
 
-export default async function PagePipeline() {
+export default async function PagePipeline({ searchParams }: PageProps<"/pipeline">) {
+  const sp = await searchParams;
+  const lire = (n: string) => (typeof sp[n] === "string" ? (sp[n] as string) : "");
+  const [fResp, fType, fPays, q] = [lire("responsable"), lire("type"), lire("pays"), lire("q").trim().toLowerCase()];
+  const seulementInactifs = lire("inactif") === "1";
   const supabase = await createClient();
   const [rd, rc, ra] = await Promise.all([
     supabase.from("deals").select("*"),
@@ -40,6 +46,7 @@ export default async function PagePipeline() {
       id: d.deal_id,
       compteId: compte?.id ?? null,
       compte: compte?.nom ?? "Compte inconnu",
+      responsable: compte?.owner_id ?? null,
       type: d.type,
       etape: d.stage,
       montant: d.amount ?? 0,
@@ -52,19 +59,38 @@ export default async function PagePipeline() {
     };
   });
 
+  const filtrees = cartes
+    .filter((c) => !fResp || c.responsable === fResp)
+    .filter((c) => !fType || c.type === fType)
+    .filter((c) => !fPays || c.pays.some((p) => p.pays === fPays))
+    .filter((c) => !seulementInactifs || c.inactif)
+    .filter((c) => !q || c.compte.toLowerCase().includes(q));
+  const responsables = Array.from(new Set(cartes.map((c) => c.responsable).filter((r): r is string => Boolean(r)))).sort();
+  const tousPays = Array.from(new Set(cartes.flatMap((c) => c.pays.map((p) => p.pays)))).sort();
+
   return (
     <>
+      <EnDirect tables={["deals", "activities"]} />
       <EnTete
         titre="Pipeline"
         question="Où en est chaque deal, et lesquels n'avancent plus ?"
         actions={<LegendeBande />}
+      />
+      <BarreFiltres
+        recherche={{ libelle: "Rechercher", placeholder: "Nom du compte" }}
+        filtres={[
+          { nom: "responsable", libelle: "Responsable", options: responsables.map((r) => ({ valeur: r, libelle: r })), largeur: "w-40" },
+          { nom: "type", libelle: "Type de deal", options: TYPES_DEAL.map((t) => ({ valeur: t, libelle: t })), largeur: "w-40" },
+          { nom: "pays", libelle: "Pays couvert", options: tousPays.map((p) => ({ valeur: p, libelle: p })), largeur: "w-28" },
+        ]}
+        cases={[{ nom: "inactif", libelle: "Sans activité depuis 45 jours" }]}
       />
       {cartes.length === 0 ? (
         <Panneau>
           <EtatVide titre="Aucun deal" texte="Ouvrir un pays depuis une fiche compte pour créer le premier deal." />
         </Panneau>
       ) : (
-        <Tableau cartes={cartes} />
+        <Tableau cartes={filtrees} />
       )}
     </>
   );

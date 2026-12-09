@@ -1,5 +1,5 @@
 import { bandePays, paysAOuvrir, perimetre, type PaysEtat } from "./bande";
-import { aujourdhui, estOuvert, valeurPonderee, type Company, type Deal, type NabooEvent } from "./naboo";
+import { aujourdhui, estOuvert, nomContact, valeurPonderee, type Company, type Contact, type Deal, type NabooEvent } from "./naboo";
 
 export type LigneCompte = {
   groupe: Company;
@@ -8,6 +8,10 @@ export type LigneCompte = {
   aOuvrir: string[];
   ca12Mois: number;
   pipelinePondere: number;
+  /** Décideur connu dans le groupe ou ses filiales (le premier par ordre alphabétique). */
+  decideur: { nom: string; poste: string | null } | null;
+  /** Potentiel multinational = pays à ouvrir × présence d'un décideur. */
+  potentiel: number;
 };
 
 /** Événements réservés qui comptent dans le chiffre d'affaires : confirmés ou livrés. */
@@ -19,7 +23,7 @@ export function dateIlYa(jours: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function construireComptes(companies: Company[], deals: Deal[], events: NabooEvent[]): LigneCompte[] {
+export function construireComptes(companies: Company[], deals: Deal[], events: NabooEvent[], contacts: Contact[] = []): LigneCompte[] {
   const today = aujourdhui();
   const debut12Mois = dateIlYa(365);
   const groupes = companies.filter((c) => c.filiale === null);
@@ -38,6 +42,12 @@ export function construireComptes(companies: Company[], deals: Deal[], events: N
       .reduce((s, e) => s + (e.revenue ?? 0), 0);
     const pipelinePondere = dealsGroupe.filter(estOuvert).reduce((s, d) => s + valeurPonderee(d), 0);
 
-    return { groupe, filiales, bande, aOuvrir: paysAOuvrir(bande), ca12Mois, pipelinePondere };
+    const dm = contacts
+      .filter((c) => c.is_decision_maker && c.company_id !== null && ids.has(c.company_id))
+      .sort((a, b) => nomContact(a).localeCompare(nomContact(b), "fr"))[0];
+    const decideur = dm ? { nom: nomContact(dm), poste: dm.job_title } : null;
+    const aOuvrir = paysAOuvrir(bande);
+
+    return { groupe, filiales, bande, aOuvrir, ca12Mois, pipelinePondere, decideur, potentiel: decideur ? aOuvrir.length : 0 };
   });
 }

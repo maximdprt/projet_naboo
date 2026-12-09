@@ -7,7 +7,8 @@ export type Company = Tables<"companies">;
 export type Contact = Tables<"contacts">;
 export type Deal = Tables<"deals">;
 export type Activity = Tables<"activities">;
-export type Lead = Tables<"leads">;
+/** `score_lead` est un champ calculé (fonction SQL), absent d'un select("*"). */
+export type Lead = Omit<Tables<"leads">, "score_lead">;
 export type NabooEvent = Tables<"events">;
 export type Appel = Tables<"v_qui_jappelle_cette_semaine">;
 export type LignePipeline = Tables<"v_combien_on_signe_31_decembre">;
@@ -82,3 +83,38 @@ export function nomContact(c: Pick<Contact, "first_name" | "last_name" | "email"
 export function valeurPonderee(d: Pick<Deal, "amount" | "probability">): number {
   return (d.amount ?? 0) * (d.probability ?? 0);
 }
+
+/** Pourcentage fin pour les petites parts (« 0,96 % »). */
+const pourcentFin = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 2 });
+export const formatPourcentFin = (v: number | null | undefined) => pourcentFin.format(v ?? 0);
+
+/** Grands montants en toutes lettres dans les phrases : « 170 millions d'euros ». */
+export function montantEnLettres(v: number): string {
+  const n = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+  if (Math.abs(v) >= 1_000_000_000) return `${n.format(v / 1_000_000_000)} milliard${Math.abs(v) >= 2_000_000_000 ? "s" : ""} d'euros`;
+  if (Math.abs(v) >= 1_000_000) return `${n.format(v / 1_000_000)} million${Math.abs(v) >= 2_000_000 ? "s" : ""} d'euros`;
+  return formatEur(v);
+}
+
+// Le pari ×10 (source : .claude/skills/naboo/references/growth/pari.md).
+/** Chiffre d'affaires 2025 : seul chiffre public. */
+export const CA_2025 = 17_000_000;
+/** Objectif de chiffre d'affaires du pari (×10). */
+export const OBJECTIF_CA = 170_000_000;
+export const ANNEE_OBJECTIF = 2027;
+/** Groupes cibles : CAC 40 et S&P 500. */
+export const GROUPES_CIBLES = 405;
+/** Un quart des cibles, à environ 2,5 millions d'euros de volume par an chacun. */
+export const GROUPES_A_GAGNER = 101;
+/** Plan : conquête ≈ 38 M€ de CA (101 × 2,5 M€ × 15 %), expansion des comptes signés ≈ 115 M€. */
+export const PLAN_CONQUETE_CA = 38_000_000;
+export const PLAN_EXPANSION_CA = 115_000_000;
+
+/**
+ * Seuil des quadrants fit × intent. La règle vit dans la base (score_lead) ;
+ * cette constante sert uniquement à dessiner les lignes du graphique.
+ */
+export const SEUIL_SCORE = 60;
+
+export type Regle = Tables<"scoring_rules">;
+export type LeadChaud = Tables<"v_leads_chauds">;

@@ -97,3 +97,59 @@ export async function convertirLead(_prev: Resultat | null, formData: FormData):
   revalidatePath("/comptes/[id]", "page");
   return succes(existant ? "Lead converti, rattaché au contact existant." : "Lead converti en contact.");
 }
+
+export async function attribuerLead(leadId: number, responsable: string): Promise<Resultat> {
+  const r = responsable.trim();
+  if (!r) return echec("Choisir un responsable.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("leads").update({ owner_id: r }).eq("lead_id", leadId);
+  if (error) return echec(`Attribution impossible : ${error.message}`);
+  revaliderLeads();
+  revalidatePath("/relances");
+  return succes(`Lead attribué à ${r}.`);
+}
+
+/**
+ * Routage automatique des leads sans responsable : le responsable le plus fréquent des comptes du même pays,
+ * sinon celui qui a le moins de leads ouverts (répartition de charge).
+ */
+export async function routerLeads(): Promise<Resultat> {
+  const supabase = await createClient();
+  const [{ data: leads, error: e1 }, { data: companies, error: e2 }] = await Promise.all([
+    supabase.from("leads").select("lead_id, country, owner_id, status"),
+    supabase.from("companies").select("pays, owner_id"),
+  ]);
+  if (e1 || e2 || !leads || !companies) return echec("Lecture impossible. Réessayer.");
+
+  const parPays = new Map<string, Map<string, number>>();
+  for (const c of companies) {
+    if (!c.pays || !c.owner_id) continue;
+    const m = parPays.get(c.pays) ?? new Map<string, number>();
+    m.set(c.owner_id, (m.get(c.owner_id) ?? 0) + 1);
+    parPays.set(c.pays, m);
+  }
+  const responsables = Array.from(new Set(companies.map((c) => c.owner_id).filter((o): o is string => Boolean(o))));
+  if (responsables.length === 0) return echec("Aucun responsable connu dans les comptes.");
+  const charge = new Map(responsables.map((r) => [r, 0]));
+  for (const l of leads) if (l.owner_id && charge.has(l.owner_id) && l.status !== "converti" && l.status !== "perdu") charge.set(l.owner_id, charge.get(l.owner_id)! + 1);
+
+  const aRouter = leads.filter((l) => !l.owner_id);
+  if (aRouter.length === 0) return succes("Tous les leads ont déjà un responsable.");
+  const attributions = new Map<string, number[]>();
+  for (const l of aRouter) {
+    const local = l.country ? parPays.get(l.country.toUpperCase()) : undefined;
+    const choix = local
+      ? [...local.entries()].sort((a, b) => b[1] - a[1])[0][0]
+      : [...charge.entries()].sort((a, b) => a[1] - b[1])[0][0];
+    charge.set(choix, (charge.get(choix) ?? 0) + 1);
+    attributions.set(choix, [...(attributions.get(choix) ?? []), l.lead_id]);
+  }
+  for (const [responsable, ids] of attributions) {
+    const { error } = await supabase.from("leads").update({ owner_id: responsable }).in("lead_id", ids);
+    if (error) return echec(`Routage interrompu : ${error.message}`);
+  }
+  revaliderLeads();
+  revalidatePath("/relances");
+  const detail = [...attributions.entries()].map(([r, ids]) => `${ids.length} à ${r}`).join(", ");
+  return succes(`${aRouter.length} leads attribués : ${detail}.`);
+}

@@ -6,7 +6,7 @@ import { Clock, Globe2 } from "lucide-react";
 import { ETAPES, formatDateCourte, formatEur, formatNombre, formatPourcent, type Etape } from "@/lib/naboo";
 import type { EtatPays } from "@/lib/bande";
 import { Pastille } from "@/components/bande-pays";
-import { classeBouton, classeBoutonSecondaire, classeChamp, classeLibelle } from "@/components/ui";
+import { classeBoutonSecondaire, classeChamp, classeLibelle } from "@/components/ui";
 import type { Resultat } from "@/lib/resultat";
 import { changerEtape } from "./actions";
 
@@ -14,6 +14,7 @@ export type CarteDeal = {
   id: number;
   compteId: number | null;
   compte: string;
+  responsable: string | null;
   type: string;
   etape: string;
   montant: number;
@@ -70,13 +71,13 @@ export function Tableau({ cartes }: { cartes: CarteDeal[] }) {
 
   return (
     <>
-      <p id="aide-clavier" className="mb-3 text-xs text-texte-2">
+      <p id="aide-clavier" className="mb-3 text-xs text-texte-3">
         Glisser une carte vers une autre colonne, ou utiliser le menu « Étape » de la carte. Au clavier : Alt + flèche gauche ou droite
         sur une carte.
       </p>
       <p aria-live="polite" className="mb-2 min-h-5 text-sm">
         {retour ? (
-          <span key={retour.cle} className={`animate-apparition font-semibold ${retour.ok ? "text-contrat" : "text-alerte"}`}>
+          <span key={retour.cle} className={`animate-apparition font-semibold ${retour.ok ? "text-elan-texte" : "text-alerte"}`}>
             {retour.message}
           </span>
         ) : null}
@@ -88,6 +89,7 @@ export function Tableau({ cartes }: { cartes: CarteDeal[] }) {
             const liste = optimistes.filter((c) => c.etape === etape).sort((a, b) => (a.echeance ?? "9999").localeCompare(b.echeance ?? "9999"));
             const brut = liste.reduce((s, c) => s + c.montant, 0);
             const pondere = liste.reduce((s, c) => s + c.montant * c.probabilite, 0);
+            const pondereMulti = liste.filter((c) => c.type === "multinational").reduce((s, c) => s + c.montant * c.probabilite, 0);
             return (
               <section
                 key={etape}
@@ -98,23 +100,28 @@ export function Tableau({ cartes }: { cartes: CarteDeal[] }) {
                 }}
                 onDragLeave={() => setSurvol((s) => (s === etape ? null : s))}
                 onDrop={(e) => surDepot(e, etape)}
-                className={`flex min-h-[420px] flex-col rounded-panel border bg-surface ${survol === etape ? "border-nego" : "border-filet"}`}
+                className={`flex min-h-[420px] flex-col rounded-panel border bg-surface ${survol === etape ? "border-texte" : "border-filet"}`}
               >
                 <header className="border-b border-filet px-3 py-2.5">
                   <h2 id={`col-${etape}`} className="flex items-baseline justify-between text-sm font-semibold">
                     {TITRES[etape]}
-                    <span className="nums text-xs font-normal text-texte-2">
+                    <span className="nums text-xs font-normal text-texte-3">
                       {formatNombre(liste.length)} {liste.length > 1 ? "deals" : "deal"}
                     </span>
                   </h2>
-                  <p className="nums mt-1 text-xs text-texte-2">
+                  <p className="nums mt-1 text-xs text-texte-3">
                     {formatEur(brut)} bruts
                     <br />
                     <span className="font-semibold text-texte">{formatEur(pondere)}</span> pondérés
                   </p>
+                  {pondereMulti > 0 && etape !== "gagné" && etape !== "perdu" ? (
+                    <p className="nums mt-1 text-xs text-texte-3">
+                      dont multinational : <span className="font-semibold text-texte">{formatEur(pondereMulti)}</span>
+                    </p>
+                  ) : null}
                 </header>
                 <ul className="flex flex-1 flex-col gap-2 p-2">
-                  {liste.length === 0 ? <li className="px-2 py-6 text-center text-xs text-texte-2">Aucun deal</li> : null}
+                  {liste.length === 0 ? <li className="px-2 py-6 text-center text-xs text-texte-3">Aucun deal</li> : null}
                   {liste.map((c) => (
                     <Carte key={c.id} carte={c} onEtape={(et) => demander(c.id, et)} />
                   ))}
@@ -154,7 +161,7 @@ export function Tableau({ cartes }: { cartes: CarteDeal[] }) {
             <button type="button" className={classeBoutonSecondaire} onClick={() => dialogue.current?.close()}>
               Annuler
             </button>
-            <button type="submit" className={classeBouton}>
+            <button type="submit" className={`${classeBoutonSecondaire} border-texte`}>
               Marquer comme perdu
             </button>
           </div>
@@ -195,12 +202,12 @@ function Carte({ carte: c, onEtape }: { carte: CarteDeal; onEtape: (e: Etape) =>
           <span className="text-sm font-semibold">{c.compte}</span>
         )}
         {c.type === "multinational" ? (
-          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-nego" title="Contrat multinational">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-ctl border border-texte px-1.5 text-xs font-semibold text-texte" title="Contrat multinational">
             <Globe2 aria-hidden size={13} />
             Multinational
           </span>
         ) : (
-          <span className="shrink-0 text-xs text-texte-2">{c.type}</span>
+          <span className="shrink-0 text-xs text-texte-3">{c.type}</span>
         )}
       </div>
       {c.pays.length ? (
@@ -217,7 +224,7 @@ function Carte({ carte: c, onEtape }: { carte: CarteDeal; onEtape: (e: Etape) =>
           {c.echeance ? `, ${formatDateCourte(c.echeance)}` : ""}
         </span>
       </div>
-      {c.etape === "perdu" && c.raisonPerte ? <p className="mt-1 text-xs text-texte-2">{c.raisonPerte}</p> : null}
+      {c.etape === "perdu" && c.raisonPerte ? <p className="mt-1 text-xs text-texte-3">{c.raisonPerte}</p> : null}
       {c.inactif ? (
         <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-alerte">
           <Clock aria-hidden size={12} />
@@ -232,7 +239,7 @@ function Carte({ carte: c, onEtape }: { carte: CarteDeal; onEtape: (e: Etape) =>
           id={`etape-${c.id}`}
           value={c.etape}
           onChange={(e) => onEtape(e.target.value as Etape)}
-          className="h-7 w-full rounded-ctl border border-filet bg-surface px-1.5 text-xs text-texte-2 hover:border-texte-2"
+          className="h-7 w-full rounded-ctl border border-filet bg-surface px-1.5 text-xs text-texte-3 hover:border-texte-2"
         >
           {ETAPES.map((et) => (
             <option key={et} value={et}>

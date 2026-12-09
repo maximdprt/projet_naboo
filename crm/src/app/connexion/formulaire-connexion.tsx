@@ -27,7 +27,7 @@ export function FormulaireConnexion({ suite }: { suite: string }) {
       </div>
       <p aria-live="polite" className="mt-3 min-h-5 text-sm">
         {etat ? (
-          <span className={`animate-apparition font-semibold ${etat.ok ? "text-contrat" : "text-alerte"}`}>{etat.message}</span>
+          <span className={`animate-apparition font-semibold ${etat.ok ? "text-elan-texte" : "text-alerte"}`}>{etat.message}</span>
         ) : null}
       </p>
     </form>

@@ -9,7 +9,7 @@ export function Retour({ etat }: { etat: Resultat | null }) {
   return (
     <p aria-live="polite" className="min-h-5 text-sm">
       {etat ? (
-        <span key={etat.cle} className={`animate-apparition font-semibold ${etat.ok ? "text-contrat" : "text-alerte"}`}>
+        <span key={etat.cle} className={`animate-apparition font-semibold ${etat.ok ? "text-elan-texte" : "text-alerte"}`}>
           {etat.message}
         </span>
       ) : null}

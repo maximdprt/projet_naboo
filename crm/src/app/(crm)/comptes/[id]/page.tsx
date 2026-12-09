@@ -17,7 +17,9 @@ import {
   TYPES_ACTIVITE,
   valeurPonderee,
 } from "@/lib/naboo";
-import { Badge, classeBoutonSecondaire, classeChamp, classeLibelle, EtatVide, Panneau, tonEtape, tonStatut } from "@/components/ui";
+import { EnDirect } from "@/components/en-direct";
+import { nomLead } from "@/lib/leads";
+import { Badge, BadgePriorite, classeBouton, classeBoutonSecondaire, classeChamp, classeLibelle, EtatVide, Panneau, tonEtape, tonStatut } from "@/components/ui";
 import { BandePays, LegendeBande, Pastille } from "@/components/bande-pays";
 import { FormulaireAction } from "@/components/formulaire";
 import { ajouterActivite, ouvrirPays } from "./actions";
@@ -35,8 +37,10 @@ function moisAvant(date: string, mois: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export default async function PageFicheCompte({ params }: PageProps<"/comptes/[id]">) {
+export default async function PageFicheCompte({ params, searchParams }: PageProps<"/comptes/[id]">) {
   const { id: idBrut } = await params;
+  const sp = await searchParams;
+  const paysDemande = typeof sp.ouvrir === "string" ? sp.ouvrir.toUpperCase() : "";
   const id = Number(idBrut);
   if (!Number.isInteger(id)) notFound();
 
@@ -50,11 +54,21 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
   const ids = membres.map((m) => m.id);
   const nomParId = new Map(toutes.map((c) => [c.id, c]));
 
-  const [rContacts, rDeals, rEvents] = await Promise.all([
+  const [rContacts, rDeals, rEvents, rLeads] = await Promise.all([
     supabase.from("contacts").select("*").in("company_id", ids),
     supabase.from("deals").select("*").in("company_id", ids).order("close_date", { ascending: true, nullsFirst: false }),
     supabase.from("events").select("*").in("company_id", ids).order("event_date", { ascending: false }),
+    supabase
+      .from("leads")
+      .select("lead_id, first_name, last_name, email, job_title, company_name, priority, lead_score, status")
+      .not("company_name", "is", null)
+      .not("status", "in", "(converti,perdu)"),
   ]);
+  // Leads de la même entreprise (par nom, sans tenir compte de la casse), groupe et filiales.
+  const nomsPerimetre = new Set(membres.map((m) => m.nom.trim().toLowerCase()));
+  const leadsEntreprise = verifier(rLeads, "leads")
+    .filter((l) => nomsPerimetre.has((l.company_name ?? "").trim().toLowerCase()))
+    .sort((a, b) => (a.priority ?? "P9").localeCompare(b.priority ?? "P9") || (b.lead_score ?? 0) - (a.lead_score ?? 0));
   const contacts = verifier(rContacts, "contacts");
   const deals = verifier(rDeals, "deals");
   const events = verifier(rEvents, "événements");
@@ -74,6 +88,10 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
     (a, b) => Number(b.is_decision_maker) - Number(a.is_decision_maker) || nomContact(a).localeCompare(nomContact(b), "fr"),
   );
   const decideurs = contacts.filter((c) => c.is_decision_maker);
+  const signes = bande.filter((p) => p.etat === "contrat").length;
+  const enNego = bande.filter((p) => p.etat === "nego").map((p) => p.pays);
+  const decideur = contactsTries.find((c) => c.is_decision_maker);
+  const paysPreselection = aOuvrir.includes(paysDemande) ? paysDemande : aOuvrir[0];
   const contactParId = new Map(contacts.map((c) => [c.contact_id, c]));
 
   // Piste de fuite : dernier événement (hors annulé) il y a plus de 10 mois, aucun depuis.
@@ -84,9 +102,10 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
 
   return (
     <div className="grid grid-cols-12 gap-6">
+      <EnDirect tables={["deals", "activities", "events", "contacts"]} />
       <header className="col-span-12 rounded-panel border border-filet bg-surface p-6">
         {groupeParent ? (
-          <p className="mb-2 text-xs text-texte-2">
+          <p className="mb-2 text-xs text-texte-3">
             Filiale de{" "}
             <Link href={`/comptes/${groupeParent.id}`} className="font-semibold text-texte hover:underline">
               {groupeParent.nom}
@@ -114,7 +133,32 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
             </p>
           ) : null}
         </div>
-        <div className="mt-6">
+        <section aria-labelledby="plan-multinational" className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-filet pt-5">
+          <div className="max-w-[760px]">
+            <h2 id="plan-multinational" className="text-sm font-semibold text-texte-3">
+              Plan multinational
+            </h2>
+            <p className="nums mt-1 text-lg font-semibold">
+              {bande.length === 0
+                ? "Aucun pays renseigné pour ce groupe."
+                : `Contrat signé dans ${signes} ${signes > 1 ? "pays" : "pays"} sur ${bande.length}.`}
+              {enNego.length ? ` En négociation : ${enNego.join(", ")}.` : ""}
+              {aOuvrir.length ? ` À ouvrir : ${aOuvrir.join(", ")}.` : " Aucun pays à ouvrir."}{" "}
+              {decideur ? (
+                <>
+                  Décideur : {nomContact(decideur)}
+                  {decideur.job_title ? `, ${decideur.job_title}` : ""}.
+                </>
+              ) : (
+                <span className="text-alerte">Aucun décideur connu.</span>
+              )}
+            </p>
+          </div>
+          <a href="#ouvrir-pays" className={classeBouton}>
+            Ouvrir un pays
+          </a>
+        </section>
+        <div className="mt-5">
           <BandePays pays={bande} taille="grand" />
           <div className="mt-3">
             <LegendeBande />
@@ -129,9 +173,9 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
             Aucun décideur connu
           </p>
         ) : null}
-        {contactsTries.length === 0 ? (
+        {contactsTries.length === 0 && leadsEntreprise.length === 0 ? (
           <EtatVide titre="Aucun contact" texte="Convertir un lead de ce compte pour ajouter un contact." />
-        ) : (
+        ) : contactsTries.length === 0 ? null : (
           <ul className="divide-y divide-filet">
             {contactsTries.map((c) => {
               const societe = c.company_id !== null ? nomParId.get(c.company_id) : undefined;
@@ -139,20 +183,38 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
                 <li key={c.contact_id} className="flex min-h-11 items-center gap-3 px-4 py-2">
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-sm font-semibold">
-                      {c.is_decision_maker ? <Star aria-label="Décideur" size={14} className="fill-contrat text-contrat" /> : null}
+                      {c.is_decision_maker ? <Star aria-label="Décideur" size={14} className="fill-texte text-texte" /> : null}
                       {nomContact(c)}
                     </p>
-                    <p className="truncate text-xs text-texte-2">
+                    <p className="truncate text-xs text-texte-3">
                       {[c.job_title, societe?.nom !== compte.nom ? societe?.nom : null].filter(Boolean).join(", ") || "Fonction non renseignée"}
                     </p>
                   </div>
                   {societe?.pays ? <Pastille pays={societe.pays} etat={bande.find((p) => p.pays === societe.pays)?.etat ?? "ouvrir"} taille="mini" /> : null}
-                  {c.is_decision_maker ? <Badge ton="contrat">Décideur</Badge> : <Badge>{c.lifecycle_stage}</Badge>}
+                  {c.is_decision_maker ? <Badge>Décideur</Badge> : <Badge>{c.lifecycle_stage}</Badge>}
                 </li>
               );
             })}
           </ul>
         )}
+        {leadsEntreprise.length ? (
+          <div className="border-t border-filet">
+            <h3 className="bg-fond px-4 py-2 text-xs font-semibold text-texte-3">Leads de cette entreprise ({leadsEntreprise.length})</h3>
+            <ul className="divide-y divide-filet">
+              {leadsEntreprise.map((l) => (
+                <li key={l.lead_id} className="flex min-h-11 items-center gap-3 px-4 py-2">
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/leads?ouvert=${l.lead_id}#lead-${l.lead_id}`} className="text-sm font-semibold hover:underline">
+                      {nomLead(l)}
+                    </Link>
+                    <p className="truncate text-xs text-texte-3">{[l.job_title, l.company_name].filter(Boolean).join(", ")}</p>
+                  </div>
+                  <BadgePriorite priorite={l.priority} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </Panneau>
 
       <Panneau titre="Contrats et deals" className="col-span-12 xl:col-span-7" sansMarge>
@@ -162,7 +224,7 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-sm">
               <thead>
-                <tr className="h-11 border-b border-filet text-left text-xs text-texte-2">
+                <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
                   <th scope="col" className="pl-4 font-semibold">Type</th>
                   <th scope="col" className="font-semibold">Pays couverts</th>
                   <th scope="col" className="font-semibold">Étape</th>
@@ -176,7 +238,7 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
                   <tr key={d.deal_id} className="h-11">
                     <td className="pl-4 pr-3">
                       <span className={d.type === "multinational" ? "font-semibold" : ""}>{d.type}</span>
-                      {d.company_id !== compte.id ? <p className="text-xs text-texte-2">{nomParId.get(d.company_id ?? -1)?.nom}</p> : null}
+                      {d.company_id !== compte.id ? <p className="text-xs text-texte-3">{nomParId.get(d.company_id ?? -1)?.nom}</p> : null}
                     </td>
                     <td className="py-2 pr-3">
                       <div className="flex flex-wrap gap-1">
@@ -187,12 +249,12 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
                     </td>
                     <td className="pr-3">
                       <Badge ton={tonEtape(d.stage)}>{d.stage}</Badge>
-                      {d.stage === "perdu" && d.lost_reason ? <p className="mt-0.5 text-xs text-texte-2">{d.lost_reason}</p> : null}
+                      {d.stage === "perdu" && d.lost_reason ? <p className="mt-0.5 text-xs text-texte-3">{d.lost_reason}</p> : null}
                     </td>
                     <td className="nums pr-3 text-right">{formatPourcent(d.probability)}</td>
                     <td className="nums pr-3 text-right">
                       {formatEur(d.amount)}
-                      {estOuvert(d) ? <p className="text-xs text-texte-2">{formatEur(valeurPonderee(d))} pondérés</p> : null}
+                      {estOuvert(d) ? <p className="text-xs text-texte-3">{formatEur(valeurPonderee(d))} pondérés</p> : null}
                     </td>
                     <td className="nums pr-4 text-right">{formatDate(d.close_date)}</td>
                   </tr>
@@ -201,9 +263,9 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
             </table>
           </div>
         )}
-        <div className="border-t border-filet p-4">
+        <div id="ouvrir-pays" className="scroll-mt-6 border-t border-filet p-4">
           <h3 className="text-sm font-semibold">Ouvrir un pays</h3>
-          <p className="mt-0.5 text-xs text-texte-2">Crée un deal d&apos;extension en découverte, prérempli avec le pays choisi.</p>
+          <p className="mt-0.5 text-xs text-texte-3">Crée un deal d&apos;extension en découverte, prérempli avec le pays choisi.</p>
           <FormulaireAction action={ouvrirPays} libelle="Ouvrir le pays" className="mt-3" classeBoutonEnvoi={classeBoutonSecondaire}>
             <input type="hidden" name="company_id" value={compte.id} />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -212,7 +274,7 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
                   Pays
                 </label>
                 {aOuvrir.length > 0 ? (
-                  <select id="pays" name="pays" className={classeChamp} defaultValue={aOuvrir[0]}>
+                  <select id="pays" name="pays" className={classeChamp} defaultValue={paysPreselection} key={paysPreselection}>
                     {aOuvrir.map((p) => (
                       <option key={p} value={p}>
                         {p} (à ouvrir)
@@ -266,7 +328,7 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-sm">
               <thead>
-                <tr className="h-11 border-b border-filet text-left text-xs text-texte-2">
+                <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
                   <th scope="col" className="pl-4 font-semibold">Date</th>
                   <th scope="col" className="font-semibold">Lieu</th>
                   <th scope="col" className="font-semibold">Statut</th>
@@ -281,11 +343,11 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
                   <tr key={e.event_id} className={`h-11 ${e.status === "annulé" ? "text-texte-2" : ""}`}>
                     <td className="nums pl-4 pr-3">
                       {formatDate(e.event_date)}
-                      {e.company_id !== compte.id ? <p className="text-xs text-texte-2">{nomParId.get(e.company_id ?? -1)?.nom}</p> : null}
+                      {e.company_id !== compte.id ? <p className="text-xs text-texte-3">{nomParId.get(e.company_id ?? -1)?.nom}</p> : null}
                     </td>
                     <td className="pr-3">{e.venue_country ?? ""}</td>
                     <td className="pr-3">
-                      <Badge ton={estReserve(e) ? "contrat" : "neutre"}>{e.status}</Badge>
+                      <Badge ton={estReserve(e) ? "realise" : "neutre"}>{e.status}</Badge>
                     </td>
                     <td className="nums pr-3 text-right">{e.participants ? formatNombre(e.participants) : ""}</td>
                     <td className="nums pr-3 text-right">{formatEur(e.amount_booked)}</td>
@@ -300,7 +362,7 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
       </Panneau>
 
       <Panneau titre="Activités" className="col-span-12 xl:col-span-5">
-        <FormulaireAction action={ajouterActivite} libelle="Ajouter une activité">
+        <FormulaireAction action={ajouterActivite} libelle="Ajouter une activité" classeBoutonEnvoi={classeBoutonSecondaire}>
           <input type="hidden" name="company_id" value={compte.id} />
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -364,16 +426,15 @@ export default async function PageFicheCompte({ params }: PageProps<"/comptes/[i
               const contact = a.contact_id !== null ? contactParId.get(a.contact_id) : undefined;
               const retard = a.next_action_at !== null && a.next_action_at < today;
               return (
-                <li key={a.activity_id} className="relative border-l border-filet py-2.5 pl-4">
-                  <span aria-hidden className="absolute -left-[4px] top-4 size-[7px] bg-texte-2" />
+                <li key={a.activity_id} className="border-l border-filet py-2.5 pl-4">
                   <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                     <span className="font-semibold capitalize">{a.type}</span>
-                    <span className="nums text-xs text-texte-2">{formatDateHeure(a.occurred_at)}</span>
-                    <span className="text-xs text-texte-2">{a.done_by ?? ""}</span>
+                    <span className="nums text-xs text-texte-3">{formatDateHeure(a.occurred_at)}</span>
+                    <span className="text-xs text-texte-3">{a.done_by ?? ""}</span>
                   </p>
                   {a.note ? <p className="mt-0.5 text-sm">{a.note}</p> : null}
                   {contact || a.next_action_at ? (
-                    <p className="mt-0.5 text-xs text-texte-2">
+                    <p className="mt-0.5 text-xs text-texte-3">
                       {contact ? `Avec ${nomContact(contact)}. ` : ""}
                       {a.next_action_at ? (
                         <span className={retard ? "font-semibold text-alerte" : ""}>

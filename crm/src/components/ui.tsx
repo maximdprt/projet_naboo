@@ -1,14 +1,15 @@
 import type { ReactNode } from "react";
 
+/** Bouton principal : un seul par écran. Fond lime, texte encre, bord 1 px vert foncé (3:1). */
 export const classeBouton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-ctl bg-nego px-3 text-sm font-semibold text-white hover:bg-[#2650c0] disabled:opacity-60";
+  "inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-elan-texte bg-elan px-3 text-sm font-semibold text-texte hover:bg-[#b3e64a] disabled:opacity-60";
 export const classeBoutonSecondaire =
   "inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-filet bg-surface px-3 text-sm font-semibold text-texte hover:border-texte-2 disabled:opacity-60";
 export const classeBoutonPetit =
   "inline-flex h-8 items-center justify-center gap-1.5 rounded-ctl border border-filet bg-surface px-2.5 text-xs font-semibold text-texte hover:border-texte-2 disabled:opacity-60";
 export const classeChamp =
   "h-9 w-full rounded-ctl border border-filet bg-surface px-2.5 text-sm text-texte placeholder:text-texte-2 hover:border-texte-2";
-export const classeLibelle = "mb-1 block text-xs font-semibold text-texte-2";
+export const classeLibelle = "mb-1 block text-xs font-semibold text-texte-3";
 
 export function EnTete({ titre, question, actions }: { titre: string; question: string; actions?: ReactNode }) {
   return (
@@ -48,12 +49,15 @@ export function Panneau({
   );
 }
 
-type Ton = "neutre" | "contrat" | "ouvrir" | "nego" | "alerte";
+type Ton = "neutre" | "contrat" | "elan" | "ouvrir" | "nego" | "realise" | "ecarte" | "alerte";
 const tons: Record<Ton, string> = {
-  neutre: "bg-fond text-texte-2",
-  contrat: "bg-contrat-clair text-contrat",
+  neutre: "bg-fond text-texte-3",
+  contrat: "bg-contrat text-white",
+  elan: "bg-elan-clair text-elan-texte",
   ouvrir: "bg-ouvrir-clair text-ouvrir-texte",
-  nego: "bg-nego-clair text-nego",
+  nego: "bg-cours-clair text-cours",
+  realise: "bg-realise-clair text-realise-texte",
+  ecarte: "bg-ecarte-clair text-ecarte-texte",
   alerte: "bg-alerte-clair text-alerte",
 };
 
@@ -76,6 +80,20 @@ export function tonStatut(statut: string): Ton {
   if (statut === "perdu") return "neutre";
   if (statut === "en cours") return "nego";
   return "neutre";
+}
+
+/** Badge de priorité de lead (P1 à P4). */
+export function BadgePriorite({ priorite }: { priorite: string | null }) {
+  const p = priorite ?? "P4";
+  const classe =
+    p === "P1"
+      ? "bg-elan-clair text-elan-texte"
+      : p === "P2"
+        ? "bg-ouvrir-clair text-ouvrir-texte"
+        : p === "P3"
+          ? "bg-ecarte-clair text-ecarte-texte"
+          : "text-texte-2";
+  return <span className={`nums inline-flex h-6 items-center rounded-ctl px-2 text-xs font-semibold ${classe}`}>{p}</span>;
 }
 
 export function EtatVide({ titre, texte }: { titre: string; texte: string }) {

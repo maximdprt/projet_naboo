@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { createClient, verifier } from "@/lib/supabase/server";
 import { estReserve } from "@/lib/comptes";
 import { aujourdhui, COMMISSION, formatDate, formatEur, formatNombre, STATUTS_EVENT } from "@/lib/naboo";
 import { Badge, classeChamp, classeLibelle, EnTete, EtatVide, Panneau } from "@/components/ui";
-import { FiltreUrl } from "@/components/filtre-url";
+import { BarreFiltres } from "@/components/barre-filtres";
 import { FormulaireAction } from "@/components/formulaire";
 import { ajouterEvenement } from "./actions";
 
@@ -15,6 +14,7 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
   const statut = typeof sp.statut === "string" ? sp.statut : "";
   const pays = typeof sp.pays === "string" ? sp.pays : "";
   const compte = typeof sp.compte === "string" ? sp.compte : "";
+  const anneeFiltre = typeof sp.annee === "string" ? sp.annee : "";
 
   const supabase = await createClient();
   const [re, rc, rd] = await Promise.all([
@@ -35,7 +35,9 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
   const evenements = tous
     .filter((e) => !statut || e.status === statut)
     .filter((e) => !pays || e.venue_country === pays)
-    .filter((e) => !compte || String(e.company_id) === compte);
+    .filter((e) => !compte || String(e.company_id) === compte)
+    .filter((e) => !anneeFiltre || e.event_date.startsWith(anneeFiltre));
+  const annees = Array.from(new Set(tous.map((e) => e.event_date.slice(0, 4)))).sort().reverse();
   const paysLieux = Array.from(new Set(tous.map((e) => e.venue_country).filter((p): p is string => Boolean(p)))).sort();
 
   return (
@@ -43,28 +45,29 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
       <EnTete titre="Événements" question="Combien nos clients réservent-ils, et combien Naboo gagne-t-il ?" />
       <section aria-label={`Totaux ${annee}`} className="mb-6 grid grid-cols-2 divide-x divide-filet rounded-panel border border-filet bg-surface">
         <div className="p-4">
-          <p className="text-xs text-texte-2">Montant réservé en {annee} (confirmé et livré)</p>
+          <p className="text-xs text-texte-3">Montant réservé en {annee} (confirmé et livré)</p>
           <p className="nums mt-1 text-xl font-semibold">{formatEur(totalReserve)}</p>
-          <p className="nums text-xs text-texte-2">
+          <p className="nums text-xs text-texte-3">
             {formatNombre(anneeEnCours.length)} {anneeEnCours.length > 1 ? "événements" : "événement"}
           </p>
         </div>
         <div className="p-4">
-          <p className="text-xs text-texte-2">Chiffre d&apos;affaires Naboo en {annee}</p>
-          <p className="nums mt-1 text-xl font-semibold text-contrat">{formatEur(totalCa)}</p>
-          <p className="text-xs text-texte-2">{Math.round(COMMISSION * 100)} % du montant réservé</p>
+          <p className="text-xs text-texte-3">Chiffre d&apos;affaires Naboo en {annee}</p>
+          <p className="nums mt-1 text-xl font-semibold text-realise-texte">{formatEur(totalCa)}</p>
+          <p className="text-xs text-texte-3">{Math.round(COMMISSION * 100)} % du montant réservé</p>
         </div>
       </section>
 
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 xl:col-span-8">
-          <Suspense>
-            <div className="mb-4 flex flex-wrap items-end gap-3">
-              <FiltreUrl nom="statut" libelle="Statut" options={STATUTS_EVENT.map((s) => ({ valeur: s, libelle: s }))} largeur="w-40" />
-              <FiltreUrl nom="pays" libelle="Pays du lieu" options={paysLieux.map((p) => ({ valeur: p, libelle: p }))} largeur="w-36" />
-              <FiltreUrl nom="compte" libelle="Compte" options={companies.map((c) => ({ valeur: String(c.id), libelle: c.nom }))} largeur="w-56" />
-            </div>
-          </Suspense>
+          <BarreFiltres
+            filtres={[
+              { nom: "statut", libelle: "Statut", options: STATUTS_EVENT.map((s) => ({ valeur: s, libelle: s })), largeur: "w-36" },
+              { nom: "pays", libelle: "Pays du lieu", options: paysLieux.map((p) => ({ valeur: p, libelle: p })), largeur: "w-32" },
+              { nom: "compte", libelle: "Compte", options: companies.map((c) => ({ valeur: String(c.id), libelle: c.nom })), largeur: "w-52" },
+              { nom: "annee", libelle: "Année", options: annees.map((a) => ({ valeur: a, libelle: a })), largeur: "w-28" },
+            ]}
+          />
           <Panneau sansMarge>
             {evenements.length === 0 ? (
               <EtatVide titre="Aucun événement" texte={tous.length ? "Retirer un filtre pour voir plus d'événements." : "Ajouter le premier événement avec le formulaire."} />
@@ -72,7 +75,7 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-sm">
                   <thead>
-                    <tr className="h-11 border-b border-filet text-left text-xs text-texte-2">
+                    <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
                       <th scope="col" className="pl-4 font-semibold">Date</th>
                       <th scope="col" className="font-semibold">Compte</th>
                       <th scope="col" className="font-semibold">Lieu</th>
@@ -98,7 +101,7 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
                         </td>
                         <td className="pr-3">{e.venue_country ?? ""}</td>
                         <td className="pr-3">
-                          <Badge ton={estReserve(e) ? "contrat" : "neutre"}>{e.status}</Badge>
+                          <Badge ton={estReserve(e) ? "realise" : "neutre"}>{e.status}</Badge>
                         </td>
                         <td className="nums pr-3 text-right">{e.participants ? formatNombre(e.participants) : ""}</td>
                         <td className="nums pr-3 text-right">{formatEur(e.amount_booked)}</td>

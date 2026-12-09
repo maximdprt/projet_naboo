@@ -16,7 +16,7 @@ export function CaseUrl({ nom, libelle }: { nom: string; libelle: string }) {
       <input
         type="checkbox"
         checked={coche}
-        className="size-4 accent-ouvrir"
+        className="size-4 accent-texte"
         onChange={(e) => {
           const p = new URLSearchParams(params.toString());
           if (e.target.checked) p.set(nom, "1");
