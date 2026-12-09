@@ -57,11 +57,11 @@ export function PanneauEssai({ slug, config, versionId, configPubliee, versionPu
 
   return (
     <section aria-labelledby="titre-essai" className="rounded-panel border border-filet bg-surface">
-      <div className="border-b border-filet px-4 py-3">
+      <div className="border-b border-filet px-5 py-4">
         <h2 id="titre-essai" className="text-lg font-semibold">Essayer</h2>
-        <p className="mt-0.5 text-sm text-texte-3">Essai : rien n&apos;est envoyé, rien n&apos;est écrit dans le CRM.</p>
+        <p className="mt-1 text-sm text-texte-3">Essai : rien n&apos;est envoyé, rien n&apos;est écrit dans le CRM.</p>
       </div>
-      <div className="space-y-4 px-4 py-4">
+      <div className="space-y-5 px-5 py-5">
         <fieldset>
           <legend className={classeLibelle}>Source</legend>
           <div className="flex flex-wrap gap-4 text-sm">
@@ -94,7 +94,7 @@ export function PanneauEssai({ slug, config, versionId, configPubliee, versionPu
               {groupes.map((g) => <option key={g.id} value={g.id}>{g.nom}</option>)}
             </select>
             {groupes.length < 3 ? (
-              <p className="mt-1 text-xs text-ouvrir-texte">
+              <p className="mt-1 text-xs text-texte-3">
                 {groupes.length === 0 ? "Aucun groupe n'a de contrat gagné dans le CRM." : `Le CRM n'a que ${groupes.length} groupe${groupes.length > 1 ? "s" : ""} avec un contrat gagné : les cas de test couvrent les autres situations.`}
               </p>
             ) : null}
@@ -103,12 +103,12 @@ export function PanneauEssai({ slug, config, versionId, configPubliee, versionPu
           <>
             <div>
               <label htmlFor="essai-notes" className={classeLibelle}>Notes du rendez-vous</label>
-              <textarea id="essai-notes" rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full rounded-ctl border border-filet bg-surface px-3 py-2 text-sm hover:border-texte-2"
+              <textarea id="essai-notes" rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} className="block w-full rounded-ctl border border-filet bg-surface px-3 py-2 text-sm leading-relaxed hover:border-texte-2"
                 placeholder="Call Danone, Claire OK pour séminaire 80 pers. à Lyon en mars, veut une propal avant vendredi" />
             </div>
             <div>
               <label htmlFor="essai-compte" className={classeLibelle}>Compte</label>
-              <input id="essai-compte" list="essai-comptes" value={compte} onChange={(e) => setCompte(e.target.value)} className={classeChamp} placeholder="Nom du compte" />
+              <input id="essai-compte" list="essai-comptes" value={compte} onChange={(e) => setCompte(e.target.value)} className={classeChamp} placeholder="Nom du compte" autoComplete="off" />
               <datalist id="essai-comptes">{comptes.map((c) => <option key={c} value={c} />)}</datalist>
             </div>
           </>
@@ -117,7 +117,7 @@ export function PanneauEssai({ slug, config, versionId, configPubliee, versionPu
         <div className="flex flex-wrap items-end gap-4">
           <div>
             <label htmlFor="essai-date" className={classeLibelle}>Date du jour simulée</label>
-            <input id="essai-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${classeChamp} nums w-44`} />
+            <input id="essai-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${classeChamp} nums max-w-44`} />
           </div>
           {configPubliee ? (
             <label className="flex h-9 items-center gap-2 text-sm">
@@ -127,14 +127,28 @@ export function PanneauEssai({ slug, config, versionId, configPubliee, versionPu
           ) : null}
         </div>
 
-        <button type="button" className={classeBoutonSecondaire} onClick={lancer} disabled={!pret || enCours} aria-busy={enCours}>
-          {enCours ? "Essai en cours…" : "Essayer avec le brouillon"}
-        </button>
-        {erreursConfig.length ? <p className="text-xs text-alerte">Corrige l&apos;éditeur avant d&apos;essayer : {erreursConfig[0]}</p> : null}
+        <div className="space-y-2">
+          <button type="button" className={classeBoutonSecondaire} onClick={lancer} disabled={!pret || enCours} aria-busy={enCours}>
+            {enCours ? <span className="text-cours">Essai en cours…</span> : "Essayer avec le brouillon"}
+          </button>
+          {erreursConfig.length ? <p className="text-xs font-semibold text-alerte">Corrige l&apos;éditeur avant d&apos;essayer : {erreursConfig[0]}</p> : null}
+        </div>
       </div>
 
-      <div aria-live="polite" className="border-t border-filet px-4 py-4 empty:hidden">
-        {enCours ? <p className="text-sm text-cours">n8n calcule, appelle Gemini et vérifie la réponse (jusqu&apos;à 60 secondes).</p> : null}
+      <div aria-live="polite" className="border-t border-filet px-5 py-5 empty:hidden">
+        {enCours ? (
+          <div className="space-y-3">
+            <p className="text-sm text-cours">n8n calcule, appelle Gemini et vérifie la réponse (jusqu&apos;à 60 secondes).</p>
+            <ol aria-hidden className="space-y-3">
+              {[44, 36, 52, 40].map((l, i) => (
+                <li key={i} className="flex items-center gap-3">
+                  <span className="size-4 shrink-0 rounded-full border border-filet" />
+                  <span className="h-3 rounded-ctl bg-filet/60" style={{ width: `${l}%` }} />
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
         {resultats ? (
           <div className={resultats.publiee ? "grid gap-6 2xl:grid-cols-2" : ""}>
             <Resultat slug={slug} r={resultats.brouillon} titre={resultats.publiee ? "Brouillon" : undefined} />
@@ -148,6 +162,12 @@ export function PanneauEssai({ slug, config, versionId, configPubliee, versionPu
 
 function Resultat({ slug, r, titre }: { slug: SlugStudio; r: RetourEssai | null; titre?: string }) {
   if (!r) return null;
-  if (!r.ok) return <p role="alert" className="text-sm font-semibold text-alerte">{titre ? `${titre} : ` : ""}{r.erreur}</p>;
+  if (!r.ok) {
+    return (
+      <p role="alert" className="rounded-ctl bg-alerte-clair px-3 py-2 text-sm text-alerte">
+        <span className="font-semibold">{titre ? `${titre} : essai impossible.` : "Essai impossible."}</span> {r.erreur}
+      </p>
+    );
+  }
   return <Chronologie slug={slug} reponse={r.reponse} titre={titre} />;
 }

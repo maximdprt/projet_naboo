@@ -50,7 +50,7 @@ function Barre({
         <CaseUrl key={c.nom} nom={c.nom} libelle={c.libelle} />
       ))}
       {actifs > 0 ? (
-        <Link href={chemin} scroll={false} className="inline-flex h-9 items-center px-1 text-xs font-semibold text-texte-3 underline underline-offset-2 hover:text-texte">
+        <Link href={chemin} scroll={false} className="inline-flex h-9 items-center px-1 text-sm font-semibold text-texte-3 underline decoration-filet underline-offset-2 transition-colors hover:text-texte hover:decoration-texte">
           Réinitialiser ({actifs})
         </Link>
       ) : null}

@@ -6,12 +6,11 @@ const ROLES: Record<string, string> = { résultat: "Résultat", levier: "Levier"
 /** Onglet « Fiche » : la fiche d'une page de l'encadrant. Imprimable sur une page A4, sans la barre latérale. */
 export function OngletFiche({ agent, kpis, requetes, peutModifier, nomOwner }: { agent: Agent; kpis: Kpi[]; requetes: Record<string, string>; peutModifier: boolean; nomOwner: string | null }) {
   return (
-    <article className="fiche-a4 max-w-[860px] rounded-panel border border-filet bg-surface px-6 py-6 print:border-0 print:p-0">
-      <header className="mb-5 border-b border-filet pb-4">
-        <p className="text-xs text-texte-3">Fiche d&apos;une page, format de l&apos;encadrant</p>
-        <h2 className="text-xl font-semibold">{agent.nom}</h2>
+    <article className="fiche-a4 max-w-[860px] rounded-panel border border-filet bg-surface p-8 print:border-0 print:p-0">
+      <header className="mb-6 border-b border-filet pb-5">
+        <h2 className="text-lg font-semibold print:text-xl">{agent.nom}</h2>
         <p className="mt-1 text-sm text-texte-3">
-          Owner :{" "}
+          Fiche d&apos;une page, format de l&apos;encadrant. Owner :{" "}
           {agent.owner_email ? <a href={`mailto:${agent.owner_email}`} className="font-semibold text-texte underline underline-offset-2">{nomOwner}</a> : "à désigner"}
           {" "}({agent.owner_email ?? "email à renseigner"})
         </p>
@@ -31,16 +30,16 @@ export function OngletFiche({ agent, kpis, requetes, peutModifier, nomOwner }: {
         }}
       />
 
-      <section className="mt-6 border-t border-filet pt-5 print:break-inside-avoid">
+      <section className="mt-8 border-t border-filet pt-6 print:break-inside-avoid">
         <h3 className="text-base font-semibold">Les trois KPIs et leur requête</h3>
-        <ul className="mt-3 space-y-3">
+        <ul className="mt-4 space-y-4">
           {kpis.map((k) => (
             <li key={k.role} className="text-sm">
               <p><span className="font-semibold">{ROLES[k.role]} : {k.nom}.</span> {k.formule}. Départ : {k.depart}. Cible : {k.cible}.</p>
               {k.vue && requetes[k.vue] ? (
                 <details className="mt-1 print:hidden">
                   <summary className="cursor-pointer text-xs font-semibold text-texte-3">Requête de la vue {k.vue}</summary>
-                  <pre className="mt-1 max-h-64 overflow-auto rounded-ctl bg-fond p-2 font-mono text-xs">{requetes[k.vue].trim()}</pre>
+                  <pre className="mt-2 max-h-64 overflow-auto rounded-ctl border border-filet bg-fond p-3 font-mono text-xs leading-relaxed">{requetes[k.vue].trim()}</pre>
                 </details>
               ) : null}
               {k.vue ? <p className="hidden text-xs text-texte-3 print:block">Vue {k.vue}, colonne {k.colonne}.</p> : <p className="text-xs text-texte-2">Vue à construire avec l&apos;agent.</p>}

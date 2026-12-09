@@ -2,7 +2,7 @@ import type { ConfigAgent } from "@/lib/agents/config";
 import { LIBELLES_DECLENCHEURS } from "@/lib/agents/config";
 import { diffCompact, diffLignes, reglagesQuiChangent } from "@/lib/agents/diff";
 import { lireResultat, type Version } from "@/lib/agents/donnees";
-import { Badge, classeBoutonPetit, classeChamp, classeLibelle } from "@/components/ui";
+import { Badge, classeBoutonSecondaire, classeChamp, classeLibelle } from "@/components/ui";
 import { dateEtHeure, STATUTS_VERSION } from "@/lib/agents/format";
 import { BoutonRepartir } from "./bouton-repartir";
 
@@ -29,18 +29,18 @@ export function OngletVersions({ slug, versions, peutModifier, sp }: { slug: str
 
   return (
     <div className="space-y-6">
-      <div className="rounded-panel border border-filet bg-surface">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-panel border border-filet bg-surface">
+        <table className="w-full min-w-[820px] text-sm">
           <caption className="sr-only">Les versions de la configuration</caption>
           <thead>
             <tr className="border-b border-filet text-left text-xs text-texte-3">
-              <th scope="col" className="px-4 py-2 font-semibold">Version</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Statut</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Ce qui change</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Créée</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Publiée</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Tests</th>
-              <th scope="col" className="px-4 py-2"><span className="sr-only">Action</span></th>
+              <th scope="col" className="w-20 px-4 py-2.5 font-semibold">Version</th>
+              <th scope="col" className="px-3 py-2.5 font-semibold">Statut</th>
+              <th scope="col" className="px-3 py-2.5 font-semibold">Ce qui change</th>
+              <th scope="col" className="px-3 py-2.5 font-semibold">Créée</th>
+              <th scope="col" className="px-3 py-2.5 font-semibold">Publiée</th>
+              <th scope="col" className="px-3 py-2.5 text-right font-semibold">Tests</th>
+              <th scope="col" className="px-4 py-2.5"><span className="sr-only">Action</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-filet">
@@ -48,14 +48,28 @@ export function OngletVersions({ slug, versions, peutModifier, sp }: { slug: str
               const s = STATUTS_VERSION[v.statut] ?? { libelle: v.statut, ton: "neutre" as const };
               const r = lireResultat(v.resultat_tests);
               return (
-                <tr key={v.version_id} className="h-12 align-middle">
-                  <td className="nums px-4 font-semibold">{v.numero}</td>
-                  <td className="px-3"><Badge ton={s.ton}>{s.libelle}</Badge></td>
-                  <td className="px-3 text-texte-3">{v.note ?? "—"}</td>
-                  <td className="nums px-3 text-texte-3">{dateEtHeure(v.cree_le)}<span className="block text-xs">{v.cree_par ?? ""}</span></td>
-                  <td className="nums px-3 text-texte-3">{v.publiee_le ? <>{dateEtHeure(v.publiee_le)}<span className="block text-xs">{v.publiee_par}</span></> : "—"}</td>
-                  <td className="nums px-3">{r ? <span className={r.reussis >= 9 && r.critiques_ok ? "text-elan-texte" : "text-alerte"}>{r.reussis} sur {r.total}</span> : <span className="text-texte-2">—</span>}</td>
-                  <td className="px-4 text-right">{peutModifier && v.statut !== "brouillon" ? <BoutonRepartir slug={slug} versionId={v.version_id} numero={v.numero} /> : null}</td>
+                <tr key={v.version_id} className="align-middle">
+                  <td className="nums px-4 py-3 font-semibold">{v.numero}</td>
+                  <td className="px-3 py-3"><Badge ton={s.ton}>{s.libelle}</Badge></td>
+                  <td className="px-3 py-3 text-texte-3">{v.note ?? "—"}</td>
+                  <td className="px-3 py-3 text-texte-3">
+                    <span className="nums whitespace-nowrap">{dateEtHeure(v.cree_le)}</span>
+                    {v.cree_par ? <span className="block text-xs">{v.cree_par}</span> : null}
+                  </td>
+                  <td className="px-3 py-3 text-texte-3">
+                    {v.publiee_le ? (
+                      <>
+                        <span className="nums whitespace-nowrap">{dateEtHeure(v.publiee_le)}</span>
+                        {v.publiee_par ? <span className="block text-xs">{v.publiee_par}</span> : null}
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td className="nums whitespace-nowrap px-3 py-3 text-right">
+                    {r ? <span className={r.reussis >= 9 && r.critiques_ok ? "font-semibold text-elan-texte" : "font-semibold text-alerte"}>{r.reussis} sur {r.total}</span> : <span className="text-texte-2">—</span>}
+                  </td>
+                  <td className="px-4 py-3 text-right">{peutModifier && v.statut !== "brouillon" ? <BoutonRepartir slug={slug} versionId={v.version_id} numero={v.numero} /> : null}</td>
                 </tr>
               );
             })}
@@ -65,27 +79,27 @@ export function OngletVersions({ slug, versions, peutModifier, sp }: { slug: str
 
       {versions.length >= 2 ? (
         <section aria-labelledby="titre-diff" className="rounded-panel border border-filet bg-surface">
-          <form method="get" className="flex flex-wrap items-end gap-3 border-b border-filet px-4 py-3">
-            <h2 id="titre-diff" className="mr-auto text-base font-semibold">Comparer deux versions</h2>
+          <form method="get" className="flex flex-wrap items-end gap-3 border-b border-filet px-4 py-4">
+            <h2 id="titre-diff" className="mr-auto self-center text-base font-semibold">Comparer deux versions</h2>
             <input type="hidden" name="onglet" value="versions" />
-            <div>
+            <div className="w-36">
               <label htmlFor="diff-a" className={classeLibelle}>Avant</label>
-              <select id="diff-a" name="a" defaultValue={va?.numero} className={`${classeChamp} w-36`}>
+              <select id="diff-a" name="a" defaultValue={va?.numero} className={classeChamp}>
                 {versions.map((v) => <option key={v.version_id} value={v.numero}>Version {v.numero}</option>)}
               </select>
             </div>
-            <div>
+            <div className="w-36">
               <label htmlFor="diff-b" className={classeLibelle}>Après</label>
-              <select id="diff-b" name="b" defaultValue={vb?.numero} className={`${classeChamp} w-36`}>
+              <select id="diff-b" name="b" defaultValue={vb?.numero} className={classeChamp}>
                 {versions.map((v) => <option key={v.version_id} value={v.numero}>Version {v.numero}</option>)}
               </select>
             </div>
-            <button type="submit" className={classeBoutonPetit}>Comparer</button>
+            <button type="submit" className={classeBoutonSecondaire}>Comparer</button>
           </form>
           {va && vb ? <Difference avant={va} apres={vb} /> : null}
         </section>
       ) : (
-        <p className="text-sm text-texte-2">Une seule version pour l&apos;instant : la comparaison apparaîtra avec la version 2.</p>
+        <p className="rounded-panel border border-filet bg-surface px-4 py-6 text-center text-sm text-texte-2">Une seule version pour l&apos;instant : la comparaison apparaîtra avec la version 2.</p>
       )}
     </div>
   );
@@ -100,7 +114,7 @@ function Difference({ avant, apres }: { avant: Version; apres: Version }) {
     ...(cb.connaissances ?? []).map((k) => ({ titre: `Connaissance : ${k.titre}`, a: ca.connaissances?.find((x) => x.cle === k.cle)?.texte ?? "", b: k.texte })),
   ];
   return (
-    <div className="space-y-5 px-4 py-4">
+    <div className="space-y-6 px-4 py-5">
       <p className="text-sm text-texte-3">De la version {avant.numero} à la version {apres.numero}.</p>
       <div>
         <h3 className="text-sm font-semibold">Réglages qui changent</h3>

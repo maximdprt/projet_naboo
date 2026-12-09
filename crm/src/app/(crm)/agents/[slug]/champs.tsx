@@ -3,7 +3,10 @@
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 
-/** Interrupteur accessible (role switch), au clavier comme à la souris. */
+/**
+ * Interrupteur accessible (role switch), au clavier comme à la souris.
+ * Allumé : encre pleine (le lime reste réservé à « Publier » et aux tests réussis). Éteint : contour texte-2 (4,5:1).
+ */
 export function Interrupteur({
   actif,
   onChange,
@@ -23,13 +26,13 @@ export function Interrupteur({
       aria-label={libelle}
       disabled={desactive}
       onClick={() => onChange?.(!actif)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 ease-out motion-reduce:transition-none disabled:cursor-not-allowed ${
-        actif ? "border-elan-texte bg-elan" : "border-filet bg-fond"
-      } ${desactive ? "opacity-70" : ""}`}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 ease-out motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 ${
+        actif ? "border-texte bg-texte" : "border-texte-2 bg-surface"
+      }`}
     >
       <span
         aria-hidden
-        className={`inline-block size-3.5 rounded-full border border-texte-3 bg-surface transition-transform duration-150 ease-out motion-reduce:transition-none ${actif ? "translate-x-[18px]" : "translate-x-[2px]"}`}
+        className={`inline-block size-3.5 rounded-full transition-transform duration-150 ease-out motion-reduce:transition-none ${actif ? "translate-x-[18px] bg-surface" : "translate-x-[2px] bg-texte-2"}`}
       />
     </button>
   );
@@ -51,10 +54,10 @@ export function Cadenas({ raison }: { raison: string }) {
 /** Une section de l'éditeur : un filet, un titre de 20 px, et son contenu. Se lit comme un document. */
 export function Section({ id, titre, aide, children }: { id: string; titre: string; aide?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-titre`} className="scroll-mt-6 border-t border-filet py-6 first:border-t-0 first:pt-0">
+    <section id={id} aria-labelledby={`${id}-titre`} className="scroll-mt-6 border-t border-filet py-8 first:border-t-0 first:pt-0 last:pb-0">
       <h2 id={`${id}-titre`} className="text-lg font-semibold">{titre}</h2>
-      {aide ? <p className="mt-1 max-w-[70ch] text-sm text-texte-3">{aide}</p> : null}
-      <div className="mt-4">{children}</div>
+      {aide ? <p className="mt-1 max-w-[68ch] text-sm text-texte-3">{aide}</p> : null}
+      <div className="mt-5">{children}</div>
     </section>
   );
 }

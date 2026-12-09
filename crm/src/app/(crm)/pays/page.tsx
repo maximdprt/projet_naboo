@@ -3,11 +3,22 @@ import { createClient, verifier } from "@/lib/supabase/server";
 import { bandePays, perimetre } from "@/lib/bande";
 import { dateIlYa, estReserve } from "@/lib/comptes";
 import { aujourdhui, estOuvert, formatEur, formatNombre, lirePays, valeurPonderee } from "@/lib/naboo";
-import { EnTete, EtatVide, Panneau } from "@/components/ui";
+import { classeBoutonSecondaire, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
 import { BarreFiltres } from "@/components/barre-filtres";
 import { Pastille } from "@/components/bande-pays";
 
 export const metadata = { title: "Pays | Naboo CRM" };
+
+const nomsPays = new Intl.DisplayNames("fr", { type: "region" });
+/** Nom du pays en français à partir du code ISO (« DE » : Allemagne), ou rien si le code est inconnu. */
+function nomPays(code: string): string | null {
+  try {
+    const nom = nomsPays.of(code);
+    return nom && nom !== code ? nom : null;
+  } catch {
+    return null;
+  }
+}
 
 type LignePays = {
   pays: string;
@@ -89,63 +100,95 @@ export default async function PagePays({ searchParams }: PageProps<"/pays">) {
   const affichees = toutes.filter((l) => (!seulementAOuvrir || l.aOuvrir.length > 0) && (!q || l.pays.includes(q)));
   const caMax = Math.max(...toutes.map((l) => l.ca), 1);
   const caTotal = toutes.reduce((s, l) => s + l.ca, 0);
+  const paysAvecCa = toutes.filter((l) => l.ca > 0).length;
+  const paysAOuvrir = toutes.filter((l) => l.aOuvrir.length > 0).length;
+  const filtre = seulementAOuvrir || q;
 
   return (
     <>
-      <EnTete
-        titre="Pays"
-        question={`Combien chaque pays rapporte-t-il, et où ouvrir ensuite ? ${formatEur(caTotal)} de CA sur 12 mois, dans ${toutes.filter((l) => l.ca > 0).length} pays.`}
-      />
+      <PhraseReponse
+        className="mb-6"
+        question="Combien chaque pays rapporte-t-il, et où ouvrir ensuite ?"
+        complement={
+          paysAOuvrir ? (
+            <p>
+              {formatNombre(paysAOuvrir)} {paysAOuvrir > 1 ? "pays comptent" : "pays compte"} au moins un groupe à ouvrir.
+            </p>
+          ) : null
+        }
+      >
+        <span className="whitespace-nowrap">{formatEur(caTotal)}</span> de chiffre d&apos;affaires sur 12 mois, dans {formatNombre(paysAvecCa)} pays.
+      </PhraseReponse>
       <BarreFiltres recherche={{ libelle: "Code pays", placeholder: "ex. DE" }} cases={[{ nom: "ouvrir", libelle: "Avec des groupes à ouvrir" }]} />
       <Panneau sansMarge>
         {affichees.length === 0 ? (
-          <EtatVide titre="Aucun pays" texte="Retirer un filtre." />
+          <EtatVide
+            titre={filtre ? "Aucun pays pour ces filtres" : "Aucun pays renseigné"}
+            texte={
+              filtre
+                ? "Le code pays s'écrit en deux lettres, par exemple DE ou US."
+                : "Renseigner le pays des comptes, des deals et des événements pour remplir ce tableau."
+            }
+            action={
+              filtre ? (
+                <Link href="/pays" scroll={false} className={classeBoutonSecondaire}>
+                  Voir tous les pays
+                </Link>
+              ) : undefined
+            }
+          />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
-                  <th scope="col" className="pl-4 font-semibold">Pays</th>
-                  <th scope="col" className="w-[220px] font-semibold">CA 12 mois (lieu de l&apos;événement)</th>
-                  <th scope="col" className="text-right font-semibold">Volume réservé</th>
-                  <th scope="col" className="text-right font-semibold">Comptes, clients</th>
-                  <th scope="col" className="text-right font-semibold">Pipeline pondéré</th>
-                  <th scope="col" className="font-semibold">Groupes à ouvrir</th>
+                  <th scope="col" className="pl-4 pr-3 font-semibold">Pays</th>
+                  <th scope="col" className="w-[140px] pr-4 font-semibold xl:w-[200px] xl:pr-6">CA sur 12 mois</th>
+                  <th scope="col" className="pr-4 text-right font-semibold xl:pr-6">Volume réservé</th>
+                  <th scope="col" className="pr-4 text-right font-semibold xl:pr-6">Comptes</th>
+                  <th scope="col" className="pr-4 text-right font-semibold xl:pr-6">Pipeline pondéré</th>
+                  <th scope="col" className="pr-4 font-semibold xl:pr-6">Groupes à ouvrir</th>
                   <th scope="col" className="pr-4 text-right font-semibold">Leads</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-filet">
                 {affichees.map((l) => (
-                  <tr key={l.pays} className="h-12 hover:bg-fond/60">
-                    <td className="pl-4 pr-3">
-                      <Link href={`/comptes?pays=${l.pays}`} className="inline-flex items-center gap-2 font-semibold hover:underline">
+                  <tr key={l.pays} className="h-14 transition-colors duration-150 hover:bg-fond/60">
+                    <th scope="row" className="pl-4 pr-3 text-left font-normal">
+                      <Link href={`/comptes?pays=${l.pays}`} className="group inline-flex items-center gap-2.5">
                         <Pastille pays={l.pays} etat={l.couverts.length ? "contrat" : l.enNego.length ? "nego" : "ouvrir"} />
+                        <span className="whitespace-nowrap font-semibold group-hover:underline">{nomPays(l.pays) ?? l.pays}</span>
                       </Link>
-                    </td>
-                    <td className="py-2 pr-3">
-                      <p className="nums font-semibold">{formatEur(l.ca)}</p>
-                      <div className="relative mt-1 h-1.5 rounded-ctl bg-fond" aria-hidden>
-                        <div className="absolute inset-y-0 left-0 rounded-ctl border border-realise-texte bg-realise" style={{ width: `${(l.ca / caMax) * 100}%` }} />
+                    </th>
+                    <td className="py-2 pr-4 xl:pr-6">
+                      <p className={`nums font-semibold ${l.ca ? "" : "text-texte-2"}`}>{formatEur(l.ca)}</p>
+                      <div className="mt-1.5 h-1.5" aria-hidden>
+                        {l.ca > 0 ? (
+                          <div className="h-full rounded-ctl border border-realise-texte bg-realise" style={{ width: `${Math.max((l.ca / caMax) * 100, 2)}%` }} />
+                        ) : null}
                       </div>
                     </td>
-                    <td className="nums pr-3 text-right text-texte-2">
-                      {formatEur(l.volume)}
-                      <p className="text-xs">
-                        {formatNombre(l.evenements)} {l.evenements > 1 ? "événements" : "événement"}
+                    <td className="whitespace-nowrap pr-4 text-right xl:pr-6">
+                      <p className="nums text-texte">{formatEur(l.volume)}</p>
+                      <p className="text-xs text-texte-3">
+                        <span className="nums">{formatNombre(l.evenements)}</span> {l.evenements > 1 ? "événements" : "événement"}
                       </p>
                     </td>
-                    <td className="nums pr-3 text-right">
-                      {l.comptes}, {l.clients}
+                    <td className="whitespace-nowrap pr-4 text-right xl:pr-6">
+                      <p className="nums">{formatNombre(l.comptes)}</p>
+                      <p className="text-xs text-texte-3">
+                        dont <span className="nums">{formatNombre(l.clients)}</span> {l.clients > 1 ? "clients" : "client"}
+                      </p>
                     </td>
-                    <td className="nums pr-3 text-right">{l.pipeline ? formatEur(l.pipeline) : ""}</td>
-                    <td className="py-2 pr-3">
+                    <td className="nums whitespace-nowrap pr-4 text-right xl:pr-6">{l.pipeline ? formatEur(l.pipeline) : <span className="text-texte-2">Aucun</span>}</td>
+                    <td className="py-2 pr-4 xl:pr-6">
                       {l.aOuvrir.length ? (
                         <div className="flex flex-wrap gap-1">
                           {l.aOuvrir.map((g) => (
                             <Link
                               key={g.id}
                               href={`/comptes/${g.id}`}
-                              className="rounded-ctl border border-ouvrir-texte px-1.5 py-0.5 text-xs font-semibold text-ouvrir-texte hover:bg-ouvrir-clair"
+                              className="inline-flex h-6 items-center rounded-ctl border border-ouvrir-texte bg-surface px-2 text-xs font-semibold text-ouvrir-texte transition-colors duration-150 hover:bg-ouvrir-clair"
                             >
                               {g.nom}
                             </Link>
@@ -155,9 +198,13 @@ export default async function PagePays({ searchParams }: PageProps<"/pays">) {
                         <span className="text-xs text-texte-3">{l.couverts.length ? `Couvert : ${l.couverts.join(", ")}` : ""}</span>
                       )}
                     </td>
-                    <td className="nums pr-4 text-right">
-                      {l.leads}
-                      {l.leadsEnAttente ? <p className="text-xs font-semibold text-alerte">{l.leadsEnAttente} en attente</p> : null}
+                    <td className="pr-4 text-right">
+                      <p className="nums">{formatNombre(l.leads)}</p>
+                      {l.leadsEnAttente ? (
+                        <p className="whitespace-nowrap text-xs font-semibold text-alerte">
+                          <span className="nums">{formatNombre(l.leadsEnAttente)}</span> sans réponse
+                        </p>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -166,7 +213,7 @@ export default async function PagePays({ searchParams }: PageProps<"/pays">) {
           </div>
         )}
       </Panneau>
-      <p className="mt-3 text-xs text-texte-3">
+      <p className="mt-3 max-w-[880px] text-xs text-texte-3">
         CA : événements confirmés et livrés des 12 derniers mois, au pays du lieu. Pipeline pondéré : deals ouverts, montant réparti à parts égales entre les pays couverts.
       </p>
     </>

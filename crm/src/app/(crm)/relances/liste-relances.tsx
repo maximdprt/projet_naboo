@@ -44,7 +44,7 @@ export function ListeRelances({ relances }: { relances: Relance[] }) {
                   <Badge ton={tonRegle[r.regle]}>{REGLES[r.regle].libelle}</Badge>
                   <span className="text-xs text-texte-3">{libelleUrgence[r.urgence]}</span>
                 </div>
-                <p className="mt-1 text-sm font-semibold">
+                <p className="mt-1.5 truncate text-sm font-semibold">
                   {r.companyId ? (
                     <Link href={`/comptes/${r.companyId}`} className="hover:underline">
                       {r.compte}
@@ -61,7 +61,7 @@ export function ListeRelances({ relances }: { relances: Relance[] }) {
               <div className="col-span-4 text-xs text-texte-3 md:col-span-2">
                 {r.responsable ?? <span className="font-semibold text-alerte">Sans responsable</span>}
               </div>
-              <div className="nums col-span-4 text-xs text-texte-3 md:col-span-2">{r.depuis}</div>
+              <div className="col-span-4 text-xs text-texte-3 md:col-span-2">{r.depuis}</div>
               <div className="nums col-span-4 text-right text-sm font-semibold md:col-span-1">{r.enJeu > 0 ? formatEur(r.enJeu) : ""}</div>
               <div className="col-span-12 flex justify-end gap-1.5 md:col-span-2">
                 <button type="button" className={classeBoutonPetit} aria-expanded={ouverte === r.cle} onClick={() => setOuverte(ouverte === r.cle ? null : r.cle)}>
@@ -70,7 +70,7 @@ export function ListeRelances({ relances }: { relances: Relance[] }) {
               </div>
             </div>
             {ouverte === r.cle ? (
-              <div className="animate-apparition mt-3 rounded-ctl border border-filet bg-fond p-3">
+              <div className="animate-apparition mt-3 max-w-[720px] rounded-ctl border border-filet bg-fond p-4">
                 <p className="text-xs text-texte-3">
                   À : {r.email ?? "aucune adresse connue"}
                   <br />

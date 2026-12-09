@@ -23,7 +23,7 @@ Le workflow de l'agent 1 est déjà créé dans notre n8n local : « Naboo : age
 
 | Credential | Type n8n | Valeur |
 |---|---|---|
-| Supabase Naboo (API) | Supabase API | Host `https://xyvffpguoavvhbwwubem.supabase.co` et la clé `service_role` (Supabase, Project Settings, API Keys). Elle contourne la RLS : elle reste dans n8n |
+| Supabase Naboo (API) | Supabase API | Host `https://xyvffpguoavvhbwwubem.supabase.co` et la clé `service_role` (Supabase, Project Settings, API Keys). Elle contourne la RLS : elle reste dans n8n . Dans notre n8n local : « Supabase account », créé le 9 décembre et branché sur les 20 nœuds Supabase des deux workflows |
 | Gemini (Header Auth) | Header Auth | Nom `x-goog-api-key`, valeur : la clé de Google AI Studio |
 | Slack Naboo | Slack API | Une app Slack avec les droits d'écriture et d'interaction ; canal `#agents-naboo` |
 | Gmail Naboo | Gmail OAuth2 | Une adresse de test (dans notre n8n local : « Gmail account », déjà branché) |

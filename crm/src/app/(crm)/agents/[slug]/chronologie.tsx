@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, CircleDashed, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronRight, CircleDashed, XCircle } from "lucide-react";
 import type { ReponseEssai } from "@/lib/agents/n8n";
 import type { SlugStudio } from "@/lib/agents/config";
 import { Badge } from "@/components/ui";
@@ -48,74 +48,87 @@ export function Chronologie({ slug, reponse, titre }: { slug: SlugStudio; repons
 
   return (
     <div>
-      {titre ? <p className="mb-2 text-sm font-semibold">{titre}</p> : null}
+      {titre ? <h3 className="mb-3 text-base font-semibold">{titre}</h3> : null}
       {reponse.avertissements_config?.length ? (
-        <p className="mb-3 rounded-ctl bg-ouvrir-clair px-3 py-2 text-xs text-ouvrir-texte">
+        <p className="mb-4 rounded-ctl border border-filet bg-fond px-3 py-2 text-xs text-texte-3">
           n8n a corrigé la configuration : {reponse.avertissements_config.join(" ; ")}.
         </p>
       ) : null}
-      <ol className="relative space-y-1 border-l border-filet pl-5">
-        {reponse.etapes.map((e) => (
-          <li key={e.nom} className="relative">
-            <span className="absolute -left-[27px] top-2.5 bg-surface"><Icone statut={e.statut} /></span>
-            <details className="group" open={e.nom === "Décision de Gemini" || e.nom === "Vérification" || e.nom === "Compte rendu de Gemini"}>
-              <summary className="flex cursor-pointer items-baseline gap-2 py-2 text-sm">
-                <span className="font-semibold">{e.nom}</span>
-                <span className="text-xs text-texte-3">{LIBELLE_STATUT[e.statut] ?? e.statut}</span>
-                <span className="nums ml-auto text-xs text-texte-2">{duree(e.duree_ms)}</span>
-              </summary>
-              <div className="pb-3 text-sm">
-                {e.nom === "Fiche calculée" && slug === "activation-des-contrats" ? (
-                  <p className="text-texte-3">
-                    Statut : {String(fiche.statut ?? "").replace("_", " ")}. Capture : {fiche.taux_capture_pct ?? 0} %.
-                    {fiche.pays_couverts_sans_evenement?.length ? ` Pays sans événement : ${fiche.pays_couverts_sans_evenement.join(", ")}.` : " Tous les pays couverts sont actifs."}
-                  </p>
-                ) : null}
-                {(e.nom === "Décision de Gemini" || e.nom === "Compte rendu de Gemini") && sortie ? (
-                  <Decision sortie={sortie} contact={contact ? `${contact.nom}${contact.poste ? `, ${contact.poste}` : ""}${contact.pays ? `, ${contact.pays}` : ""}` : null} email={email} />
-                ) : null}
-                {e.nom === "Vérification" && e.statut !== "ignorée" ? (
-                  <ul className="space-y-1">
-                    {CONTROLES[slug].map((c) => {
-                      const rate = erreurs.filter((x) => c.prefixes.some((p) => x.startsWith(p)));
-                      return (
-                        <li key={c.libelle} className="flex items-start gap-2">
-                          {rate.length ? <XCircle aria-hidden size={15} className="mt-0.5 shrink-0 text-alerte" /> : <CheckCircle2 aria-hidden size={15} className="mt-0.5 shrink-0 text-elan-texte" />}
-                          <span className={rate.length ? "text-alerte" : "text-texte-3"}>
-                            {c.libelle}
-                            {rate.length ? ` : ${rate.join(" ; ")}` : ""}
-                          </span>
-                        </li>
-                      );
-                    })}
-                    {erreurs.filter((x) => !CONTROLES[slug].some((c) => c.prefixes.some((p) => x.startsWith(p)))).map((x) => (
-                      <li key={x} className="flex items-start gap-2 text-alerte"><XCircle aria-hidden size={15} className="mt-0.5 shrink-0" />{x}</li>
-                    ))}
-                    {(reponse.verification?.corrections ?? []).map((x) => (
-                      <li key={x} className="text-ouvrir-texte">Correction proposée au commercial : {x}</li>
-                    ))}
-                  </ul>
-                ) : null}
-                {!["Fiche calculée", "Décision de Gemini", "Compte rendu de Gemini", "Vérification"].includes(e.nom) || (e.nom === "Décision de Gemini" && !sortie) ? (
-                  <pre className="max-h-60 overflow-auto rounded-ctl bg-fond p-2 font-mono text-xs">{JSON.stringify(e.donnees, null, 2)}</pre>
-                ) : null}
-              </div>
-            </details>
-          </li>
-        ))}
+      {/* Une étape par ligne : pastille d'état dans une colonne de 24 px, reliée à la suivante par un filet vertical. */}
+      <ol aria-label="Étapes de l'exécution">
+        {reponse.etapes.map((e, i) => {
+          const derniere = i === reponse.etapes.length - 1;
+          const echec = e.statut !== "ok" && e.statut !== "ignorée";
+          return (
+            <li key={e.nom} className="relative grid grid-cols-[24px_minmax(0,1fr)] gap-x-3">
+              <span aria-hidden className="relative flex justify-center pt-3">
+                <span className="relative z-10 flex bg-surface"><Icone statut={e.statut} /></span>
+                {!derniere ? <span className="absolute -bottom-3 left-1/2 top-7 w-px -translate-x-1/2 bg-filet" /> : null}
+              </span>
+              <details className="group min-w-0" open={e.nom === "Décision de Gemini" || e.nom === "Vérification" || e.nom === "Compte rendu de Gemini"}>
+                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-ctl text-sm hover:text-texte [&::-webkit-details-marker]:hidden">
+                  <span className="font-semibold">{e.nom}</span>
+                  <span className={`text-xs ${echec ? "font-semibold text-alerte" : "text-texte-3"}`}>
+                    <span className="sr-only">: étape </span>
+                    {LIBELLE_STATUT[e.statut] ?? e.statut}
+                  </span>
+                  <span className="nums ml-auto text-xs text-texte-2">{duree(e.duree_ms)}</span>
+                  <ChevronRight aria-hidden size={14} className="shrink-0 text-texte-2 transition-transform duration-150 ease-out group-open:rotate-90 motion-reduce:transition-none" />
+                </summary>
+                <div className={`text-sm ${derniere ? "pb-1" : "pb-4"}`}>
+                  {e.nom === "Fiche calculée" && slug === "activation-des-contrats" ? (
+                    <p className="text-texte-3">
+                      Statut : {String(fiche.statut ?? "").replace("_", " ")}. Capture : {fiche.taux_capture_pct ?? 0} %.
+                      {fiche.pays_couverts_sans_evenement?.length ? ` Pays sans événement : ${fiche.pays_couverts_sans_evenement.join(", ")}.` : " Tous les pays couverts sont actifs."}
+                    </p>
+                  ) : null}
+                  {(e.nom === "Décision de Gemini" || e.nom === "Compte rendu de Gemini") && sortie ? (
+                    <Decision sortie={sortie} contact={contact ? `${contact.nom}${contact.poste ? `, ${contact.poste}` : ""}${contact.pays ? `, ${contact.pays}` : ""}` : null} email={email} />
+                  ) : null}
+                  {e.nom === "Vérification" && e.statut !== "ignorée" ? (
+                    <ul className="space-y-1">
+                      {CONTROLES[slug].map((c) => {
+                        const rate = erreurs.filter((x) => c.prefixes.some((p) => x.startsWith(p)));
+                        return (
+                          <li key={c.libelle} className="flex items-start gap-2">
+                            {rate.length ? <XCircle aria-hidden size={15} className="mt-0.5 shrink-0 text-alerte" /> : <CheckCircle2 aria-hidden size={15} className="mt-0.5 shrink-0 text-elan-texte" />}
+                            <span className={rate.length ? "text-alerte" : "text-texte-3"}>
+                              {c.libelle}
+                              {rate.length ? ` : ${rate.join(" ; ")}` : ""}
+                            </span>
+                          </li>
+                        );
+                      })}
+                      {erreurs.filter((x) => !CONTROLES[slug].some((c) => c.prefixes.some((p) => x.startsWith(p)))).map((x) => (
+                        <li key={x} className="flex items-start gap-2 text-alerte"><XCircle aria-hidden size={15} className="mt-0.5 shrink-0" />{x}</li>
+                      ))}
+                      {(reponse.verification?.corrections ?? []).map((x) => (
+                        <li key={x} className="pl-[23px] text-texte-3">Correction proposée au commercial : {x}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {!["Fiche calculée", "Décision de Gemini", "Compte rendu de Gemini", "Vérification"].includes(e.nom) || (e.nom === "Décision de Gemini" && !sortie) ? (
+                    <pre className="max-h-60 overflow-auto rounded-ctl bg-fond p-3 font-mono text-xs leading-relaxed">{JSON.stringify(e.donnees, null, 2)}</pre>
+                  ) : null}
+                </div>
+              </details>
+            </li>
+          );
+        })}
       </ol>
 
-      <p className="nums mt-3 text-xs text-texte-3">
-        Latence {duree(reponse.latence_ms)}{reponse.jetons ? `, ${reponse.jetons.toLocaleString("fr-FR")} jetons` : ""}.
+      <p className="mt-4 border-t border-filet pt-3 text-xs text-texte-3">
+        Latence <span className="nums">{duree(reponse.latence_ms)}</span>
+        {reponse.jetons ? <>, <span className="nums">{reponse.jetons.toLocaleString("fr-FR")}</span> jetons</> : null}.
       </p>
       {reponse.comparaison ? (
-        <p className={`mt-1 text-sm font-semibold ${reponse.comparaison.reussi ? "text-elan-texte" : "text-alerte"}`}>
+        <p className={`mt-2 text-sm font-semibold ${reponse.comparaison.reussi ? "text-elan-texte" : "text-alerte"}`}>
           {reponse.comparaison.reussi ? "Conforme à l'attendu du cas." : `Écart avec l'attendu : ${reponse.comparaison.ecarts.join(" ; ")}`}
         </p>
       ) : null}
-      {reponse.erreur ? <p className="mt-1 text-sm font-semibold text-alerte">{reponse.erreur}</p> : null}
+      {reponse.erreur ? <p role="alert" className="mt-2 text-sm font-semibold text-alerte">{reponse.erreur}</p> : null}
       {reponse.prompt_envoye ? (
-        <details className="mt-3 rounded-ctl border border-filet">
+        <details className="mt-4 rounded-ctl border border-filet">
           <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Voir le prompt envoyé</summary>
           <div className="space-y-3 border-t border-filet px-3 py-3">
             <div>

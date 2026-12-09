@@ -22,14 +22,14 @@ export function FormulaireFiche({ slug, peutModifier, valeurs }: { slug: string;
 
   if (!peutModifier) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         {CHAMPS.map((c) => (
           <section key={c.nom} className="print:break-inside-avoid">
             <h3 className="text-sm font-semibold">{c.titre.replace(" (un par ligne)", "")}</h3>
             {c.nom === "beneficiaires" ? (
               <ul className="mt-1 list-disc pl-5 text-sm">{valeurs.beneficiaires.split("\n").filter(Boolean).map((b) => <li key={b}>{b}</li>)}</ul>
             ) : (
-              <p className="mt-1 whitespace-pre-wrap text-sm text-texte-3">{valeurs[c.nom] || "À compléter."}</p>
+              <p className={`mt-1 max-w-[72ch] whitespace-pre-wrap text-sm ${valeurs[c.nom] ? "text-texte-3" : "text-texte-2"}`}>{valeurs[c.nom] || "À compléter."}</p>
             )}
           </section>
         ))}
@@ -39,21 +39,21 @@ export function FormulaireFiche({ slug, peutModifier, valeurs }: { slug: string;
   }
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-5">
       {CHAMPS.map((c) => (
         <div key={c.nom} className="print:break-inside-avoid">
-          <label htmlFor={`fiche-${c.nom}`} className="text-sm font-semibold">{c.titre}</label>
+          <label htmlFor={`fiche-${c.nom}`} className="block text-sm font-semibold">{c.titre}</label>
           <textarea
             id={`fiche-${c.nom}`}
             name={c.nom}
             defaultValue={valeurs[c.nom]}
             rows={c.lignes}
-            className="mt-1 w-full rounded-ctl border border-filet bg-surface px-3 py-2 text-sm leading-relaxed hover:border-texte-2 print:border-0 print:p-0"
+            className="mt-2 block min-h-16 w-full resize-y rounded-ctl border border-filet bg-surface px-3 py-2 text-sm leading-relaxed field-sizing-content hover:border-texte-2 print:border-0 print:p-0"
           />
         </div>
       ))}
       <p className="text-sm"><span className="font-semibold">5. L&apos;owner</span> : voir en tête de fiche (changé par un admin dans Supabase).</p>
-      <div className="flex items-center gap-3 print:hidden">
+      <div className="flex items-center gap-3 border-t border-filet pt-5 print:hidden">
         <button type="submit" className={classeBoutonSecondaire} disabled={enCours}>{enCours ? "Enregistrement…" : "Enregistrer la fiche"}</button>
         {etat ? <span aria-live="polite" className={`text-sm font-semibold ${etat.ok ? "text-elan-texte" : "text-alerte"}`}>{etat.message}</span> : null}
       </div>

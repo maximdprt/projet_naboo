@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CircleAlert, XCircle } from "lucide-react";
+import { CheckCircle2, CircleAlert, X, XCircle } from "lucide-react";
 import {
   BORNES,
   DEFINITIONS_ACTIONS,
@@ -27,7 +27,7 @@ import {
   type SlugStudio,
 } from "@/lib/agents/config";
 import type { ResultatTests } from "@/lib/agents/donnees";
-import { classeBouton, classeBoutonPetit, classeBoutonSecondaire, classeChamp } from "@/components/ui";
+import { classeBouton, classeBoutonPetit, classeBoutonSecondaire, classeChamp, classeLibelle } from "@/components/ui";
 import { enregistrerBrouillon, lancerCas, publier, terminerTests, type RetourStudio } from "../actions";
 import { Cadenas, ChampNombre, Interrupteur, Section } from "./champs";
 import { PanneauEssai, type CasEssai } from "./essai";
@@ -160,22 +160,28 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
   return (
     <div className="grid gap-6 min-[1180px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="min-w-0">
-        <div className="rounded-panel border border-filet bg-surface px-5 py-5">
-          <p className="text-sm text-texte-3">
-            {base.statut === "brouillon" ? `Brouillon de la version ${base.numero}` : `Version ${base.numero} ${base.statut}`}
-            {base.note ? ` : ${base.note}` : ""}
+        <div className="rounded-panel border border-filet bg-surface p-6">
+          <p className="text-base">
+            <span className={`font-semibold ${base.statut === "brouillon" ? "text-cours" : ""}`}>
+              {base.statut === "brouillon" ? `Brouillon de la version ${base.numero}` : `Version ${base.numero} ${base.statut}`}
+            </span>
+            {base.note ? <span className="text-texte-3"> : {base.note}</span> : null}
           </p>
-          <nav aria-label="Sommaire de l'éditeur" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-b border-filet pb-4 text-sm">
-            {sommaire.map(([id, libelle]) => (
-              <a key={id} href={`#${id}`} className="text-texte-3 underline-offset-2 hover:text-texte hover:underline">{libelle}</a>
-            ))}
+          <nav aria-label="Sommaire de l'éditeur" className="mt-3 border-b border-filet pb-5">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              {sommaire.map(([id, libelle]) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="text-texte-3 underline underline-offset-4 hover:text-texte">{libelle}</a>
+                </li>
+              ))}
+            </ul>
           </nav>
 
-          <div className="pt-6">
+          <div className="pt-8">
             <Section id="modele" titre="Modèle" aide="Le modèle et sa température. Le modèle entre dans l'URL de l'appel n8n.">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="modele" className="mb-1 block text-xs font-semibold text-texte-3">Modèle</label>
+                  <label htmlFor="modele" className={classeLibelle}>Modèle</label>
                   <select id="modele" className={classeChamp} value={config.modele} disabled={lecture} onChange={(e) => maj((c) => void (c.modele = e.target.value))}>
                     {modeles.map((m) => <option key={m.modele} value={m.modele}>{m.modele}</option>)}
                     {!modeles.some((m) => m.modele === config.modele) ? <option value={config.modele}>{config.modele} (non autorisé)</option> : null}
@@ -196,7 +202,7 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
                     disabled={lecture}
                     aria-describedby="temperature-aide"
                     onChange={(e) => maj((c) => void (c.temperature = Math.round(Number(e.target.value) * 10) / 10))}
-                    className="w-full accent-[var(--color-texte)]"
+                    className="h-9 w-full accent-[var(--color-texte)]"
                   />
                   <p id="temperature-aide" className="mt-1 text-xs text-texte-2">0,2 conseillé : l&apos;agent doit répondre de la même façon aux mêmes cas.</p>
                 </div>
@@ -242,7 +248,7 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
                       disabled={lecture}
                       rows={Math.max(3, Math.ceil(k.texte.length / 90))}
                       onChange={(e) => maj((c) => void (c.connaissances[i].texte = e.target.value))}
-                      className="w-full rounded-ctl border border-filet bg-surface px-3 py-2 text-sm leading-relaxed hover:border-texte-2"
+                      className="block min-h-20 w-full resize-y rounded-ctl border border-filet bg-surface px-3 py-2 text-sm leading-relaxed field-sizing-content hover:border-texte-2"
                     />
                   </div>
                 ))}
@@ -256,13 +262,19 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
         </div>
 
         {barreVisible ? (
-          <div className="sticky bottom-0 z-10 -mx-1 mt-4 rounded-panel border border-filet bg-surface px-4 py-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <p className="nums mr-auto text-sm">
-                <span className="font-semibold">Brouillon de la version {brouillonNumero}</span>
-                {changements > 0 ? ` : ${changements} changement${changements > 1 ? "s" : ""} non enregistré${changements > 1 ? "s" : ""}` : " : enregistré"}
+          <div className="sticky bottom-3 z-10 mt-4 rounded-panel border border-texte-2 bg-surface px-4 py-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="mr-auto min-w-0 text-sm">
+                <span className="font-semibold text-cours">Brouillon de la version <span className="nums">{brouillonNumero}</span></span>
+                {changements > 0 ? (
+                  <span> : <span className="nums">{changements}</span> changement{changements > 1 ? "s" : ""} non enregistré{changements > 1 ? "s" : ""}</span>
+                ) : (
+                  <span className="text-texte-3"> : enregistré</span>
+                )}
                 {r && base.statut === "brouillon" && changements === 0 ? (
-                  <span className={r.reussis >= 9 && r.critiques_ok ? "text-elan-texte" : "text-alerte"}> ; tests : {r.reussis} sur {r.total}</span>
+                  <span className={r.reussis >= 9 && r.critiques_ok ? "text-elan-texte" : "text-alerte"}>
+                    {" "}; tests : <span className="nums">{r.reussis}</span> sur <span className="nums">{r.total}</span>
+                  </span>
                 ) : null}
               </p>
               {changements > 0 ? (
@@ -273,7 +285,8 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Ce qui change, en une phrase"
-                    className={`${classeChamp} w-64`}
+                    autoComplete="off"
+                    className={`${classeChamp} max-w-64`}
                   />
                   <button type="button" className={classeBoutonSecondaire} onClick={enregistrer} disabled={enCours || erreurs.length > 0 || !note.trim()}>
                     {enCours ? "Enregistrement…" : "Enregistrer le brouillon"}
@@ -285,20 +298,35 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
                 className={classeBoutonSecondaire}
                 onClick={lancerTests}
                 disabled={Boolean(tests) || changements > 0 || base.statut !== "brouillon"}
+                aria-busy={Boolean(tests)}
                 title={changements > 0 ? "Enregistre le brouillon d'abord" : undefined}
               >
-                {tests ? `Tests : ${tests.fait} sur ${tests.total}` : `Lancer les ${cas.filter((c) => c.actif).length} tests`}
+                {tests ? (
+                  <span className="text-cours">
+                    Tests : <span className="nums">{tests.fait}</span> sur <span className="nums">{tests.total}</span>
+                  </span>
+                ) : (
+                  `Lancer les ${cas.filter((c) => c.actif).length} tests`
+                )}
               </button>
-              <button type="button" className={classeBouton} onClick={publierVersion} disabled={enCours || Boolean(raisonPublier)} aria-describedby="raison-publier">
+              <button
+                type="button"
+                className={`${classeBouton} disabled:border-filet disabled:bg-fond disabled:text-texte-2 disabled:opacity-100`}
+                onClick={publierVersion}
+                disabled={enCours || Boolean(raisonPublier)}
+                aria-describedby={raisonPublier ? "raison-publier" : undefined}
+              >
                 Publier la version {brouillonNumero}
               </button>
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-x-4 text-xs">
-              {raisonPublier ? <span id="raison-publier" className="text-texte-3">{raisonPublier}</span> : null}
-              {erreurs.length > 0 ? <span role="alert" className="font-semibold text-alerte">{erreurs[0]}</span> : null}
-              {tests ? <span className="text-cours" aria-live="polite">Les tests appellent Gemini une fois par cas, deux cas à la fois.</span> : null}
-              {retour ? <span aria-live="polite" className={`font-semibold ${retour.ok ? "text-elan-texte" : "text-alerte"}`}>{retour.message}</span> : null}
-            </div>
+            {raisonPublier || erreurs.length > 0 || tests || retour ? (
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                {raisonPublier ? <span id="raison-publier" className="text-texte-3">{raisonPublier}</span> : null}
+                {erreurs.length > 0 ? <span role="alert" className="font-semibold text-alerte">{erreurs[0]}</span> : null}
+                {tests ? <span className="text-cours" aria-live="polite">Les tests appellent Gemini une fois par cas, deux cas à la fois.</span> : null}
+                {retour ? <span aria-live="polite" className={`font-semibold ${retour.ok ? "text-elan-texte" : "text-alerte"}`}>{retour.message}</span> : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -321,33 +349,47 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
 }
 
 // ─── Instructions : zone de prompt à chasse fixe, numéros de ligne, contrôle des sections ───────────
+/**
+ * La zone grandit avec son texte : hauteur = nombre de lignes, largeur = ligne la plus longue.
+ * Elle ne défile donc jamais elle-même ; c'est le cadre qui défile à l'horizontale, et la gouttière
+ * des numéros reste collée à gauche. Gouttière et zone partagent police, taille, interlignage (20 px) et marges.
+ */
 function EditeurPrompt({ valeur, lecture, onChange, publie }: { valeur: string; lecture: boolean; onChange: (v: string) => void; publie: string | null }) {
-  const lignes = valeur.split("\n").length;
+  const texte = valeur.split("\n");
+  const lignes = texte.length;
+  const plusLongue = Math.max(1, ...texte.map((l) => l.length));
   const presentes = sectionsDuPrompt(valeur);
-  const zone = useRef<HTMLTextAreaElement>(null);
+  const hauteur = `calc(${lignes} * 1.25rem + 1rem)`;
   return (
     <div>
-      <div className="flex overflow-hidden rounded-ctl border border-filet focus-within:border-texte-2">
-        <pre aria-hidden className="select-none border-r border-filet bg-fond px-2 py-2 text-right font-mono text-xs leading-5 text-texte-2">
+      <div className="flex overflow-x-auto overscroll-x-contain rounded-ctl border border-filet bg-surface focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-texte">
+        <pre
+          aria-hidden
+          style={{ height: hauteur }}
+          className="sticky left-0 z-10 shrink-0 select-none border-r border-filet bg-fond py-2 pl-3 pr-2 text-right font-mono text-xs leading-5 text-texte-2"
+        >
           {Array.from({ length: lignes }, (_, i) => i + 1).join("\n")}
         </pre>
         <label htmlFor="prompt" className="sr-only">Prompt système</label>
         <textarea
           id="prompt"
-          ref={zone}
           value={valeur}
           disabled={lecture}
           spellCheck={false}
+          autoComplete="off"
           rows={lignes}
           wrap="off"
           aria-describedby="prompt-compteurs prompt-sections"
           onChange={(e) => onChange(e.target.value)}
-          className="min-w-0 flex-1 resize-none overflow-x-auto whitespace-pre bg-surface px-3 py-2 font-mono text-xs leading-5 outline-none"
+          // Le cadre porte l'anneau de focus (focus-within) : celui de la zone serait rogné par le défilement.
+          style={{ height: hauteur, width: `calc(${plusLongue + 2}ch + 2rem)`, outline: "none" }}
+          className="block shrink-0 grow resize-none overflow-hidden whitespace-pre bg-surface px-4 py-2 font-mono text-xs leading-5 text-texte disabled:text-texte-3"
         />
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <p id="prompt-compteurs" className={`nums ${valeur.length > PROMPT_MAX_CARACTERES ? "font-semibold text-alerte" : "text-texte-3"}`}>
-          {valeur.length.toLocaleString("fr-FR")} caractères sur {PROMPT_MAX_CARACTERES.toLocaleString("fr-FR")}, environ {estimationJetons(valeur).toLocaleString("fr-FR")} jetons (estimation)
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+        <p id="prompt-compteurs" className={valeur.length > PROMPT_MAX_CARACTERES ? "font-semibold text-alerte" : "text-texte-3"}>
+          <span className="nums">{valeur.length.toLocaleString("fr-FR")}</span> caractères sur <span className="nums">{PROMPT_MAX_CARACTERES.toLocaleString("fr-FR")}</span>, environ{" "}
+          <span className="nums">{estimationJetons(valeur).toLocaleString("fr-FR")}</span> jetons (estimation)
         </p>
         {publie !== null && publie !== valeur && !lecture ? (
           <button type="button" className={classeBoutonPetit} onClick={() => onChange(publie)}>Revenir au texte publié</button>
@@ -526,7 +568,7 @@ function SectionGardeFous({ slug, config, lecture, maj }: { slug: SlugStudio; co
       </div>
 
       <div className="mt-6">
-        <p className="text-sm font-semibold">Mots interdits</p>
+        <h3 className="text-sm font-semibold">Mots interdits</h3>
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Mots interdits">
           {MOTS_INTERDITS_BASE.map((m) => (
             <li key={m} className="inline-flex h-7 items-center gap-1 rounded-ctl bg-fond px-2 text-xs text-texte-3" title="Liste de base : verrouillée">
@@ -537,9 +579,9 @@ function SectionGardeFous({ slug, config, lecture, maj }: { slug: SlugStudio; co
             <li key={m} className="inline-flex h-7 items-center gap-1 rounded-ctl border border-filet bg-surface pl-2 text-xs font-semibold">
               {m}
               {!lecture ? (
-                <button type="button" aria-label={`Retirer ${m}`} className="h-full px-1.5 text-texte-3 hover:text-texte"
+                <button type="button" aria-label={`Retirer ${m}`} className="inline-flex h-full items-center rounded-r-ctl px-1.5 text-texte-3 hover:bg-fond hover:text-texte"
                   onClick={() => maj((c) => void c.garde_fous.mots_interdits_ajoutes.splice(i, 1))}>
-                  ×
+                  <X aria-hidden size={12} strokeWidth={2} />
                 </button>
               ) : null}
             </li>
@@ -549,7 +591,7 @@ function SectionGardeFous({ slug, config, lecture, maj }: { slug: SlugStudio; co
         {!lecture ? (
           <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); ajouter(); }}>
             <label htmlFor="mot-interdit" className="sr-only">Ajouter un mot interdit</label>
-            <input id="mot-interdit" value={nouveau} onChange={(e) => setNouveau(e.target.value)} placeholder="Ajouter un mot (par exemple promotion)" className={`${classeChamp} max-w-72`} />
+            <input id="mot-interdit" value={nouveau} onChange={(e) => setNouveau(e.target.value)} placeholder="Ajouter un mot (par exemple promotion)" autoComplete="off" className={`${classeChamp} max-w-72`} />
             <button type="submit" className={classeBoutonSecondaire}>Ajouter</button>
           </form>
         ) : null}
@@ -557,7 +599,7 @@ function SectionGardeFous({ slug, config, lecture, maj }: { slug: SlugStudio; co
       </div>
 
       <div className="mt-6">
-        <p className="text-sm font-semibold">Toujours actifs</p>
+        <h3 className="text-sm font-semibold">Toujours actifs</h3>
         <ul className="mt-2 space-y-1.5">
           {[
             "Validation humaine : rien ne part et rien n'est écrit sans un oui dans Slack.",
@@ -588,7 +630,7 @@ function SectionDeclencheurs({ slug, config, lecture, maj }: { slug: SlugStudio;
             {v.jour !== undefined ? (
               <>
                 <label className="sr-only" htmlFor={`${cle}-jour`}>Jour</label>
-                <select id={`${cle}-jour`} value={v.jour} disabled={lecture || !v.actif} className={`${classeChamp} w-32`}
+                <select id={`${cle}-jour`} value={v.jour} disabled={lecture || !v.actif} className={`${classeChamp} max-w-32`}
                   onChange={(e) => maj((c) => void ((c.declencheurs as typeof d)[cle].jour = e.target.value))}>
                   {JOURS_SEMAINE.map((j) => <option key={j} value={j}>{j}</option>)}
                 </select>
@@ -597,7 +639,7 @@ function SectionDeclencheurs({ slug, config, lecture, maj }: { slug: SlugStudio;
             {v.heure !== undefined ? (
               <>
                 <label className="sr-only" htmlFor={`${cle}-heure`}>Heure</label>
-                <input id={`${cle}-heure`} type="time" value={v.heure} disabled={lecture || !v.actif} step={60 * pas} className={`${classeChamp} nums w-28`}
+                <input id={`${cle}-heure`} type="time" value={v.heure} disabled={lecture || !v.actif} step={60 * pas} className={`${classeChamp} nums max-w-28`}
                   onChange={(e) => maj((c) => void ((c.declencheurs as typeof d)[cle].heure = e.target.value))} />
               </>
             ) : null}

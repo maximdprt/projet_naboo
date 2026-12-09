@@ -20,6 +20,7 @@ export function FormulaireConnexion({ suite }: { suite: string }) {
         required
         autoComplete="email"
         placeholder="prenom.nom@naboo.com"
+        spellCheck={false}
         className={classeChamp}
       />
       <div className="mt-4">

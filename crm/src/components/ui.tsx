@@ -1,24 +1,53 @@
 import type { ReactNode } from "react";
 
 /** Bouton principal : un seul par écran. Fond lime, texte encre, bord 1 px vert foncé (3:1). */
-export const classeBouton =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-elan-texte bg-elan px-3 text-sm font-semibold text-texte hover:bg-[#b3e64a] disabled:opacity-60";
-export const classeBoutonSecondaire =
-  "inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-filet bg-surface px-3 text-sm font-semibold text-texte hover:border-texte-2 disabled:opacity-60";
-export const classeBoutonPetit =
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-ctl border border-filet bg-surface px-2.5 text-xs font-semibold text-texte hover:border-texte-2 disabled:opacity-60";
+const etatsBouton =
+  "transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60";
+export const classeBouton = `inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-elan-texte bg-elan px-3 text-sm font-semibold text-texte hover:bg-[#b3e64a] ${etatsBouton}`;
+/** Bouton secondaire : contour filet, texte encre. */
+export const classeBoutonSecondaire = `inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-filet bg-surface px-3 text-sm font-semibold text-texte hover:border-texte-2 ${etatsBouton}`;
+export const classeBoutonPetit = `inline-flex h-8 items-center justify-center gap-1.5 rounded-ctl border border-filet bg-surface px-2.5 text-xs font-semibold text-texte hover:border-texte-2 ${etatsBouton}`;
 export const classeChamp =
-  "h-9 w-full rounded-ctl border border-filet bg-surface px-2.5 text-sm text-texte placeholder:text-texte-2 hover:border-texte-2";
+  "h-9 w-full rounded-ctl border border-filet bg-surface px-2.5 text-sm text-texte transition-colors duration-150 ease-out placeholder:text-texte-2 hover:border-texte-2 focus-visible:border-texte disabled:cursor-not-allowed disabled:bg-fond disabled:text-texte-2";
 export const classeLibelle = "mb-1 block text-xs font-semibold text-texte-3";
 
 export function EnTete({ titre, question, actions }: { titre: string; question: string; actions?: ReactNode }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
+      <div className="max-w-[760px]">
         <h1 className="text-xl font-semibold">{titre}</h1>
         <p className="mt-1 text-sm text-texte-2">{question}</p>
       </div>
       {actions ? <div className="flex flex-wrap items-end gap-2">{actions}</div> : null}
+    </header>
+  );
+}
+
+/**
+ * En-tête « phrase-réponse » (DESIGN.md) : la question en petit, puis la réponse chiffrée en 28 px
+ * (40 px au-delà de 1280 px). Elle répond avant tout le reste. Pas de .nums sur la phrase.
+ */
+export function PhraseReponse({
+  question,
+  children,
+  complement,
+  actions,
+  className = "",
+}: {
+  question: string;
+  children: ReactNode;
+  complement?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <header className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-4 ${className}`}>
+      <div className="max-w-[880px]">
+        <p className="text-sm text-texte-2">{question}</p>
+        <h1 className="mt-2 text-xl font-semibold xl:text-2xl">{children}</h1>
+        {complement ? <div className="mt-3 text-sm text-texte-3">{complement}</div> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-end gap-3">{actions}</div> : null}
     </header>
   );
 }
@@ -39,7 +68,7 @@ export function Panneau({
   return (
     <section className={`rounded-panel border border-filet bg-surface ${className}`}>
       {titre ? (
-        <div className="flex min-h-12 items-center justify-between gap-3 border-b border-filet px-4 py-2">
+        <div className="flex min-h-12 items-center justify-between gap-3 border-b border-filet px-4 py-3">
           <h2 className="text-base font-semibold">{titre}</h2>
           {action}
         </div>
@@ -96,17 +125,19 @@ export function BadgePriorite({ priorite }: { priorite: string | null }) {
   return <span className={`nums inline-flex h-6 items-center rounded-ctl px-2 text-xs font-semibold ${classe}`}>{p}</span>;
 }
 
-export function EtatVide({ titre, texte }: { titre: string; texte: string }) {
+/** État vide : ce qui se passe, puis une seule action pour en sortir (facultative). */
+export function EtatVide({ titre, texte, action }: { titre: string; texte: string; action?: ReactNode }) {
   return (
-    <div className="px-4 py-10 text-center">
-      <p className="text-sm font-semibold">{titre}</p>
+    <div className="mx-auto max-w-[440px] px-4 py-12 text-center">
+      <p className="text-base font-semibold">{titre}</p>
       <p className="mt-1 text-sm text-texte-2">{texte}</p>
+      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
   );
 }
 
 export function Squelette({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={`rounded-ctl bg-filet/70 ${className}`} />;
+  return <div aria-hidden className={`rounded-ctl bg-filet/60 ${className}`} />;
 }
 
 export function SqueletteTableau({ lignes = 6 }: { lignes?: number }) {
@@ -114,9 +145,9 @@ export function SqueletteTableau({ lignes = 6 }: { lignes?: number }) {
     <div className="divide-y divide-filet">
       {Array.from({ length: lignes }).map((_, i) => (
         <div key={i} className="flex h-11 items-center gap-4 px-4">
-          <Squelette className="h-3 w-40" />
+          <Squelette className={`h-3 ${i % 3 === 1 ? "w-48" : i % 3 === 2 ? "w-32" : "w-40"}`} />
           <Squelette className="h-3 w-24" />
-          <Squelette className="ml-auto h-3 w-20" />
+          <Squelette className="ml-auto h-3 w-16" />
         </div>
       ))}
     </div>

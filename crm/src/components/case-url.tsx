@@ -12,7 +12,7 @@ export function CaseUrl({ nom, libelle }: { nom: string; libelle: string }) {
   const coche = params.get(nom) === "1";
 
   return (
-    <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-ctl border border-filet bg-surface px-3 text-sm hover:border-texte-2">
+    <label className="inline-flex h-9 cursor-pointer select-none items-center gap-2 rounded-ctl border border-filet bg-surface px-3 text-sm transition-colors duration-150 ease-out hover:border-texte-2 has-checked:border-texte">
       <input
         type="checkbox"
         checked={coche}

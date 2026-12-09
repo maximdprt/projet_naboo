@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { X } from "lucide-react";
 import { createClient, verifier } from "@/lib/supabase/server";
-import { Badge, classeChamp, classeLibelle, classeBoutonPetit, EtatVide } from "@/components/ui";
+import { Badge, classeBoutonSecondaire, classeChamp, classeLibelle, EtatVide } from "@/components/ui";
 import { dateEtHeure, duree, STATUTS_ACTION } from "@/lib/agents/format";
 
 type Sp = Record<string, string | string[] | undefined>;
@@ -59,48 +59,52 @@ export async function OngletJournal({ slug, nomJournal, sp }: { slug: string; no
   return (
     <div className="grid gap-6 min-[1180px]:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
-        <p className="nums mb-4 text-lg font-semibold">{phrase}</p>
-        <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
+        <p className="mb-4 max-w-[72ch] text-base font-semibold">{phrase}</p>
+        <form method="get" className="mb-6 flex flex-wrap items-end gap-3">
           <input type="hidden" name="onglet" value="journal" />
-          <div>
+          <div className="w-48">
             <label htmlFor="j-statut" className={classeLibelle}>Statut</label>
-            <select id="j-statut" name="statut" defaultValue={statut} className={`${classeChamp} w-48`}>
+            <select id="j-statut" name="statut" defaultValue={statut} className={classeChamp}>
               <option value="">Tous</option>
               {Object.entries(STATUTS_ACTION).map(([v, s]) => <option key={v} value={v}>{s.libelle}</option>)}
             </select>
           </div>
-          <div>
+          <div className="w-48">
             <label htmlFor="j-periode" className={classeLibelle}>Période</label>
-            <select id="j-periode" name="periode" defaultValue={periode} className={`${classeChamp} w-44`}>
+            <select id="j-periode" name="periode" defaultValue={periode} className={classeChamp}>
               {Object.entries(PERIODES).map(([v, p]) => <option key={v} value={v}>{p.libelle}</option>)}
             </select>
           </div>
-          <div>
+          <div className="w-56">
             <label htmlFor="j-compte" className={classeLibelle}>Compte</label>
-            <select id="j-compte" name="compte" defaultValue={compte ?? ""} className={`${classeChamp} w-52`}>
+            <select id="j-compte" name="compte" defaultValue={compte ?? ""} className={classeChamp}>
               <option value="">Tous</option>
               {comptes.map(([id, nom]) => <option key={id} value={id}>{nom}</option>)}
             </select>
           </div>
-          <button type="submit" className={classeBoutonPetit}>Filtrer</button>
+          <button type="submit" className={classeBoutonSecondaire}>Filtrer</button>
         </form>
 
         <div className="rounded-panel border border-filet bg-surface">
           {lignes.length === 0 ? (
-            <EtatVide titre="Aucune proposition" texte="Le journal se remplit dès que n8n exécute la version publiée de l'agent." />
+            <EtatVide
+              titre="Aucune proposition"
+              texte={statut || compte || periode !== "30j" ? "Aucune proposition ne correspond à ces filtres." : "Le journal se remplit dès que n8n exécute la version publiée de l'agent."}
+              action={statut || compte || periode !== "30j" ? <Link href={`/agents/${slug}?onglet=journal`} className="text-sm font-semibold underline underline-offset-2">Retirer les filtres</Link> : undefined}
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-sm">
                 <caption className="sr-only">Journal des propositions de l&apos;agent</caption>
                 <thead>
                   <tr className="border-b border-filet text-left text-xs text-texte-3">
-                    <th scope="col" className="px-4 py-2 font-semibold">Date</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Compte</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Action</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Statut</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Décidé par</th>
-                    <th scope="col" className="px-3 py-2 font-semibold">Version</th>
-                    <th scope="col" className="px-4 py-2 text-right font-semibold">Latence</th>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">Date</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Compte</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Action</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Statut</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Décidé par</th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">Version</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-semibold">Latence</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-filet">
@@ -109,13 +113,20 @@ export async function OngletJournal({ slug, nomJournal, sp }: { slug: string; no
                     const details = (l.details ?? {}) as Record<string, unknown>;
                     return (
                       <tr key={l.action_id} className={`relative h-11 hover:bg-fond ${l.action_id === ouverte ? "bg-fond" : ""}`}>
-                        <td className="nums px-4">
-                          <Link href={lien({ action: l.action_id })} scroll={false} className="after:absolute after:inset-0 after:content-['']">{dateEtHeure(l.created_at)}</Link>
+                        <td className="nums whitespace-nowrap px-4">
+                          <Link
+                            href={lien({ action: l.action_id })}
+                            scroll={false}
+                            aria-current={l.action_id === ouverte ? "true" : undefined}
+                            className="font-semibold underline-offset-2 after:absolute after:inset-0 after:content-[''] hover:underline"
+                          >
+                            {dateEtHeure(l.created_at)}
+                          </Link>
                         </td>
                         <td className="px-3">{(l.companies as { nom: string } | null)?.nom ?? "—"}</td>
                         <td className="px-3 font-mono text-xs">{l.action ?? "—"}</td>
                         <td className="px-3"><Badge ton={s.ton}>{s.libelle}</Badge></td>
-                        <td className="px-3 text-texte-3">{l.decided_by ?? "—"}</td>
+                        <td className="max-w-48 truncate px-3 text-texte-3">{l.decided_by ?? "—"}</td>
                         <td className="nums px-3 text-texte-3">{details.version_id ? `id ${details.version_id}` : "—"}</td>
                         <td className="nums px-4 text-right text-texte-3">{duree(l.latency_ms)}</td>
                       </tr>
@@ -130,9 +141,9 @@ export async function OngletJournal({ slug, nomJournal, sp }: { slug: string; no
 
       {detail ? (
         <aside aria-label="Détail de la proposition" className="w-full rounded-panel border border-filet bg-surface min-[1180px]:sticky min-[1180px]:top-6 min-[1180px]:w-[420px] min-[1180px]:self-start">
-          <div className="flex items-center justify-between border-b border-filet px-4 py-3">
+          <div className="flex items-center justify-between gap-3 border-b border-filet px-4 py-3">
             <h2 className="text-base font-semibold">Proposition du {dateEtHeure(detail.created_at)}</h2>
-            <Link href={lien({ action: null })} scroll={false} aria-label="Fermer le détail" className="rounded-ctl p-1 text-texte-3 hover:text-texte"><X aria-hidden size={18} /></Link>
+            <Link href={lien({ action: null })} scroll={false} aria-label="Fermer le détail" className="inline-flex size-8 shrink-0 items-center justify-center rounded-ctl text-texte-3 hover:bg-fond hover:text-texte"><X aria-hidden size={16} /></Link>
           </div>
           <DetailAction detail={detail} />
           {detail.company_id ? (
@@ -170,10 +181,13 @@ function DetailAction({ detail }: { detail: { details: unknown; tokens: number |
           <p className="text-texte-3">Tous les contrôles du code passent.</p>
         )}
       </div>
-      <p className="nums text-xs text-texte-3">Latence {duree(detail.latency_ms)}{detail.tokens ? `, ${detail.tokens} jetons` : ""}. Version id {String(d.version_id ?? "inconnue")}.</p>
+      <p className="text-xs text-texte-3">
+        Latence <span className="nums">{duree(detail.latency_ms)}</span>
+        {detail.tokens ? <>, <span className="nums">{detail.tokens.toLocaleString("fr-FR")}</span> jetons</> : null}. Version id <span className="nums">{String(d.version_id ?? "inconnue")}</span>.
+      </p>
       <details>
         <summary className="cursor-pointer text-xs font-semibold text-texte-3">Sortie complète</summary>
-        <pre className="mt-2 max-h-80 overflow-auto rounded-ctl bg-fond p-2 font-mono text-xs">{JSON.stringify(d, null, 2)}</pre>
+        <pre className="mt-2 max-h-80 overflow-auto rounded-ctl bg-fond p-3 font-mono text-xs leading-relaxed">{JSON.stringify(d, null, 2)}</pre>
       </details>
     </div>
   );

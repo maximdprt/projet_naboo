@@ -15,11 +15,12 @@ import {
   PLAN_EXPANSION_CA,
 } from "@/lib/naboo";
 import { calculerObjectif } from "@/lib/objectif";
-import { classeBouton, Panneau } from "@/components/ui";
+import { classeBouton, Panneau, PhraseReponse } from "@/components/ui";
 
 export const metadata = { title: "Objectif 2027 | Naboo CRM" };
 
-const pct = (v: number) => `${Math.min(100, (v / OBJECTIF_CA) * 100)}%`;
+/** Position en % sur une échelle de 0 à max, bornée à 100. */
+const pctSur = (v: number, max: number) => Math.max(0, Math.min(100, (v / max) * 100));
 
 export default async function PageObjectif() {
   const supabase = await createClient();
@@ -27,54 +28,65 @@ export default async function PageObjectif() {
   const companies = verifier(rc, "comptes");
   const o = calculerObjectif(companies, verifier(rd, "deals"), verifier(re, "événements"));
   const nbGroupes = companies.filter((c) => c.filiale === null).length;
-  const suivi = o.signeAnnuel + o.pondereNego;
   const tropPetit = o.part < 0.03;
   const parMois = Math.round(o.rythme.parMois);
 
   return (
     <div className="grid grid-cols-12 gap-6">
-      <header className="col-span-12 max-w-[920px]">
-        <p className="text-sm text-texte-2">Où en est-on du ×10, et d&apos;où viendra la suite ?</p>
-        <h1 className="nums mt-2 text-xl font-semibold xl:text-2xl">
-          Objectif {ANNEE_OBJECTIF} : {montantEnLettres(OBJECTIF_CA)} de chiffre d&apos;affaires. Le CRM suit aujourd&apos;hui {formatEur(o.signeAnnuel)} de
-          chiffre d&apos;affaires annuel signé et {formatEur(o.pondereNego)} pondérés en négociation.
-        </h1>
-      </header>
+      <PhraseReponse className="col-span-12" question="Où en est-on du ×10, et d'où viendra la suite ?">
+        Objectif {ANNEE_OBJECTIF} : {montantEnLettres(OBJECTIF_CA)} de chiffre d&apos;affaires. Le CRM suit aujourd&apos;hui{" "}
+        <span className="whitespace-nowrap">{formatEur(o.signeAnnuel)}</span> de chiffre d&apos;affaires annuel signé et{" "}
+        <span className="whitespace-nowrap">{formatEur(o.pondereNego)}</span> pondérés en négociation.
+      </PhraseReponse>
 
       <Panneau titre="La barre du ×10" className="col-span-12">
-        <div className="nums relative pb-14 pt-10" role="img" aria-label={`De 0 à ${montantEnLettres(OBJECTIF_CA)} : 2025 à ${montantEnLettres(CA_2025)}, signé ${formatEur(o.signeAnnuel)}, pondéré ${formatEur(o.pondereNego)}.`}>
-          {/* Étiquettes des segments du CRM, au-dessus de leur fin. */}
-          <div className="absolute left-0 top-0 text-xs" style={{ left: pct(o.signeAnnuel) }}>
-            <p className="whitespace-nowrap font-semibold text-texte">Signé : {formatEur(o.signeAnnuel)}</p>
-          </div>
-          <div className="absolute top-5 text-xs" style={{ left: pct(suivi) }}>
-            <p className="whitespace-nowrap font-semibold text-cours">+ pondéré : {formatEur(o.pondereNego)}</p>
-          </div>
-          <div className="relative h-5 rounded-ctl border border-filet bg-surface">
-            <div className="absolute inset-y-0 left-0 rounded-l-ctl bg-texte" style={{ width: pct(o.signeAnnuel) }} />
-            <div className="absolute inset-y-0 bg-cours" style={{ left: pct(o.signeAnnuel), width: pct(o.pondereNego) }} />
-            {/* Repère 2025. */}
-            <div className="absolute -bottom-2 -top-2 w-0.5 bg-realise-texte" style={{ left: pct(CA_2025) }} />
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 text-xs">
-            <span className="absolute left-0 top-0 text-texte-3">0</span>
-            <span className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-center font-semibold text-realise-texte" style={{ left: pct(CA_2025) }}>
-              2025 : {montantEnLettres(CA_2025)}
+        {/* Deux séries : une légende directe, au-dessus des barres, avec les montants. */}
+        <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <li className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-3 w-4 rounded-[2px] bg-texte" />
+            <span>
+              Signé, annuel : <span className="nums font-semibold">{formatEur(o.signeAnnuel)}</span>
             </span>
-            <span className="absolute right-0 top-0 whitespace-nowrap font-semibold text-texte">Objectif {ANNEE_OBJECTIF} : {montantEnLettres(OBJECTIF_CA)}</span>
-          </div>
-        </div>
+          </li>
+          <li className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-3 w-4 rounded-[2px] bg-cours" />
+            <span>
+              Pondéré en négociation : <span className="nums font-semibold">{formatEur(o.pondereNego)}</span>
+            </span>
+          </li>
+        </ul>
+
+        <BarreEchelle
+          className="mt-6"
+          max={OBJECTIF_CA}
+          signe={o.signeAnnuel}
+          pondere={o.pondereNego}
+          repere={CA_2025}
+          libelleFin={`Objectif ${ANNEE_OBJECTIF} : ${montantEnLettres(OBJECTIF_CA)}`}
+          description={`Échelle de 0 à ${montantEnLettres(OBJECTIF_CA)} : chiffre d'affaires 2025 ${montantEnLettres(CA_2025)}, signé ${formatEur(o.signeAnnuel)}, pondéré ${formatEur(o.pondereNego)}.`}
+        />
+
         {tropPetit ? (
-          <p className="nums mt-2 text-sm text-texte-3">
-            Le CRM ne contient pour l&apos;instant que {formatNombre(nbGroupes)} groupes : ils représentent {formatPourcentFin(o.part)} de l&apos;objectif. L&apos;échelle reste
-            vraie, d&apos;où des segments à peine visibles.
-          </p>
+          <div className="mt-8 border-t border-filet pt-4">
+            <p className="text-sm text-texte-3">
+              Le CRM ne contient pour l&apos;instant que {formatNombre(nbGroupes)} groupes : ils représentent {formatPourcentFin(o.part)} de l&apos;objectif.
+              L&apos;échelle reste vraie, d&apos;où des segments à peine visibles. La même barre, zoomée sur les {montantEnLettres(CA_2025)} de 2025 :
+            </p>
+            <BarreEchelle
+              className="mt-4"
+              max={CA_2025}
+              signe={o.signeAnnuel}
+              pondere={o.pondereNego}
+              libelleFin={`2025 : ${montantEnLettres(CA_2025)}`}
+              description={`Zoom de 0 à ${montantEnLettres(CA_2025)} : signé ${formatEur(o.signeAnnuel)}, pondéré ${formatEur(o.pondereNego)}.`}
+            />
+          </div>
         ) : null}
       </Panneau>
 
       <Panneau titre="D'où viendra la suite : trois leviers" className="col-span-12" sansMarge>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full min-w-[680px] text-sm">
             <thead>
               <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
                 <th scope="col" className="w-[22%] pl-4 font-semibold">Levier</th>
@@ -82,7 +94,7 @@ export default async function PageObjectif() {
                 <th scope="col" className="pr-4 font-semibold">Ce que montre le CRM</th>
               </tr>
             </thead>
-            <tbody className="nums divide-y divide-filet align-top">
+            <tbody className="divide-y divide-filet align-top">
               <tr>
                 <th scope="row" className="py-3 pl-4 pr-3 text-left font-semibold">Conquête : contrats multinationaux</th>
                 <td className="py-3 pr-3 text-texte-3">
@@ -154,7 +166,7 @@ export default async function PageObjectif() {
       </Panneau>
 
       <Panneau titre="Le rythme" className="col-span-12 lg:col-span-8">
-        <p className="nums text-lg font-semibold">
+        <p className="text-lg font-semibold">
           Pour gagner {formatNombre(GROUPES_A_GAGNER)} groupes d&apos;ici fin {ANNEE_OBJECTIF}, il faut signer environ {formatNombre(parMois)}{" "}
           {parMois > 1 ? "groupes" : "groupe"} par mois. Signés depuis le 1er janvier : {formatNombre(o.rythme.signesCetteAnnee)}.
         </p>
@@ -164,13 +176,58 @@ export default async function PageObjectif() {
       </Panneau>
 
       <Panneau titre="Le réservoir de l'expansion" className="col-span-12 lg:col-span-4">
-        <p className="text-sm text-texte-3">
-          Où ouvrir ensuite, groupe par groupe, et qui décide.
-        </p>
+        <p className="text-sm text-texte-3">Où ouvrir ensuite, groupe par groupe, et qui décide.</p>
         <Link href="/comptes?vue=carte" className={`${classeBouton} mt-4`}>
           Ouvrir la carte des pays à ouvrir
         </Link>
       </Panneau>
+    </div>
+  );
+}
+
+/**
+ * Barre horizontale à échelle vraie, de 0 à max : signé (encre) puis pondéré (violet), séparés par un filet blanc
+ * de 2 px. Repère facultatif (sauge) avec son étiquette, partant du trait et alignée à gauche pour ne jamais
+ * chevaucher le zéro.
+ */
+function BarreEchelle({
+  max,
+  signe,
+  pondere,
+  repere,
+  libelleFin,
+  description,
+  className = "",
+}: {
+  max: number;
+  signe: number;
+  pondere: number;
+  repere?: number;
+  libelleFin: string;
+  description: string;
+  className?: string;
+}) {
+  const lSigne = pctSur(signe, max);
+  const lPondere = Math.min(pctSur(pondere, max), 100 - lSigne);
+  const lRepere = repere !== undefined ? pctSur(repere, max) : null;
+  return (
+    <div role="img" aria-label={description} className={className}>
+      <div className="relative">
+        <div className="flex h-6 overflow-hidden rounded-ctl border border-filet bg-fond">
+          {lSigne > 0 ? <div className="h-full bg-texte" style={{ width: `${lSigne}%` }} /> : null}
+          {lPondere > 0 ? <div className="h-full border-l-2 border-surface bg-cours" style={{ width: `${lPondere}%` }} /> : null}
+        </div>
+        {lRepere !== null ? <div aria-hidden className="absolute -bottom-2 -top-1 w-0.5 bg-realise-texte" style={{ left: `${lRepere}%` }} /> : null}
+      </div>
+      <div className="relative mt-3 flex h-4 items-start justify-between text-xs">
+        <span className="nums text-texte-3">0</span>
+        {lRepere !== null ? (
+          <span className="absolute top-0 whitespace-nowrap pl-2 font-semibold text-realise-texte" style={{ left: `${lRepere}%` }}>
+            2025 : {montantEnLettres(repere ?? 0)}
+          </span>
+        ) : null}
+        <span className="whitespace-nowrap font-semibold text-texte">{libelleFin}</span>
+      </div>
     </div>
   );
 }

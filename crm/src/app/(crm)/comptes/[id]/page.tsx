@@ -101,13 +101,13 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
   const fuite = dernier !== null && dernier < moisAvant(today, 10);
 
   return (
-    <div className="grid grid-cols-12 gap-6">
+    <div className="grid grid-cols-12 items-start gap-6">
       <EnDirect tables={["deals", "activities", "events", "contacts"]} />
       <header className="col-span-12 rounded-panel border border-filet bg-surface p-6">
         {groupeParent ? (
-          <p className="mb-2 text-xs text-texte-3">
+          <p className="mb-2 text-sm text-texte-3">
             Filiale de{" "}
-            <Link href={`/comptes/${groupeParent.id}`} className="font-semibold text-texte hover:underline">
+            <Link href={`/comptes/${groupeParent.id}`} className="font-semibold text-texte underline">
               {groupeParent.nom}
             </Link>
           </p>
@@ -119,11 +119,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
               <Badge ton={tonStatut(compte.statut)}>{compte.statut}</Badge>
               <span>{compte.type === "aucun" ? "Hors indice" : compte.type}</span>
               <span>Responsable : {compte.owner_id ?? "non attribué"}</span>
-              {compte.secteur ? (
-                <>
-                      <span>{compte.secteur}</span>
-                </>
-              ) : null}
+              {compte.secteur ? <span>{compte.secteur}</span> : null}
             </div>
           </div>
           {fuite ? (
@@ -138,15 +134,15 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
             <h2 id="plan-multinational" className="text-sm font-semibold text-texte-3">
               Plan multinational
             </h2>
-            <p className="nums mt-1 text-lg font-semibold">
+            <p className="mt-1 text-lg font-semibold">
               {bande.length === 0
                 ? "Aucun pays renseigné pour ce groupe."
-                : `Contrat signé dans ${signes} ${signes > 1 ? "pays" : "pays"} sur ${bande.length}.`}
-              {enNego.length ? ` En négociation : ${enNego.join(", ")}.` : ""}
-              {aOuvrir.length ? ` À ouvrir : ${aOuvrir.join(", ")}.` : " Aucun pays à ouvrir."}{" "}
+                : `Contrat signé dans ${signes} pays sur ${bande.length}.`}
+              {enNego.length ? ` En négociation : ${enNego.join(", ")}.` : ""}
+              {aOuvrir.length ? ` À ouvrir : ${aOuvrir.join(", ")}.` : " Aucun pays à ouvrir."}{" "}
               {decideur ? (
                 <>
-                  Décideur : {nomContact(decideur)}
+                  Décideur : {nomContact(decideur)}
                   {decideur.job_title ? `, ${decideur.job_title}` : ""}.
                 </>
               ) : (
@@ -199,7 +195,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
         )}
         {leadsEntreprise.length ? (
           <div className="border-t border-filet">
-            <h3 className="bg-fond px-4 py-2 text-xs font-semibold text-texte-3">Leads de cette entreprise ({leadsEntreprise.length})</h3>
+            <h3 className="flex h-10 items-center bg-fond px-4 text-xs font-semibold text-texte-3">Leads de cette entreprise ({leadsEntreprise.length})</h3>
             <ul className="divide-y divide-filet">
               {leadsEntreprise.map((l) => (
                 <li key={l.lead_id} className="flex min-h-11 items-center gap-3 px-4 py-2">
@@ -256,7 +252,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
                       {formatEur(d.amount)}
                       {estOuvert(d) ? <p className="text-xs text-texte-3">{formatEur(valeurPonderee(d))} pondérés</p> : null}
                     </td>
-                    <td className="nums pr-4 text-right">{formatDate(d.close_date)}</td>
+                    <td className="whitespace-nowrap pr-4 text-right">{formatDate(d.close_date)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -268,7 +264,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
           <p className="mt-0.5 text-xs text-texte-3">Crée un deal d&apos;extension en découverte, prérempli avec le pays choisi.</p>
           <FormulaireAction action={ouvrirPays} libelle="Ouvrir le pays" className="mt-3" classeBoutonEnvoi={classeBoutonSecondaire}>
             <input type="hidden" name="company_id" value={compte.id} />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-5">
               <div>
                 <label htmlFor="pays" className={classeLibelle}>
                   Pays
@@ -282,20 +278,20 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
                     ))}
                   </select>
                 ) : (
-                  <input id="pays" name="pays_libre" required maxLength={2} placeholder="ex. DE" className={`${classeChamp} uppercase`} />
+                  <input id="pays" name="pays_libre" required maxLength={2} placeholder="ex. DE" className={`${classeChamp} uppercase placeholder:normal-case`} />
                 )}
               </div>
               <div>
                 <label htmlFor="amount" className={classeLibelle}>
-                  CA annuel attendu (€)
+                  CA annuel (€)
                 </label>
-                <input id="amount" name="amount" inputMode="numeric" placeholder="ex. 80000" className={`${classeChamp} nums`} />
+                <input id="amount" name="amount" inputMode="numeric" placeholder="ex. 80000" className={classeChamp} />
               </div>
               <div>
                 <label htmlFor="probability" className={classeLibelle}>
                   Probabilité (%)
                 </label>
-                <input id="probability" name="probability" inputMode="numeric" placeholder="ex. 20" className={`${classeChamp} nums`} />
+                <input id="probability" name="probability" inputMode="numeric" placeholder="ex. 20" className={classeChamp} />
               </div>
               <div>
                 <label htmlFor="close_date" className={classeLibelle}>
@@ -341,7 +337,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
               <tbody className="divide-y divide-filet">
                 {events.map((e) => (
                   <tr key={e.event_id} className={`h-11 ${e.status === "annulé" ? "text-texte-2" : ""}`}>
-                    <td className="nums pl-4 pr-3">
+                    <td className="whitespace-nowrap pl-4 pr-3">
                       {formatDate(e.event_date)}
                       {e.company_id !== compte.id ? <p className="text-xs text-texte-3">{nomParId.get(e.company_id ?? -1)?.nom}</p> : null}
                     </td>
@@ -352,7 +348,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
                     <td className="nums pr-3 text-right">{e.participants ? formatNombre(e.participants) : ""}</td>
                     <td className="nums pr-3 text-right">{formatEur(e.amount_booked)}</td>
                     <td className="nums pr-3 text-right font-semibold">{formatEur(e.revenue)}</td>
-                    <td className="nums pr-4 text-right">{e.csat !== null ? `${e.csat}/10` : ""}</td>
+                    <td className="pr-4 text-right">{e.csat !== null ? `${e.csat.toLocaleString("fr-FR")}/10` : ""}</td>
                   </tr>
                 ))}
               </tbody>
@@ -418,18 +414,18 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
           </div>
         </FormulaireAction>
 
-        <ol className="mt-4 border-t border-filet pt-2">
+        <ol className="mt-4 border-t border-filet">
           {activites.length === 0 ? (
-            <li className="py-6 text-center text-sm text-texte-2">Aucune activité pour l&apos;instant.</li>
+            <li className="py-6 text-center text-sm text-texte-2">Aucune activité pour l&apos;instant. La première note saisie ci-dessus apparaîtra ici.</li>
           ) : (
             activites.map((a) => {
               const contact = a.contact_id !== null ? contactParId.get(a.contact_id) : undefined;
               const retard = a.next_action_at !== null && a.next_action_at < today;
               return (
-                <li key={a.activity_id} className="border-l border-filet py-2.5 pl-4">
+                <li key={a.activity_id} className="border-b border-filet py-3 last:border-b-0">
                   <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                     <span className="font-semibold capitalize">{a.type}</span>
-                    <span className="nums text-xs text-texte-3">{formatDateHeure(a.occurred_at)}</span>
+                    <span className="text-xs text-texte-3">{formatDateHeure(a.occurred_at)}</span>
                     <span className="text-xs text-texte-3">{a.done_by ?? ""}</span>
                   </p>
                   {a.note ? <p className="mt-0.5 text-sm">{a.note}</p> : null}

@@ -45,15 +45,15 @@ function LienNav({ lien, n }: { lien: Lien; n?: number }) {
     <Link
       href={href}
       aria-current={actif ? "page" : undefined}
-      className={`flex h-9 items-center gap-2.5 rounded-ctl px-2.5 text-sm ${
-        actif ? "bg-surface font-semibold text-texte shadow-[inset_0_0_0_1px_var(--color-filet)]" : "text-texte-3 hover:bg-surface hover:text-texte"
+      className={`flex h-9 items-center gap-2.5 rounded-ctl border px-2.5 text-sm transition-colors duration-150 ease-out ${
+        actif ? "border-filet bg-surface font-semibold text-texte" : "border-transparent text-texte-3 hover:bg-surface hover:text-texte"
       }`}
     >
-      <Icone aria-hidden size={16} strokeWidth={1.75} />
-      {libelle}
+      <Icone aria-hidden size={16} strokeWidth={1.75} className="shrink-0" />
+      <span className="truncate">{libelle}</span>
       {n ? (
         <span
-          className="nums ml-auto rounded-ctl bg-alerte-clair px-1.5 text-xs font-semibold leading-5 text-alerte"
+          className="nums ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-ctl bg-alerte-clair px-1.5 text-xs font-semibold text-alerte"
           title="Leads P1 sans réponse depuis plus d'une heure"
           aria-label={`${n} leads P1 sans réponse depuis plus d'une heure`}
         >
@@ -81,8 +81,10 @@ export function Navigation({ compteurs = {}, bas = false }: { compteurs?: Record
   return (
     <nav aria-label="Navigation principale" className="space-y-5">
       {sections.map((s) => (
-        <div key={s.titre}>
-          <p className="px-2.5 pb-1.5 text-xs text-texte-3">{s.titre}</p>
+        <div key={s.titre} role="group" aria-labelledby={`nav-${s.titre}`}>
+          <p id={`nav-${s.titre}`} className="px-2.5 pb-2 text-xs font-semibold text-texte-3">
+            {s.titre}
+          </p>
           <ul className="space-y-0.5">
             {s.liens.map((l) => (
               <li key={l.href}>
