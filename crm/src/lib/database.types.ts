@@ -74,6 +74,101 @@ export type Database = {
           },
         ]
       }
+      agent_actions: {
+        Row: {
+          action_id: number
+          agent: string
+          amount: number
+          company_id: number | null
+          created_at: string
+          detail: string | null
+          requires_human_yes: boolean
+          status: string
+          ticket_id: number | null
+          type: string
+          validated_at: string | null
+          validated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action_id?: number
+          agent?: string
+          amount?: number
+          company_id?: number | null
+          created_at?: string
+          detail?: string | null
+          requires_human_yes?: boolean
+          status?: string
+          ticket_id?: number | null
+          type?: string
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Update: {
+          action_id?: number
+          agent?: string
+          amount?: number
+          company_id?: number | null
+          created_at?: string
+          detail?: string | null
+          requires_human_yes?: boolean
+          status?: string
+          ticket_id?: number | null
+          type?: string
+          validated_at?: string | null
+          validated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_actions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_actions_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["ticket_id"]
+          },
+        ]
+      }
+      astreinte: {
+        Row: {
+          astreinte_id: number
+          email: string
+          ends_at: string
+          full_name: string
+          phone: string
+          region: string
+          slack_user_id: string | null
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          astreinte_id?: number
+          email: string
+          ends_at: string
+          full_name: string
+          phone: string
+          region?: string
+          slack_user_id?: string | null
+          starts_at: string
+        }
+        Update: {
+          astreinte_id?: number
+          email?: string
+          ends_at?: string
+          full_name?: string
+          phone?: string
+          region?: string
+          slack_user_id?: string | null
+          starts_at?: string
+        }
+        Relationships: []
+      }
       companies: {
         Row: {
           filiale: number | null
@@ -533,6 +628,122 @@ export type Database = {
         }
         Relationships: []
       }
+      support_tickets: {
+        Row: {
+          category: string | null
+          channel: string
+          company_id: number | null
+          contact_id: number | null
+          csat: number | null
+          csat_asked_at: string | null
+          csat_at: string | null
+          csat_token: string
+          escalated_at: string | null
+          escalated_to: string | null
+          escalation_channels: string | null
+          event_id: number | null
+          first_response_at: string | null
+          from_email: string | null
+          from_name: string | null
+          is_repeat: boolean
+          is_sample: boolean
+          kam_notified_at: string | null
+          language: string | null
+          message: string
+          money_requested: boolean
+          received_at: string
+          reply_text: string | null
+          resolution_note: string | null
+          resolved_at: string | null
+          severity: string | null
+          summary: string | null
+          ticket_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          channel?: string
+          company_id?: number | null
+          contact_id?: number | null
+          csat?: number | null
+          csat_asked_at?: string | null
+          csat_at?: string | null
+          csat_token?: string
+          escalated_at?: string | null
+          escalated_to?: string | null
+          escalation_channels?: string | null
+          event_id?: number | null
+          first_response_at?: string | null
+          from_email?: string | null
+          from_name?: string | null
+          is_repeat?: boolean
+          is_sample?: boolean
+          kam_notified_at?: string | null
+          language?: string | null
+          message: string
+          money_requested?: boolean
+          received_at?: string
+          reply_text?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          severity?: string | null
+          summary?: string | null
+          ticket_id?: number
+        }
+        Update: {
+          category?: string | null
+          channel?: string
+          company_id?: number | null
+          contact_id?: number | null
+          csat?: number | null
+          csat_asked_at?: string | null
+          csat_at?: string | null
+          csat_token?: string
+          escalated_at?: string | null
+          escalated_to?: string | null
+          escalation_channels?: string | null
+          event_id?: number | null
+          first_response_at?: string | null
+          from_email?: string | null
+          from_name?: string | null
+          is_repeat?: boolean
+          is_sample?: boolean
+          kam_notified_at?: string | null
+          language?: string | null
+          message?: string
+          money_requested?: boolean
+          received_at?: string
+          reply_text?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          severity?: string | null
+          summary?: string | null
+          ticket_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_tickets_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["contact_id"]
+          },
+          {
+            foreignKeyName: "support_tickets_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["event_id"]
+          },
+        ]
+      }
       team_members: {
         Row: {
           active: boolean
@@ -623,9 +834,116 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      v_support_a_traiter: {
+        Row: {
+          actions_a_valider: number | null
+          category: string | null
+          channel: string | null
+          compte: string | null
+          escalated_to: string | null
+          etat: string | null
+          from_email: string | null
+          from_name: string | null
+          is_repeat: boolean | null
+          is_sample: boolean | null
+          minutes_escalade: number | null
+          minutes_premiere_reponse: number | null
+          money_requested: boolean | null
+          nuit_ou_weekend: boolean | null
+          received_at: string | null
+          responsable_compte: string | null
+          severity: string | null
+          summary: string | null
+          ticket_id: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_support_kpi: {
+        Row: {
+          actions_a_valider: number | null
+          actions_argent: number | null
+          argent_sans_oui_humain: number | null
+          contient_exemples: boolean | null
+          delai_median_minutes: number | null
+          delai_median_nuit_minutes: number | null
+          notes_recues: number | null
+          pct_repondu_15_min: number | null
+          pct_urgents_escalades_15_min: number | null
+          periode: string | null
+          reclamations: number | null
+          reclamations_nuit_ou_weekend: number | null
+          sans_reponse: number | null
+          satisfaction_moyenne: number | null
+          urgents: number | null
+          urgents_escalades_15_min: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_support_tickets: {
+        Row: {
+          category: string | null
+          channel: string | null
+          company_id: number | null
+          compte: string | null
+          contact_id: number | null
+          csat: number | null
+          csat_asked_at: string | null
+          csat_at: string | null
+          csat_token: string | null
+          escalated_at: string | null
+          escalated_to: string | null
+          escalation_channels: string | null
+          etat: string | null
+          event_id: number | null
+          first_response_at: string | null
+          from_email: string | null
+          from_name: string | null
+          is_repeat: boolean | null
+          is_sample: boolean | null
+          kam_notified_at: string | null
+          language: string | null
+          message: string | null
+          minutes_escalade: number | null
+          minutes_premiere_reponse: number | null
+          money_requested: boolean | null
+          nuit_ou_weekend: boolean | null
+          received_at: string | null
+          reply_text: string | null
+          repondu_15_min: boolean | null
+          resolution_note: string | null
+          resolved_at: string | null
+          responsable_compte: string | null
+          severity: string | null
+          summary: string | null
+          ticket_id: number | null
+          urgent_escalade_15_min: boolean | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
+      astreinte_en_cours: {
+        Args: { p_at?: string; p_region?: string }
+        Returns: {
+          astreinte_id: number
+          email: string
+          ends_at: string
+          full_name: string
+          phone: string
+          region: string
+          slack_user_id: string | null
+          starts_at: string
+        }[]
+      }
+      gravite_reclamation: {
+        Args: { p_category: string; p_heures_avant_evenement: number }
+        Returns: string
+      }
       is_team_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      region_astreinte: { Args: { p_pays: string }; Returns: string }
       rescore_leads: { Args: Record<PropertyKey, never>; Returns: number }
       score_lead: {
         Args: {

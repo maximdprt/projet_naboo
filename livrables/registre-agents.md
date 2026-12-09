@@ -12,14 +12,21 @@ Proposition du 9 décembre 2026 : quatre agents, un par personne (fiches complè
 | 3. Réclamations 24 heures sur 24 (support, l'agent ops du cours) | 8 | [nom] | Satisfaction après résolution | Délai de première réponse | Urgences bien escaladées | 100 % des réponses en moins de 15 minutes | [à mesurer] par réclamation | Une seule promesse d'argent sans validation, ou une urgence non escaladée | en construction |
 | 4. Compte rendu et mise à jour du CRM (support) | pipeline (à rédiger) | Maxim Duprat | Deals sans activité depuis 45 jours | Rendez-vous avec une prochaine action | Comptes rendus validés sans correction | moins de 5 % de deals dormants | [à mesurer] par compte rendu | Moins de 50 % validés sans correction sur un mois | proposé |
 
+Agent revenue du cours (branche agent-reclamations-24-7), mêmes colonnes que la première version du registre :
+
+| Agent | Brief | Responsable | Métrique | Valeur de départ | Cible | Coût | Critère d'arrêt | Statut |
+|---|---|---|---|---|---|---|---|---|
+| Agent revenue : speed to lead et routage | 1 | [nom] | Délai de première réponse | 48 heures pour 30 % des demandes (exemple du cours) | moins d'une heure ; moins de 5 % après 48 heures | [à mesurer] par demande | Moins de 9 sur 10 au test hebdomadaire, ou plus de 10 % de leads réaffectés à la main sur un mois | en construction |
+
 ## Si on coupe un agent, le système tient
 
 | Agent coupé | Ce qui se passe | Qui reprend |
 |---|---|---|
 | Agent 1 (activation) | La requête de capture reste dans le CRM ; les groupes « à risque » restent visibles | Les KAM, avec leur liste de groupes |
 | Agent 2 (conquête) | Les leads entrants arrivent quand même et sont notés par le workflow de scoring ; `v_leads_chauds` reste la liste d'appel | Le responsable pays, qui route à la main |
-| Agent 3 (réclamations) | Le formulaire envoie un accusé de réception fixe ; la requête du délai montre les tickets sans réponse | L'event manager d'astreinte, alerté par un email simple |
+| Agent 3 (réclamations) | Le filet de sécurité n8n (toutes les 5 minutes) envoie l'accusé de réception fixe et réveille l'astreinte pour toute urgence pas encore escaladée ; la page Support montre les réclamations sans réponse | L'event manager d'astreinte (planning `astreinte`) |
 | Agent 4 (compte rendu) | Le commercial saisit ses activités à la main ; le rappel des deals dormants reste une requête | Chaque commercial |
+| Agent revenue | Le lead est quand même créé dans `leads` ; la requête 16 le montre « sans propriétaire » ; la vue commercial l'affiche en rouge | Le responsable pays, qui route à la main |
 
 ## Les autres agents du skill (pas livrés cette semaine)
 

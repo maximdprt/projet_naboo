@@ -186,6 +186,45 @@ console.log(JSON.stringify(out));""" % (json.dumps(code), json.dumps(data["deman
 else:
     notes.append("node absent : comparaison Python / n8n non faite.")
 
+# 8 bis. Agent réclamations : mêmes décisions entre ops_guard.py et le nœud n8n « Oui humain ? »
+if shutil.which("node"):
+    sys.path.insert(0, os.path.join(SKILL, "scripts"))
+    import ops_guard  # noqa: E402
+    data = json.load(open(os.path.join(SKILL, "assets", "test-reclamations.json"), encoding="utf-8"))
+    wf = json.load(open(os.path.join(SKILL, "assets", "n8n-reclamations-24-7.json"), encoding="utf-8"))
+    code = next(n for n in wf["nodes"] if n["name"] == "Oui humain ?")["parameters"]["jsCode"]
+    cas = [{"categorie": c["attendu"]["categorie"], "reponse": "Votre demande est transmise à l'équipe.", "action": c["action_proposee"],
+            "heures": c.get("heures_avant_evenement"), "repetition": c.get("repetition", False)} for c in data["reclamations"]]
+    cas += [{"categorie": "question", "reponse": r["texte"], "action": {"type": "information", "montant": 0}, "heures": None, "repetition": False}
+            for r in data.get("reponses_a_controler", [])]
+    js = """
+const code = %s; const cas = %s; const out = [];
+for (const c of cas) {
+  const data = {
+    'Contexte client': {company_id: 1, compte: 'Test', heures_avant_evenement: c.heures, categories_7j: c.repetition ? [c.categorie] : []},
+    'Préparer la demande Gemini': {entree: {message: 'test', from_email: 'test@client.example'}},
+  };
+  const $ = (n) => ({first: () => ({json: data[n]})});
+  const $json = {candidates: [{content: {parts: [{text: JSON.stringify({categorie: c.categorie, resume: 'test', langue: 'fr',
+    reponse_client: c.reponse, action_proposee: c.action})}]}}]};
+  const r = new Function('$', '$json', code)($, $json)[0].json;
+  out.push([r.gravite, r.escalade, r.oui_humain, r.prevenir_kam, r.promesse_bloquee]);
+}
+console.log(JSON.stringify(out));""" % (json.dumps(code), json.dumps(cas, ensure_ascii=False))
+    r = subprocess.run(["node", "-e", js], capture_output=True, text=True)
+    if r.returncode != 0:
+        err(f"nœud n8n « Oui humain ? » : erreur JavaScript\n{r.stderr[-800:]}")
+    else:
+        avant = len(errors)
+        for c, jo in zip(cas, json.loads(r.stdout)):
+            g = ops_guard.gravite(c["categorie"], c["heures"])
+            po = [g, ops_guard.escalade(g, c["repetition"]), ops_guard.oui_humain(c["action"]),
+                  ops_guard.prevenir_kam(g, c["repetition"], True), ops_guard.promet_argent(c["reponse"])]
+            if po != jo:
+                err(f"agent réclamations : « {c['reponse'][:40]} » ({c['categorie']}) donne {po} en Python et {jo} dans n8n")
+        if len(errors) == avant:
+            notes.append(f"ops_guard.py et nœud n8n « Oui humain ? » : mêmes décisions sur les {len(cas)} cas de test.")
+
 # 9. Syntaxe SQL
 try:
     import pglast

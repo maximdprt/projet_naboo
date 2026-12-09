@@ -194,9 +194,11 @@ Chaque agent écrit ses propositions dans `agent_actions` (statut « à valider 
 - **Argent en jeu** : la réservation de l'année suivante ; un grand compte perdu vaut 150 000 euros à 1,5 million d'euros par an.
 - **Déclencheur** : un message arrive (email, formulaire, chat), à toute heure.
 - **Données lues** : `events` (événement en cours ou dans les 7 jours), `groups`, `contacts`, `support_tickets` (même sujet récent ?), planning d'astreinte.
-- **Sortie** : réponse immédiate au client ; une ligne dans `support_tickets` (catégorie, gravité) ; alerte Slack à l'event manager d'astreinte si c'est urgent ;
-  une proposition dans `agent_actions` avec `requires_human_yes = true` dès qu'il y a de l'argent ou un engagement.
-- **KPI** : délai de première réponse (cible : moins de 15 minutes) ; part des urgences escaladées ; tickets répétés (requête 21) ; comptes en danger (requête 20).
+- **Sortie** : réponse immédiate au client ; une ligne dans `support_tickets` (catégorie, gravité urgent, important ou normal) ; Slack et SMS à l'event manager d'astreinte si c'est urgent ;
+  le KAM prévenu des problèmes de ses comptes ; une proposition dans `agent_actions` avec `requires_human_yes = true` dès qu'il y a de l'argent ou un engagement.
+- **KPI** : résultat, satisfaction après résolution (`csat` sur 10, cible : au moins 8) ; levier, délai médian de première réponse et part sous 15 minutes (cible : 100 %) ;
+  qualité, urgences escaladées en moins de 15 minutes (cible : 100 %, aucune promesse d'argent sans humain). Vue `v_support_kpi` de `livrables/supabase/11-reclamations-24-7.sql`, page « Support » du CRM.
+- **Livré** : workflow `assets/n8n-reclamations-24-7.json`, base `livrables/supabase/11-reclamations-24-7.sql`, tests `livrables/supabase/tests-reclamations.sql`.
 - **Garde-fous (où c'est écrit)** :
   - dans le **prompt** : liste des actions interdites sans oui humain (`livrables/prompts/agent-ops.md`) ;
   - dans un **nœud n8n** « Oui humain ? » : toute action de type remboursement, geste commercial, annulation ou engagement prestataire part en validation Slack ;

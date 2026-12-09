@@ -22,6 +22,8 @@ Dans Supabase : SQL Editor, New query, puis lancer les fichiers dans l'ordre.
 | `09-scoring-detaille.sql` | Scoring détaillé : fit sur cinq critères (poste, taille, ICP, secteur, multinational), intent sur quatre (source, fraîcheur, comité d'achat, engagement). 13 champs ajoutés : secteur, compte connu, détail JSON, fiabilité, ce qui manque pour passer P1, comité d'achat, valeur potentielle, accroche, questions, séquence de nurture. Suit les noms choisis par le groupe (`description_leads`, `next_action_`) |
 | `10-tri-automatique.sql` | Tâche pg_cron de recalcul horaire. Retirée par le fichier 11 |
 | `11-scoring-par-n8n.sql` | Le scoring passe à n8n (Gemini) : calcul de la base retiré, colonnes calculées supprimées sauf `lead_score`, `priority`, `score_reason`, notes vidées, remise à zéro quand une donnée change, vues triées `v_leads_tries` et `v_leads_chauds` |
+| `11-reclamations-24-7.sql` | **Pas encore appliqué ; à adapter** : sa table `agent_actions` diffère de celle de `12-tables-agents.sql` (appliquée). Agent 3, réclamations 24 heures sur 24 : tables `support_tickets` (délais, gravité urgent, important ou normal, satisfaction `csat`), `astreinte` (planning, Slack et SMS), `agent_actions` (oui humain) ; gravité et répétition calculées par la base ; aucun argent validé sans un humain ; vues des 3 KPI `v_support_kpi`, `v_support_tickets`, `v_support_a_traiter` ; 14 réclamations d'exemple (`is_sample`) |
+| `tests-reclamations.sql` | 10 tests dans une transaction annulée : gravité, rattachement au client, répétition, note après résolution, oui humain forcé, validation par un humain seulement, KPI. Résultat attendu : « 10 tests réussis » |
 | `tests-scoring.sql` | 7 tests dans une transaction annulée : colonnes, absence d'ancien calcul, barème, écriture d'une note, tri, remise à zéro. Résultat attendu : « 7 tests réussis » |
 
 Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
@@ -62,6 +64,16 @@ select * from v_leads_chauds where priority = 'P1' order by region, rang_region;
 ```
 
 Le guide du workflow : `livrables/n8n/README.md`.
+
+## L'agent réclamations (agent 3) : les 3 KPI
+
+```sql
+select * from v_support_kpi;            -- satisfaction, délai médian, part sous 15 minutes, urgences escaladées : 30 derniers jours et 30 jours précédents
+select * from v_support_a_traiter;      -- réclamations ouvertes, urgentes d'abord
+```
+
+Avec les exemples : délai médian de 2 minutes (contre 7 heures avant l'agent), 100 % sous 15 minutes, 2 urgences sur 3 escaladées à temps, satisfaction de 8 sur 10.
+Workflow n8n : `.claude/skills/naboo/assets/n8n-reclamations-24-7.json`. Prompt : `livrables/prompts/agent-ops.md`. Page « Support » du CRM.
 
 ## Ce qui est vrai, ce qui est fictif
 
