@@ -8,6 +8,18 @@ import { SalleDeTri, type LigneLead } from "./salle-de-tri";
 
 export const metadata = { title: "Leads | Naboo CRM" };
 
+/** « Fit 75/100 » dans la raison écrite par n8n ; 0 si le lead n'est pas encore scoré. */
+function noteDeRaison(raison: string | null, axe: "Fit" | "Intent"): number {
+  const m = raison?.match(axe === "Fit" ? /Fit (\d+)\/100/ : /Intent (\d+)\/100/);
+  return m ? Number(m[1]) : 0;
+}
+/** Le détail des points (« poste Head of People +35 ; taille … +25 »), pour les libellés de la salle de tri. */
+function detailsDeRaison(raison: string | null): string | null {
+  if (!raison) return null;
+  const parties = [...raison.matchAll(/(?:Fit|Intent) \d+\/100 : ([^.]*)\./g)].map((m) => m[1]);
+  return parties.length ? parties.join(" ; ") : null;
+}
+
 const libelleRegion: Record<CleRegion, string> = { us: "aux États-Unis", fr: "en France", europe: "en Europe" };
 
 export default async function PageLeads({ searchParams }: PageProps<"/leads">) {
@@ -22,7 +34,7 @@ export default async function PageLeads({ searchParams }: PageProps<"/leads">) {
     supabase.from("v_leads_chauds").select("*"),
     supabase
       .from("leads")
-      .select("lead_id, created_at, first_response_at, score_breakdown, score_details, data_issues")
+      .select("lead_id, created_at, first_response_at, score_reason, data_issues")
       .in("status", ["nouveau", "contacté", "qualifié"]),
     supabase.from("companies").select("id, nom, pays, filiale, owner_id").order("nom"),
   ]);
@@ -34,8 +46,10 @@ export default async function PageLeads({ searchParams }: PageProps<"/leads">) {
     .filter((v) => v.lead_id !== null)
     .map((v) => {
       const e = extra.get(v.lead_id!);
-      const elements = detailScore(e?.score_breakdown ?? null, e?.score_details ?? null);
-      const libelles = libellesDetails(e?.score_details ?? null);
+      // n8n écrit le détail dans score_reason (« Fit 75/100 : poste … +35 ; … Intent 65/100 : … »).
+      const details = detailsDeRaison(v.score_reason);
+      const elements = detailScore(null, details);
+      const libelles = libellesDetails(details);
       const priorite = ((PRIORITES as readonly string[]).includes(v.priority ?? "") ? v.priority : "P4") as Priorite;
       return {
         id: v.lead_id!,
@@ -51,15 +65,15 @@ export default async function PageLeads({ searchParams }: PageProps<"/leads">) {
         responsable: v.responsable,
         priorite,
         score: v.lead_score ?? 0,
-        fit: v.fit_score ?? 0,
-        intent: v.intent_score ?? 0,
+        fit: noteDeRaison(v.score_reason, "Fit"),
+        intent: noteDeRaison(v.score_reason, "Intent"),
         source: v.source,
         statut: v.status ?? "nouveau",
         creeLe: e?.created_at ?? null,
         repondu: Boolean(e?.first_response_at),
         donnees: e?.data_issues ?? null,
         elements: elements.map((el, i) => ({ ...el, libelle: libelles[i] ?? el.critere })),
-        raison: priorite === "P3" || priorite === "P4" ? raisonPrincipale(v.persona, elements) : null,
+        raison: priorite === "P3" || priorite === "P4" ? (v.score_reason ? v.score_reason.split(".")[0] : raisonPrincipale(null, elements)) : null,
       };
     });
 

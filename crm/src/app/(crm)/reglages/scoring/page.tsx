@@ -1,6 +1,5 @@
 import { createClient, verifier } from "@/lib/supabase/server";
 import { SEUIL_SCORE } from "@/lib/naboo";
-import { detailScore } from "@/lib/leads";
 import { EnTete, EtatVide, Panneau } from "@/components/ui";
 import { BoutonRecalcul, TableauRegles } from "./tableau-regles";
 
@@ -14,14 +13,10 @@ const BLOCS = [
 
 export default async function PageReglagesScoring() {
   const supabase = await createClient();
-  const [rr, rl] = await Promise.all([
-    supabase.from("scoring_rules").select("*").order("points", { ascending: false }).order("value"),
-    supabase.from("leads").select("score_breakdown").not("score_breakdown", "is", null).limit(1),
-  ]);
-  const regles = verifier(rr, "règles de scoring");
-  // Plafond de points compté par la base pour chaque critère, lu dans le détail d'un lead scoré.
-  const exemple = detailScore(verifier(rl, "leads")[0]?.score_breakdown ?? null, null);
-  const plafond = (critere: string) => exemple.find((e) => e.critere === critere)?.max ?? null;
+  const regles = verifier(await supabase.from("scoring_rules").select("*").order("points", { ascending: false }).order("value"), "règles de scoring");
+  // Plafond de points de chaque critère, fixé par le barème du README (livrables/n8n/scoring-leads.js).
+  const PLAFONDS: Record<string, number> = { poste: 35, source: 50, secteur: 10 };
+  const plafond = (critere: string) => PLAFONDS[critere] ?? null;
 
   return (
     <>
