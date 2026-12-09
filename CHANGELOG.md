@@ -2,6 +2,13 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 9 décembre 2026 (14 h) : prompt Cursor des agents 1 et 4 et du studio des agents
+
+- `livrables/prompts/cursor-agents-1-4-studio.md` : Cursor construit les agents 1 (activation des contrats) et 4 (compte rendu), et un studio dans le CRM pour modifier l'intérieur de chaque agent (modèle, prompt, connaissances, outils, garde-fous, déclencheurs), l'essayer, le tester sur ses 10 cas, le publier en versions et suivre ses 3 KPIs.
+  - Le moteur reste n8n avec Gemini : la configuration vit dans Supabase, versionnée, et n8n lit la version publiée à chaque exécution.
+  - Publication bloquée sous 9 tests réussis sur 10, ou si un cas critique échoue.
+- Owner des agents 1 et 4 : Maxim Duprat (fiches complètes, fiches d'une page, registre).
+
 ## 9 décembre 2026 (12 h 45) : une page par agent et par workflow
 
 - `livrables/agents/fiches-une-page.md` : au format de l'encadrant, pour les quatre agents et le workflow de scoring.

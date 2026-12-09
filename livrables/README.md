@@ -14,6 +14,7 @@ Le contexte partagé (faits, hypothèses, CRM, agents, pitch) est dans le skill 
 | Les quatre agents : fiches complètes (KPIs, prompts, outils, workflows, tests) | `livrables/agents/README.md` | proposition à discuter |
 | Agent 1 : code testé, cas de test, guide n8n, prompt de construction | `livrables/n8n/agent-activation/README.md` | à construire dans n8n |
 | Le prompt Cursor de la démonstration des agents 1 et 2 (données 2026 fictives, pilote, page Impact) | `livrables/prompts/cursor-agents-impact.md` | prêt |
+| Le prompt Cursor des agents 1 et 4 et du studio des agents (modifier, essayer, tester, publier, suivre les KPIs) | `livrables/prompts/cursor-agents-1-4-studio.md` | prêt |
 | Le prompt Cursor du CRM (palette Naboo, ×10 en 2027, leads) | `livrables/prompts/cursor-crm-naboo-v2.md` | prêt |
 | Le prompt Cursor du scoring (leads scorés à l'entrée, tri en temps réel, page Barème) | `livrables/prompts/cursor-scoring-leads.md` | prêt |
 | Les briefs signés | `livrables/briefs-signes.md` | à signer |

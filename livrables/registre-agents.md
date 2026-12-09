@@ -7,10 +7,10 @@ Proposition du 9 décembre 2026 : quatre agents, un par personne (fiches complè
 
 | Agent | Brief | Responsable | KPI résultat (front) | KPI levier | KPI qualité | Cible principale | Coût | Critère d'arrêt | Statut |
 |---|---|---|---|---|---|---|---|---|---|
-| 1. Activation des contrats (business) | 2, 3, 5 | [nom] | LTV par compte sous contrat | Taux de capture | Actions acceptées par le KAM | + 5 points de capture en 3 mois | [à mesurer] par groupe traité | Capture qui ne bouge pas en 3 mois, ou moins de 50 % d'actions acceptées sur un mois | proposé |
+| 1. Activation des contrats (business) | 2, 3, 5 | Maxim Duprat | LTV par compte sous contrat | Taux de capture | Actions acceptées par le KAM | + 5 points de capture en 3 mois | [à mesurer] par groupe traité | Capture qui ne bouge pas en 3 mois, ou moins de 50 % d'actions acceptées sur un mois | proposé |
 | 2. Conquête internationale (business ; contient l'agent revenue du cours) | 1 | [nom] | CAC par pays | Conversion lead → rendez-vous | Leads créés notés P1 ou P2 | LTV ÷ CAC au-dessus de 3 | [à mesurer] par cible | Moins de 40 % de P1 ou P2 sur un mois, ou conversion pas meilleure en 3 mois | proposé |
 | 3. Réclamations 24 heures sur 24 (support, l'agent ops du cours) | 8 | [nom] | Satisfaction après résolution | Délai de première réponse | Urgences bien escaladées | 100 % des réponses en moins de 15 minutes | [à mesurer] par réclamation | Une seule promesse d'argent sans validation, ou une urgence non escaladée | en construction |
-| 4. Compte rendu et mise à jour du CRM (support) | pipeline (à rédiger) | [nom] | Deals sans activité depuis 45 jours | Rendez-vous avec une prochaine action | Comptes rendus validés sans correction | moins de 5 % de deals dormants | [à mesurer] par compte rendu | Moins de 50 % validés sans correction sur un mois | proposé |
+| 4. Compte rendu et mise à jour du CRM (support) | pipeline (à rédiger) | Maxim Duprat | Deals sans activité depuis 45 jours | Rendez-vous avec une prochaine action | Comptes rendus validés sans correction | moins de 5 % de deals dormants | [à mesurer] par compte rendu | Moins de 50 % validés sans correction sur un mois | proposé |
 
 ## Si on coupe un agent, le système tient
 

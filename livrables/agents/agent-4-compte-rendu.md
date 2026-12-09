@@ -1,6 +1,6 @@
 # Agent 4 : compte rendu et mise à jour du CRM
 
-Agent support (sales). Responsable : [nom]. Version du 9 décembre 2026, à discuter en groupe.
+Agent support (sales). Responsable : Maxim Duprat (mduprat@eugeniaschool.com). Version du 9 décembre 2026, à discuter en groupe.
 
 ## 1. Le problème et la mission
 
