@@ -257,13 +257,14 @@ create table support_tickets (
   received_at        timestamptz not null,
   channel            text not null check (channel in ('email', 'formulaire', 'chat', 'téléphone')),
   category           text check (category in ('urgence sur place', 'qualité', 'facture', 'changement', 'question', 'hors sujet')),
-  severity           text check (severity in ('urgent', 'normal', 'faible')),
+  severity           text check (severity in ('urgent', 'important', 'normal')),
   summary            text,
   first_response_at  timestamptz,                -- cible : moins de 15 minutes, 24 heures sur 24
   escalated_to       bigint references team_members(id),  -- event manager d'astreinte
   escalated_at       timestamptz,
   resolved_at        timestamptz,
-  is_repeat          boolean not null default false     -- même client, même sujet, moins de 7 jours après : la fuite « traité deux fois »
+  is_repeat          boolean not null default false,    -- même client, même sujet, moins de 7 jours après : la fuite « traité deux fois »
+  csat               numeric(3, 1) check (csat between 0 and 10)  -- note du client sur 10 après résolution (KPI 1 de l'agent réclamations)
 );
 
 create table agent_actions (

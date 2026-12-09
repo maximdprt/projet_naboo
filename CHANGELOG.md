@@ -2,6 +2,17 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 9 décembre 2026 : agent 3, réclamations 24 heures sur 24 (Alexandre, avec Claude)
+
+- `livrables/supabase/11-reclamations-24-7.sql` (à appliquer) : tables `support_tickets`, `astreinte`, `agent_actions` ; gravité et répétition calculées par la base ;
+  contrainte « aucun argent sans humain » ; vues des 3 KPI (`v_support_kpi`, `v_support_tickets`, `v_support_a_traiter`) ; RLS et temps réel ; 14 réclamations d'exemple.
+- `livrables/supabase/tests-reclamations.sql` : 10 tests, réussis sur Postgres 16.
+- `.claude/skills/naboo/assets/n8n-reclamations-24-7.json` : workflow n8n (email et formulaire, Gemini, Slack et SMS d'astreinte, KAM, oui humain, filets toutes les 5 minutes, note de satisfaction). Généré par `tools/gen_n8n_reclamations.py`.
+- Gravité renommée **urgent, important, normal** (avant : urgent, normal, faible) dans `ops_guard.py`, `test-reclamations.json`, `schema.sql`, `seed_data.py` et le jeu de test. Colonne `csat` ajoutée à `support_tickets` dans `schema.sql`.
+- `ops_guard.py` : KAM à prévenir et blocage des réponses qui promettent de l'argent (10 réponses de test). `tools/check_skill.py` compare Python et le nœud n8n « Oui humain ? ».
+- `livrables/prompts/agent-ops.md` : version 2. Registre des agents, README Supabase et fiche 12 mis à jour.
+- CRM : page « Support » (4 indicateurs, argent à valider, astreinte du moment, réclamations ouvertes) ; types `database.types.ts` complétés à la main (à régénérer après application du SQL).
+
 ## 8 décembre 2026 (16 h 45) : le scoring retenu, vérifié et automatique
 
 - Le groupe retient ce système de scoring.
