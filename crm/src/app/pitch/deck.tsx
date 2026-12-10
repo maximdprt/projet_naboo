@@ -163,43 +163,26 @@ function Capture({ src, alt }: { src: string; alt: string }) {
 /* ------------------------------------------------------------------ Les slides */
 
 function Rendu({ slide, n, total }: { slide: Slide; n: number; total: number }) {
-  const corps =
-    slide.type === "intro" ? <SlideIntro /> : slide.type === "agent" ? <SlideAgent agent={slide.agent as Agent} /> : slide.type === "scoring" ? <SlideScoring /> : <SlideDemo />;
+  if (slide.type === "intro") return <SlideIntro />;
+  const corps = slide.type === "agent" ? <SlideAgent agent={slide.agent as Agent} /> : slide.type === "scoring" ? <SlideScoring /> : <SlideDemo />;
   return <Gabarit slide={slide} n={n} total={total}>{corps}</Gabarit>;
 }
 
 function SlideIntro() {
-  const chiffres = [
-    { valeur: "15 %", libelle: "de commission", couleur: "var(--pin)" },
-    { valeur: "17 → 170", libelle: "millions d'euros, de 2025 à 2027", couleur: "var(--ambre)" },
-    { valeur: "405", libelle: "grands groupes à signer", couleur: "var(--pin)" },
+  const mots = [
+    { mot: "Notre pari", couleur: "var(--ambre)" },
+    { mot: "Notre métrique", couleur: "var(--pin)" },
+    { mot: "Ce qu'on a construit", couleur: "var(--pin)" },
   ];
-  const fuites = ["Contrats qui dorment", "Leads en attente", "Réclamations de nuit", "CRM vide"];
   return (
-    <div className="flex h-full flex-col" style={{ paddingBottom: 84 }}>
-      <header className="flex items-end justify-between gap-10">
-        <div>
-          <h1 className="titre" style={{ fontSize: 88 }}>Projet Naboo</h1>
-          <p className="titre" style={{ fontSize: 34, fontWeight: 700, color: "var(--pin)", marginTop: 8 }}>Un CRM et des agents IA pour la croissance</p>
-        </div>
-        <p className="secondaire" style={{ fontSize: 20, fontWeight: 600, paddingBottom: 6 }}>Maxim, Corentin, Alexandre, César</p>
-      </header>
-
-      <div className="grid flex-1 content-center" style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: 56 }}>
-        {chiffres.map((c) => (
-          <div key={c.valeur} style={{ borderTop: `5px solid ${c.couleur}`, paddingTop: 18 }}>
-            <p className="chiffre" style={{ fontSize: 96, whiteSpace: "nowrap" }}>{c.valeur}</p>
-            <p style={{ fontSize: 26, fontWeight: 600, marginTop: 12 }}>{c.libelle}</p>
-          </div>
-        ))}
+    <div className="flex h-full flex-col justify-between" style={{ padding: "120px 110px 110px" }}>
+      <div>
+        <h1 className="titre" style={{ fontSize: 190, fontStretch: "112%" }}>Projet Naboo</h1>
+        <p className="secondaire" style={{ fontSize: 26, fontWeight: 600, marginTop: 22 }}>Alexandre, César, Corentin, Maxim</p>
       </div>
-
-      <div className="grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
-        {fuites.map((f, k) => (
-          <div key={f} className="flex items-center gap-4" style={{ background: "#f6e2df", borderLeft: "6px solid var(--fuite)", borderRadius: 12, padding: "16px 20px" }}>
-            <span className="titre" style={{ fontSize: 22, color: "var(--fuite)", whiteSpace: "nowrap" }}>Agent {k + 1}</span>
-            <span style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>{f}</span>
-          </div>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: 56 }}>
+        {mots.map((m) => (
+          <p key={m.mot} className="titre" style={{ fontSize: 42, whiteSpace: "nowrap", borderTop: `6px solid ${m.couleur}`, paddingTop: 22 }}>{m.mot}</p>
         ))}
       </div>
     </div>

@@ -2,6 +2,10 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (23 h 30) : slide 1 à trois mots clés (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : la slide 1 ne montre que « Projet Naboo », les quatre prénoms et trois mots clés : notre pari, notre métrique, ce qu'on a construit. Pas de bas de page sur cette slide. Le détail reste dans le script (touche N).
+
 ## 10 décembre 2026 (23 h 20) : slide d'introduction réduite aux chiffres clés (Maxim Duprat, avec Claude)
 
 - `crm/src/app/pitch/` : la slide 1 ne garde que le titre, l'équipe, trois chiffres clés (15 %, de 17 à 170 millions d'euros, 405 groupes) et les quatre fuites, une par agent. Le détail reste dans le script (touche N).
