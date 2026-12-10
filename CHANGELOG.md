@@ -2,6 +2,10 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (22 h 55) : pitch de 6 minutes en 7 slides (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : le deck passe à 7 slides : introduction (Naboo, 15 %, ×10 en 2027, 405 groupes, le problème), une slide par agent avec sa capture n8n, le scoring, la démo. Script d'environ 3 minutes, plus la démo.
+
 ## 10 décembre 2026 (22 h 40) : captures des workflows dans les slides (Maxim Duprat, avec Claude)
 
 - `crm/public/pitch/` : les captures de n8n des agents 1, 2, 3 et 4 et du scoring remplacent les schémas.
