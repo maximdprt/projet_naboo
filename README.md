@@ -1,19 +1,105 @@
-# Projet Naboo : le contexte partagé du groupe
+# Projet Naboo : un CRM et des agents IA pour la croissance
 
-Cours « CRM for Revenue », Eugenia School, semaine du 7 décembre 2026.
+Cours « CRM for Revenue », Eugenia School (encadrant : Léo Martin), semaine du 7 au 11 décembre 2026.
 
-Ce dépôt contient **un seul skill, `naboo`**, qui centralise tout ce que le groupe sait sur Naboo :
-faits sourcés, hypothèses fixées avec l'encadrant, unit economics, modèle de croissance, one-page briefs,
-CRM (schéma SQL, données d'exemple, requêtes), agents IA, kit d'entretien, slides et pitch.
+Naboo organise les séminaires et les événements des grands groupes, avec un seul interlocuteur et une seule facture.
+Notre pari : passer de 17 millions d'euros de chiffre d'affaires (2025) à 170 millions d'euros, en signant des contrats multinationaux avec les 405 grands groupes du CAC 40 et du S&P 500 qui ne sont pas encore clients.
+Notre métrique : la croissance du chiffre d'affaires. Notre hypothèse de commission : 15 % du volume réservé (10 % payés par le prestataire, 5 % par le client).
 
-Le but : que chaque membre du groupe, et son Claude, travaille avec **exactement le même contexte**.
+| Membre | Rôle |
+|---|---|
+| Maxim Duprat | CRM, studio des agents, agent 1 (activation des contrats) et agent 4 (compte rendu) |
+| Alexandre Mc Namara | Agent 3 (réclamations 24 heures sur 24, l'agent ops du cours) |
+| Corentin | Agent 2 (conquête internationale, l'agent revenue du cours) |
+
+## Ce que l'encadrant attend vendredi 11 décembre à 9 h
+
+État au jeudi 10 décembre, 18 h.
+
+| Attendu | Où le trouver | État |
+|---|---|---|
+| Le contexte partagé | `.claude/skills/naboo/SKILL.md` | prêt |
+| Le schéma du CRM | `schema.sql` : extrait de la base Supabase le 10 décembre (17 tables, 17 vues, 29 fonctions, RLS et 45 policies) | prêt, rejoué sans erreur sur un Postgres 16 vide |
+| Les briefs signés | `livrables/briefs-signes.md` | **manque** : aucun brief n'est signé (noms et dates vides) ; le brief de l'agent 4 reste à écrire |
+| Les prompts | agents 1 et 4 : `livrables/prompts/agent-activation-v1.md`, `livrables/prompts/agent-compte-rendu-v1.md` (copie de la version publiée dans le studio) ; agent 3 : `livrables/prompts/agent-ops.md` ; agent 2 : `livrables/prompts/agent-revenue.md` | agents 1, 3 et 4 prêts ; agent 2 : premier jet |
+| Les jeux de test (10 cas par agent, écrits avant le build) | `livrables/n8n/agent-activation/cas-de-test.json`, `livrables/n8n/agent-compte-rendu/cas-de-test.json`, `livrables/tests/agent-ops.md`, `livrables/tests/agent-revenue.md` | prêts |
+| La fiche d'évaluation | `livrables/fiche-evaluation.md` | agents 1 et 4 mesurés ; agent 3 : résultats du modèle à mesurer ; agent 2 : manque |
+| Les réponses aux trois questions de jeudi | `livrables/reponses-jeudi.md` | prêtes (question 1 avec l'agent 1, faute d'agent 2) |
+| Le registre des agents (responsable, métrique, coût, critère d'arrêt) | `livrables/registre-agents.md` | prêt, sauf le nom de famille de Corentin |
+| La présentation de 15 minutes (le pari, le CRM, deux agents en direct, leurs chiffres) | trame : `.claude/skills/naboo/references/pitch/deck-outline.md` | **manque** : les slides |
+
+Le détail de chaque livrable, fichier par fichier : `livrables/README.md`.
+
+## Les quatre agents
+
+Règle du cours : le code calcule, le modèle classe et rédige, le code vérifie, un humain valide. Chaque action d'un agent est écrite dans la table `agent_actions`.
+Moteur : n8n avec Gemini (`gemini-3.5-flash-lite`). Claude est seulement l'assistant du repo.
+
+| Agent | Responsable | Problème | Métrique | Tests (10 cas) | État |
+|---|---|---|---|---|---|
+| 1. Activation des contrats | Maxim Duprat | Les groupes signent un contrat, puis leurs pays et leurs équipes ne réservent pas | Taux de capture du budget signé, LTV par compte | 6 sur 10 au premier passage, **10 sur 10** au troisième | version 1 publiée le 10 décembre ; revue chaque semaine et contrats gagnés suivis toutes les 15 minutes ; le KAM valide dans Slack |
+| 2. Conquête internationale | Corentin | Les demandes entrantes attendent trop longtemps une réponse | Délai de première réponse, CAC par pays | règles : 10 sur 10 (`lead_router.py test`) ; modèle : pas encore testé | **manque** : rien n'est poussé dans le repo. Le scoring des leads (n8n) tourne : 105 leads notés |
+| 3. Réclamations 24 heures sur 24 | Alexandre Mc Namara | Un client qui se plaint la nuit attend le lendemain | Délai de première réponse, urgences escaladées | règles : 10 sur 10 (`ops_guard.py test`) ; modèle : à mesurer | en service : 91,7 % des réclamations répondues en moins de 15 minutes, aucun argent accordé sans oui humain (vue `v_support_kpi`) |
+| 4. Compte rendu et mise à jour du CRM | Maxim Duprat | Les commerciaux ne remplissent pas le CRM et oublient de relancer | Deals sans activité depuis 45 jours | 6 sur 10 au premier passage, **9 sur 10** au deuxième | version 1 publiée le 10 décembre ; formulaire de notes et rappel quotidien des deals qui dorment actifs ; le commercial valide dans Slack |
+
+Les fiches complètes : `livrables/agents/`. Les workflows n8n exportés : `crm/n8n/` (agents 1 et 4) et `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json` (agent 3).
+
+## Ce qui reste à faire avant vendredi 9 h
+
+| Quoi | Qui |
+|---|---|
+| Pousser l'agent 2 : workflow n8n, prompt, résultats sur ses 10 cas | Corentin |
+| Lancer l'agent 3 sur ses 10 cas avec le modèle et reporter les résultats (`livrables/tests/agent-ops.md`, fiche d'évaluation) | Alexandre |
+| Signer les briefs (le membre qui joue le CEO) et écrire le brief de l'agent 4 | le groupe |
+| Faire les slides de la présentation de 15 minutes | le groupe |
+
+## Lancer le projet
+
+**Le CRM** (Next.js et Supabase) :
+
+```bash
+cd crm
+npm install
+npm run dev      # http://localhost:3100
+```
+
+Les variables d'environnement vont dans `crm/.env.local`, jamais dans le repo : liste dans `crm/README.md`.
+
+**Les workflows n8n** : importer les fichiers de `crm/n8n/`, puis créer les credentials (Gemini, Supabase, Slack, Gmail, secret du studio).
+Le guide : `crm/n8n/README.md`. Les clés vivent seulement dans les credentials de n8n.
+
+**Le studio des agents** (page `/agents` du CRM) : modifier le prompt et les réglages d'un agent, l'essayer, le lancer sur ses 10 cas, puis publier une version.
+La publication est refusée sous 9 cas réussis sur 10, ou si un cas critique échoue. n8n lit la version publiée à chaque exécution.
+
+**Les tests** :
+
+```bash
+python3 tools/check_skill.py                                   # contrôles du repo, dont aucune clé API
+node --test livrables/n8n/agent-activation/activation-contrats.test.js
+node --test livrables/n8n/agent-compte-rendu/compte-rendu.test.js
+node --test livrables/n8n/scoring-leads.test.js
+python3 .claude/skills/naboo/scripts/lead_router.py test       # agent revenue : règles
+python3 .claude/skills/naboo/scripts/ops_guard.py test         # agent ops : règles
+```
+
+**Aucune clé API dans ce repo.** Une clé collée par erreur : on la supprime, puis on en crée une nouvelle.
 
 ## Le scoring des leads
 
-Chaque lead reçoit deux notes sur 100, calculées automatiquement dans Supabase à chaque lead créé ou modifié :
+Le workflow qui note chaque lead entrant : il sert l'agent 2 et la page Leads du CRM.
+
+Chaque lead est noté par un **workflow n8n** : Gemini classe le poste, le secteur et la source, puis le code applique le barème ci-dessous.
+Le workflow calcule deux notes sur 100 :
 
 - le **fit** : est-ce la bonne personne, dans la bonne entreprise ?
 - l'**intent** : est-ce le bon moment ?
+
+Il écrit trois colonnes dans la table `leads` de Supabase :
+- `lead_score` : la note sur 100, moyenne du fit et de l'intent ;
+- `priority` : P1, P2, P3 ou P4 ;
+- `score_reason` : pourquoi ce score, avec le fit, l'intent et le détail des points.
+
+Le guide pour construire ce workflow : `livrables/n8n/README.md`.
 
 Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucoup de séminaires dans plusieurs pays.
 
@@ -72,28 +158,25 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 - **Doublon** (même entreprise et même téléphone) : P4 d'office. On traite la fiche d'origine.
 - **Email mal formé** : pas de pénalité, car c'est une faute de frappe. On appelle par téléphone.
 
-### Le tri se fait tout seul
+### Qui fait quoi
 
-- **À chaque lead qui entre** (formulaire, import, n8n, CRM) : la base le score avant de l'enregistrer.
-- **À chaque lead modifié** (statut, email, téléphone, entreprise) : il est rescoré.
-- **Les collègues de la même entreprise** sont rescorés en même temps : comité d'achat, groupe vu dans plusieurs pays, doublons.
-- **Toutes les heures** (à la cinquième minute), tous les leads existants sont recalculés : la fraîcheur baisse avec le temps.
-- **L'ordre d'appel** est dans la vue `v_leads_chauds` : priorité, puis valeur potentielle du compte, puis score, puis ancienneté. Elle donne un rang global et un rang par région.
+- **Gemini classe, il ne compte pas.** Il range le poste écrit librement dans la bonne case (« Chief People Officer » = Head of People), devine le secteur et repère une adresse personnelle. Il répond en sortie structurée, avec des listes fermées.
+- **Le code compte.** Il applique les points ci-dessus, toujours de la même façon : chaque note s'explique point par point. Ce code est dans `livrables/n8n/scoring-leads.js`, testé par 15 tests.
+- **La base trie.** La vue `v_leads_tries` classe les leads par priorité (P1, P2, P3, P4), puis par note de la plus haute à la plus basse. Les leads pas encore notés sont à la fin.
+- **Le barème est modifiable sans code** pour les postes, les sources et les secteurs : table `scoring_rules`, lue par le workflow à chaque passage.
 
-### Ce que chaque fiche donne au commercial
+### Quand les leads sont notés
 
-- **Pourquoi ce score** : une phrase (`score_reason`) et le détail des points (`score_details`).
-- **Ce qui manque pour passer P1** (`gap_to_p1`).
-- **Quoi faire, quand, par quel canal** (`next_action`, `next_action_`, `best_channel`).
-- **Quoi dire** : la première phrase (`call_opener`) et trois questions de qualification (`qualification_questions`).
-- **Comment l'aborder** (`description_leads`) et **qui d'autre dans l'entreprise** (`buying_committee`).
-- **Ce que le compte peut rapporter** (`potential_tier`, `potential_revenue`) : hypothèse du projet, pour classer.
+- **Toutes les 15 minutes :** les leads sans note, et leurs collègues de la même entreprise (leur comité d'achat a changé).
+- **Chaque jour à 6 h :** tous les leads, car la fraîcheur baisse avec le temps et l'engagement change.
+- **Quand on envoie des leads au workflow** (webhook) : il les crée puis les note.
+- **Quand une donnée qui compte change** (poste, entreprise, effectif, indice, source, pays, email, téléphone), la base vide la note : le lead est noté de nouveau au passage suivant.
 
-### Vérifier que la base applique exactement ce barème
+### Vérifier que tout est cohérent
 
-Lancer `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Les 12 tests créent des leads types, vérifient chaque score, puis annulent tout. Résultat attendu : « 12 tests réussis ».
-
-Le détail complet, champ par champ, avec des exemples réels : `livrables/scoring-leads.md`. Les points se changent sans code, dans la table `scoring_rules`, puis `select rescore_leads();`. Si vous changez un point, changez-le aussi dans ce README et dans `tests-scoring.sql`.
+- **Le calcul :** `node --test livrables/n8n/scoring-leads.test.js` (15 tests qui reprennent ce barème).
+- **La base :** `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Il vérifie les colonnes, l'absence d'ancien calcul, le barème, le tri et la remise à zéro. Résultat attendu : « 7 tests réussis ».
+- Si vous changez un point, changez-le aussi dans ce README, dans `scoring-leads.js` (ou `scoring_rules`) et dans `scoring-leads.test.js`.
 
 ## Ce qu'il y a dedans
 
@@ -101,7 +184,8 @@ Le détail complet, champ par champ, avec des exemples réels : `livrables/scori
 .github/workflows/check.yml   contrôles automatiques à chaque push
 tools/                       check_skill.py, run_sql_tests.py, check_output.py
 tests/                       demandes de test du skill et réponses à vérifier
-schema.sql                   le schéma du CRM, demandé à la racine pour vendredi (copie de assets/schema.sql)
+schema.sql                   le schéma réel du CRM dans Supabase, demandé à la racine pour vendredi
+crm/                         le CRM (Next.js et Supabase), le studio des agents, les workflows n8n des agents 1 et 4
 livrables/                   ce que le repo doit contenir vendredi à 9 h : briefs signés, prompts, jeux de test,
                              fiche d'évaluation, réponses de jeudi, registre des agents, réponses aux questions du CEO
 .claude/skills/naboo/
@@ -111,7 +195,7 @@ livrables/                   ce que le repo doit contenir vendredi à 9 h : brie
 └── assets/             schema.sql, hypothèses, cibles du pari, jeux de test, workflow n8n, modèle de brief
 ```
 
-Commence par lire `.claude/skills/naboo/SKILL.md`.
+Pour comprendre Naboo et nos hypothèses, commence par `.claude/skills/naboo/SKILL.md`.
 
 ## Installer le skill
 
@@ -154,7 +238,7 @@ Python 3 suffit, sans aucune bibliothèque. Le schéma et les requêtes ont ét�
 À chaque push, la GitHub Action (`.github/workflows/check.yml`) lance :
 
 - `tools/check_skill.py` : liens entre fichiers, montants en toutes lettres, chiffres clés présents, fichiers JSON, scripts,
-  tests des briefs 1 et 8, même résultat entre le routeur Python et le workflow n8n, `schema.sql` de la racine à jour,
+  tests des briefs 1 et 8, même résultat entre le routeur Python et le workflow n8n, `schema.sql` de la racine complet (CRM, scoring, réclamations, studio),
   liste des 540 cibles du pari, et **aucune clé API dans le dépôt** ;
 - `tools/run_sql_tests.py` : le schéma du CRM, les données d'exemple (2025 doit donner 4 000 clients et 17 millions d'euros) et les 22 requêtes, sur un vrai Postgres.
 

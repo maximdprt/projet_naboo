@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient, verifier } from "@/lib/supabase/server";
 import { estReserve } from "@/lib/comptes";
 import { aujourdhui, COMMISSION, formatDate, formatEur, formatNombre, STATUTS_EVENT } from "@/lib/naboo";
-import { Badge, classeChamp, classeLibelle, EnTete, EtatVide, Panneau } from "@/components/ui";
+import { Badge, classeChamp, classeLibelle, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
 import { BarreFiltres } from "@/components/barre-filtres";
 import { FormulaireAction } from "@/components/formulaire";
 import { ajouterEvenement } from "./actions";
@@ -32,6 +32,16 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
   const totalReserve = anneeEnCours.reduce((s, e) => s + e.amount_booked, 0);
   const totalCa = anneeEnCours.reduce((s, e) => s + (e.revenue ?? 0), 0);
 
+  const nb = anneeEnCours.length;
+  const reponse =
+    nb === 0
+      ? `Aucun événement confirmé ou livré en ${annee} pour l'instant.`
+      : `En ${annee}, nos clients ont réservé ${formatEur(totalReserve)} sur ${formatNombre(nb)} ${nb > 1 ? "événements" : "événement"}. Naboo en garde ${formatEur(totalCa)}.`;
+  const complement =
+    nb === 0
+      ? "Le chiffre d'affaires Naboo apparaîtra dès qu'un devis passe en confirmé."
+      : `Événements confirmés et livrés. Le chiffre d'affaires Naboo est la commission, soit ${Math.round(COMMISSION * 100)} % du montant réservé.`;
+
   const evenements = tous
     .filter((e) => !statut || e.status === statut)
     .filter((e) => !pays || e.venue_country === pays)
@@ -42,21 +52,9 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
 
   return (
     <>
-      <EnTete titre="Événements" question="Combien nos clients réservent-ils, et combien Naboo gagne-t-il ?" />
-      <section aria-label={`Totaux ${annee}`} className="mb-6 grid grid-cols-2 divide-x divide-filet rounded-panel border border-filet bg-surface">
-        <div className="p-4">
-          <p className="text-xs text-texte-3">Montant réservé en {annee} (confirmé et livré)</p>
-          <p className="nums mt-1 text-xl font-semibold">{formatEur(totalReserve)}</p>
-          <p className="nums text-xs text-texte-3">
-            {formatNombre(anneeEnCours.length)} {anneeEnCours.length > 1 ? "événements" : "événement"}
-          </p>
-        </div>
-        <div className="p-4">
-          <p className="text-xs text-texte-3">Chiffre d&apos;affaires Naboo en {annee}</p>
-          <p className="nums mt-1 text-xl font-semibold text-realise-texte">{formatEur(totalCa)}</p>
-          <p className="text-xs text-texte-3">{Math.round(COMMISSION * 100)} % du montant réservé</p>
-        </div>
-      </section>
+      <PhraseReponse className="mb-6" question="Combien nos clients réservent-ils, et combien Naboo gagne-t-il ?" complement={complement}>
+        {reponse}
+      </PhraseReponse>
 
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 xl:col-span-8">
@@ -70,7 +68,17 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
           />
           <Panneau sansMarge>
             {evenements.length === 0 ? (
-              <EtatVide titre="Aucun événement" texte={tous.length ? "Retirer un filtre pour voir plus d'événements." : "Ajouter le premier événement avec le formulaire."} />
+              <EtatVide
+                titre="Aucun événement"
+                texte={tous.length ? "Retirer un filtre pour voir plus d'événements." : "Ajouter le premier événement avec le formulaire."}
+                action={
+                  tous.length ? (
+                    <Link href="/evenements" className="text-sm font-semibold underline">
+                      Voir tous les événements
+                    </Link>
+                  ) : undefined
+                }
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-sm">
@@ -88,8 +96,8 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
                   </thead>
                   <tbody className="divide-y divide-filet">
                     {evenements.map((e) => (
-                      <tr key={e.event_id} className={`h-11 ${e.status === "annulé" ? "text-texte-2" : ""}`}>
-                        <td className="nums pl-4 pr-3">{formatDate(e.event_date)}</td>
+                      <tr key={e.event_id} className={`h-11 transition-colors duration-150 ease-out hover:bg-fond/60 ${e.status === "annulé" ? "text-texte-2" : ""}`}>
+                        <td className="whitespace-nowrap pl-4 pr-3">{formatDate(e.event_date)}</td>
                         <td className="pr-3">
                           {e.company_id ? (
                             <Link href={`/comptes/${e.company_id}`} className="font-semibold hover:underline">
@@ -99,14 +107,14 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
                             "Sans compte"
                           )}
                         </td>
-                        <td className="pr-3">{e.venue_country ?? ""}</td>
+                        <td className="pr-3 text-xs font-semibold text-texte-3">{e.venue_country ?? ""}</td>
                         <td className="pr-3">
                           <Badge ton={estReserve(e) ? "realise" : "neutre"}>{e.status}</Badge>
                         </td>
                         <td className="nums pr-3 text-right">{e.participants ? formatNombre(e.participants) : ""}</td>
                         <td className="nums pr-3 text-right">{formatEur(e.amount_booked)}</td>
                         <td className="nums pr-3 text-right font-semibold">{formatEur(e.revenue)}</td>
-                        <td className="nums pr-4 text-right">{e.csat !== null ? `${e.csat}/10` : ""}</td>
+                        <td className="pr-4 text-right">{e.csat !== null ? `${e.csat.toLocaleString("fr-FR")}/10` : ""}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -118,7 +126,13 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
 
         <Panneau titre="Ajouter un événement" className="col-span-12 self-start xl:col-span-4">
           {companies.length === 0 ? (
-            <p className="text-sm text-texte-2">Créer d&apos;abord une company (en convertissant un lead).</p>
+            <p className="text-sm text-texte-2">
+              Créer d&apos;abord une company en convertissant un lead depuis la page{" "}
+              <Link href="/leads" className="font-semibold text-texte underline">
+                Leads
+              </Link>
+              .
+            </p>
           ) : (
             <FormulaireAction action={ajouterEvenement} libelle="Ajouter l'événement">
               <div className="grid grid-cols-2 gap-3">
@@ -160,19 +174,19 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
                   <label htmlFor="ev-pays" className={classeLibelle}>
                     Pays du lieu
                   </label>
-                  <input id="ev-pays" name="venue_country" maxLength={2} placeholder="ex. FR" className={`${classeChamp} uppercase`} />
+                  <input id="ev-pays" name="venue_country" maxLength={2} placeholder="ex. FR" className={`${classeChamp} uppercase placeholder:normal-case`} />
                 </div>
                 <div>
                   <label htmlFor="ev-participants" className={classeLibelle}>
                     Participants
                   </label>
-                  <input id="ev-participants" name="participants" inputMode="numeric" className={`${classeChamp} nums`} />
+                  <input id="ev-participants" name="participants" inputMode="numeric" className={classeChamp} />
                 </div>
                 <div>
                   <label htmlFor="ev-montant" className={classeLibelle}>
                     Montant réservé (€)
                   </label>
-                  <input id="ev-montant" name="amount_booked" inputMode="numeric" required className={`${classeChamp} nums`} />
+                  <input id="ev-montant" name="amount_booked" inputMode="numeric" required className={classeChamp} />
                 </div>
                 <div>
                   <label htmlFor="ev-statut" className={classeLibelle}>
@@ -190,7 +204,7 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
                   <label htmlFor="ev-csat" className={classeLibelle}>
                     Note client (/10)
                   </label>
-                  <input id="ev-csat" name="csat" inputMode="decimal" className={`${classeChamp} nums`} />
+                  <input id="ev-csat" name="csat" inputMode="decimal" className={classeChamp} />
                 </div>
               </div>
             </FormulaireAction>

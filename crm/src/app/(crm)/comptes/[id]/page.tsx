@@ -23,6 +23,9 @@ import { Badge, BadgePriorite, classeBouton, classeBoutonSecondaire, classeChamp
 import { BandePays, LegendeBande, Pastille } from "@/components/bande-pays";
 import { FormulaireAction } from "@/components/formulaire";
 import { ajouterActivite, ouvrirPays } from "./actions";
+import { LienAgent, ListePropositions, VoirRequete } from "@/components/agents-crm";
+import { lirePropositions, requeteDe, SEUIL_DORMANT_JOURS } from "@/lib/agents/crm";
+import { formatKpi } from "@/lib/agents/format";
 
 export async function generateMetadata({ params }: PageProps<"/comptes/[id]">) {
   const { id } = await params;
@@ -82,6 +85,19 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
     "activités",
   );
 
+  // Ce que les agents voient pour ce compte. L'agent 1 journalise au niveau du groupe (company_id = société mère).
+  const groupeId = compte.filiale ?? compte.id;
+  const [rActivation, rDormants, propsActivation, propsCompteRendu, sqlActivation, sqlDormants] = await Promise.all([
+    supabase.from("v_activation_par_groupe").select("*").eq("groupe_id", groupeId).maybeSingle(),
+    supabase.from("v_agent4_deals_ouverts").select("*").in("company_id", ids).gte("jours_sans_activite", SEUIL_DORMANT_JOURS).order("valeur_ponderee", { ascending: false }),
+    lirePropositions({ agents: ["activation des contrats"], compteIds: [...new Set([groupeId, ...ids])], limite: 3 }),
+    lirePropositions({ agents: ["compte rendu"], compteIds: ids, limite: 3 }),
+    requeteDe("v_activation_par_groupe"),
+    requeteDe("v_agent4_deals_ouverts"),
+  ]);
+  const activation = rActivation.data;
+  const dormants = verifier(rDormants, "deals qui dorment");
+
   const bande = bandePays(membres, deals);
   const aOuvrir = paysAOuvrir(bande);
   const contactsTries = [...contacts].sort(
@@ -101,13 +117,13 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
   const fuite = dernier !== null && dernier < moisAvant(today, 10);
 
   return (
-    <div className="grid grid-cols-12 gap-6">
+    <div className="grid grid-cols-12 items-start gap-6">
       <EnDirect tables={["deals", "activities", "events", "contacts"]} />
       <header className="col-span-12 rounded-panel border border-filet bg-surface p-6">
         {groupeParent ? (
-          <p className="mb-2 text-xs text-texte-3">
+          <p className="mb-2 text-sm text-texte-3">
             Filiale de{" "}
-            <Link href={`/comptes/${groupeParent.id}`} className="font-semibold text-texte hover:underline">
+            <Link href={`/comptes/${groupeParent.id}`} className="font-semibold text-texte underline">
               {groupeParent.nom}
             </Link>
           </p>
@@ -119,11 +135,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
               <Badge ton={tonStatut(compte.statut)}>{compte.statut}</Badge>
               <span>{compte.type === "aucun" ? "Hors indice" : compte.type}</span>
               <span>Responsable : {compte.owner_id ?? "non attribué"}</span>
-              {compte.secteur ? (
-                <>
-                      <span>{compte.secteur}</span>
-                </>
-              ) : null}
+              {compte.secteur ? <span>{compte.secteur}</span> : null}
             </div>
           </div>
           {fuite ? (
@@ -138,15 +150,15 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
             <h2 id="plan-multinational" className="text-sm font-semibold text-texte-3">
               Plan multinational
             </h2>
-            <p className="nums mt-1 text-lg font-semibold">
+            <p className="mt-1 text-lg font-semibold">
               {bande.length === 0
                 ? "Aucun pays renseigné pour ce groupe."
-                : `Contrat signé dans ${signes} ${signes > 1 ? "pays" : "pays"} sur ${bande.length}.`}
-              {enNego.length ? ` En négociation : ${enNego.join(", ")}.` : ""}
-              {aOuvrir.length ? ` À ouvrir : ${aOuvrir.join(", ")}.` : " Aucun pays à ouvrir."}{" "}
+                : `Contrat signé dans ${signes} pays sur ${bande.length}.`}
+              {enNego.length ? ` En négociation : ${enNego.join(", ")}.` : ""}
+              {aOuvrir.length ? ` À ouvrir : ${aOuvrir.join(", ")}.` : " Aucun pays à ouvrir."}{" "}
               {decideur ? (
                 <>
-                  Décideur : {nomContact(decideur)}
+                  Décideur : {nomContact(decideur)}
                   {decideur.job_title ? `, ${decideur.job_title}` : ""}.
                 </>
               ) : (
@@ -165,6 +177,73 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
           </div>
         </div>
       </header>
+
+      <Panneau titre="Agents sur ce compte" className="col-span-12" sansMarge>
+        <div className="grid divide-y divide-filet xl:grid-cols-2 xl:divide-x xl:divide-y-0">
+          <section aria-labelledby="agent-activation" className="p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="agent-activation" className="text-sm font-semibold">Activation des contrats</h3>
+              <LienAgent href="/agents/activation-des-contrats">Ouvrir l&apos;agent 1</LienAgent>
+            </div>
+            {activation ? (
+              <>
+                <p className="mt-2 text-sm">
+                  Le groupe réserve <span className="nums font-semibold">{formatKpi(activation.taux_capture_pct, "pourcentage")}</span> du budget signé :{" "}
+                  <span className="nums">{formatEur(activation.ca_12_mois)}</span> de chiffre d&apos;affaires sur 12 mois, pour{" "}
+                  <span className="nums">{formatEur(activation.ca_annuel_contrat)}</span> prévus par an.
+                </p>
+                <p className="mt-1 text-xs text-texte-3">
+                  LTV sur 3 ans : <span className="nums">{formatEur(activation.ltv_3_ans)}</span>. Pays couverts : {activation.pays_couverts ?? "non renseignés"}.
+                  {activation.date_signature ? ` Signé le ${formatDate(activation.date_signature)}.` : ""}
+                </p>
+                <h4 className="mt-4 text-xs font-semibold text-texte-3">Dernières propositions de l&apos;agent</h4>
+                <div className="mt-2">
+                  <ListePropositions propositions={propsActivation} avecCompte={false} avecAgent={false} vide="Aucune proposition pour l'instant. L'agent passe en revue les groupes sous contrat chaque lundi à 7 h." />
+                </div>
+                <VoirRequete vue="v_activation_par_groupe" requete={sqlActivation} />
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-texte-2">Aucun contrat gagné pour ce groupe : l&apos;agent 1 intervient après la signature.</p>
+            )}
+          </section>
+
+          <section aria-labelledby="agent-compte-rendu" className="p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="agent-compte-rendu" className="text-sm font-semibold">Compte rendu et relances</h3>
+              <LienAgent href="/agents/compte-rendu">Ouvrir l&apos;agent 4</LienAgent>
+            </div>
+            {dormants.length === 0 ? (
+              <p className="mt-2 text-sm">Aucun deal ouvert de ce compte ne dort depuis plus de {SEUIL_DORMANT_JOURS} jours.</p>
+            ) : (
+              <>
+                <p className="mt-2 text-sm font-semibold text-alerte">
+                  {dormants.length > 1 ? `${formatNombre(dormants.length)} deals dorment` : "Un deal dort"} depuis plus de {SEUIL_DORMANT_JOURS} jours.
+                </p>
+                <ul className="mt-2 divide-y divide-filet text-sm">
+                  {dormants.map((d) => (
+                    <li key={d.deal_id} className="flex items-baseline justify-between gap-3 py-1.5">
+                      <span>
+                        {d.type} en {d.stage}
+                        <span className="text-xs text-texte-3">
+                          {" "}
+                          {d.jours_sans_activite === 9999 ? "jamais d'activité" : `${formatNombre(d.jours_sans_activite)} jours sans activité`}
+                        </span>
+                      </span>
+                      <span className="nums whitespace-nowrap font-semibold">{formatEur(d.valeur_ponderee)} pondérés</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs text-texte-3">L&apos;agent les rappelle au responsable chaque jour ouvré à 9 h.</p>
+              </>
+            )}
+            <h4 className="mt-4 text-xs font-semibold text-texte-3">Derniers comptes rendus préparés par l&apos;agent</h4>
+            <div className="mt-2">
+              <ListePropositions propositions={propsCompteRendu} avecCompte={false} avecAgent={false} vide="Aucun compte rendu pour l'instant. Le commercial envoie ses notes par le formulaire de l'agent." />
+            </div>
+            <VoirRequete vue="v_agent4_deals_ouverts" requete={sqlDormants} />
+          </section>
+        </div>
+      </Panneau>
 
       <Panneau titre="Qui décide" className="col-span-12 xl:col-span-5" sansMarge>
         {decideurs.length === 0 ? (
@@ -199,7 +278,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
         )}
         {leadsEntreprise.length ? (
           <div className="border-t border-filet">
-            <h3 className="bg-fond px-4 py-2 text-xs font-semibold text-texte-3">Leads de cette entreprise ({leadsEntreprise.length})</h3>
+            <h3 className="flex h-10 items-center bg-fond px-4 text-xs font-semibold text-texte-3">Leads de cette entreprise ({leadsEntreprise.length})</h3>
             <ul className="divide-y divide-filet">
               {leadsEntreprise.map((l) => (
                 <li key={l.lead_id} className="flex min-h-11 items-center gap-3 px-4 py-2">
@@ -256,7 +335,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
                       {formatEur(d.amount)}
                       {estOuvert(d) ? <p className="text-xs text-texte-3">{formatEur(valeurPonderee(d))} pondérés</p> : null}
                     </td>
-                    <td className="nums pr-4 text-right">{formatDate(d.close_date)}</td>
+                    <td className="whitespace-nowrap pr-4 text-right">{formatDate(d.close_date)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -268,7 +347,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
           <p className="mt-0.5 text-xs text-texte-3">Crée un deal d&apos;extension en découverte, prérempli avec le pays choisi.</p>
           <FormulaireAction action={ouvrirPays} libelle="Ouvrir le pays" className="mt-3" classeBoutonEnvoi={classeBoutonSecondaire}>
             <input type="hidden" name="company_id" value={compte.id} />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-5">
               <div>
                 <label htmlFor="pays" className={classeLibelle}>
                   Pays
@@ -282,20 +361,20 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
                     ))}
                   </select>
                 ) : (
-                  <input id="pays" name="pays_libre" required maxLength={2} placeholder="ex. DE" className={`${classeChamp} uppercase`} />
+                  <input id="pays" name="pays_libre" required maxLength={2} placeholder="ex. DE" className={`${classeChamp} uppercase placeholder:normal-case`} />
                 )}
               </div>
               <div>
                 <label htmlFor="amount" className={classeLibelle}>
-                  CA annuel attendu (€)
+                  CA annuel (€)
                 </label>
-                <input id="amount" name="amount" inputMode="numeric" placeholder="ex. 80000" className={`${classeChamp} nums`} />
+                <input id="amount" name="amount" inputMode="numeric" placeholder="ex. 80000" className={classeChamp} />
               </div>
               <div>
                 <label htmlFor="probability" className={classeLibelle}>
                   Probabilité (%)
                 </label>
-                <input id="probability" name="probability" inputMode="numeric" placeholder="ex. 20" className={`${classeChamp} nums`} />
+                <input id="probability" name="probability" inputMode="numeric" placeholder="ex. 20" className={classeChamp} />
               </div>
               <div>
                 <label htmlFor="close_date" className={classeLibelle}>
@@ -341,7 +420,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
               <tbody className="divide-y divide-filet">
                 {events.map((e) => (
                   <tr key={e.event_id} className={`h-11 ${e.status === "annulé" ? "text-texte-2" : ""}`}>
-                    <td className="nums pl-4 pr-3">
+                    <td className="whitespace-nowrap pl-4 pr-3">
                       {formatDate(e.event_date)}
                       {e.company_id !== compte.id ? <p className="text-xs text-texte-3">{nomParId.get(e.company_id ?? -1)?.nom}</p> : null}
                     </td>
@@ -352,7 +431,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
                     <td className="nums pr-3 text-right">{e.participants ? formatNombre(e.participants) : ""}</td>
                     <td className="nums pr-3 text-right">{formatEur(e.amount_booked)}</td>
                     <td className="nums pr-3 text-right font-semibold">{formatEur(e.revenue)}</td>
-                    <td className="nums pr-4 text-right">{e.csat !== null ? `${e.csat}/10` : ""}</td>
+                    <td className="pr-4 text-right">{e.csat !== null ? `${e.csat.toLocaleString("fr-FR")}/10` : ""}</td>
                   </tr>
                 ))}
               </tbody>
@@ -418,18 +497,18 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
           </div>
         </FormulaireAction>
 
-        <ol className="mt-4 border-t border-filet pt-2">
+        <ol className="mt-4 border-t border-filet">
           {activites.length === 0 ? (
-            <li className="py-6 text-center text-sm text-texte-2">Aucune activité pour l&apos;instant.</li>
+            <li className="py-6 text-center text-sm text-texte-2">Aucune activité pour l&apos;instant. La première note saisie ci-dessus apparaîtra ici.</li>
           ) : (
             activites.map((a) => {
               const contact = a.contact_id !== null ? contactParId.get(a.contact_id) : undefined;
               const retard = a.next_action_at !== null && a.next_action_at < today;
               return (
-                <li key={a.activity_id} className="border-l border-filet py-2.5 pl-4">
+                <li key={a.activity_id} className="border-b border-filet py-3 last:border-b-0">
                   <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
                     <span className="font-semibold capitalize">{a.type}</span>
-                    <span className="nums text-xs text-texte-3">{formatDateHeure(a.occurred_at)}</span>
+                    <span className="text-xs text-texte-3">{formatDateHeure(a.occurred_at)}</span>
                     <span className="text-xs text-texte-3">{a.done_by ?? ""}</span>
                   </p>
                   {a.note ? <p className="mt-0.5 text-sm">{a.note}</p> : null}

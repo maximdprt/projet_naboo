@@ -100,28 +100,33 @@ export function Tableau({ cartes }: { cartes: CarteDeal[] }) {
                 }}
                 onDragLeave={() => setSurvol((s) => (s === etape ? null : s))}
                 onDrop={(e) => surDepot(e, etape)}
-                className={`flex min-h-[420px] flex-col rounded-panel border bg-surface ${survol === etape ? "border-texte" : "border-filet"}`}
+                className={`flex min-h-[420px] flex-col rounded-panel border bg-surface transition-colors duration-150 ease-out ${survol === etape ? "border-texte bg-fond" : "border-filet"}`}
               >
-                <header className="border-b border-filet px-3 py-2.5">
+                <header className="border-b border-filet px-3 py-3">
                   <h2 id={`col-${etape}`} className="flex items-baseline justify-between text-sm font-semibold">
                     {TITRES[etape]}
                     <span className="nums text-xs font-normal text-texte-3">
                       {formatNombre(liste.length)} {liste.length > 1 ? "deals" : "deal"}
                     </span>
                   </h2>
-                  <p className="nums mt-1 text-xs text-texte-3">
-                    {formatEur(brut)} bruts
-                    <br />
-                    <span className="font-semibold text-texte">{formatEur(pondere)}</span> pondérés
+                  <p className="mt-1.5 text-sm">
+                    <span className="nums font-semibold">{formatEur(pondere)}</span> <span className="text-xs text-texte-3">pondérés</span>
+                  </p>
+                  <p className="text-xs text-texte-3">
+                    <span className="nums">{formatEur(brut)}</span> bruts
                   </p>
                   {pondereMulti > 0 && etape !== "gagné" && etape !== "perdu" ? (
-                    <p className="nums mt-1 text-xs text-texte-3">
-                      dont multinational : <span className="font-semibold text-texte">{formatEur(pondereMulti)}</span>
+                    <p className="mt-1 text-xs text-texte-3">
+                      dont multinational : <span className="nums font-semibold text-texte">{formatEur(pondereMulti)}</span>
                     </p>
                   ) : null}
                 </header>
                 <ul className="flex flex-1 flex-col gap-2 p-2">
-                  {liste.length === 0 ? <li className="px-2 py-6 text-center text-xs text-texte-3">Aucun deal</li> : null}
+                  {liste.length === 0 ? (
+                    <li className="flex flex-1 items-center justify-center rounded-ctl border border-dashed border-filet px-2 py-6 text-center text-xs text-texte-3">
+                      Aucun deal à cette étape
+                    </li>
+                  ) : null}
                   {liste.map((c) => (
                     <Carte key={c.id} carte={c} onEtape={(et) => demander(c.id, et)} />
                   ))}
@@ -191,7 +196,7 @@ function Carte({ carte: c, onEtape }: { carte: CarteDeal; onEtape: (e: Etape) =>
         e.dataTransfer.effectAllowed = "move";
       }}
       onKeyDown={surTouche}
-      className={`cursor-grab rounded-ctl border bg-surface p-2.5 active:cursor-grabbing ${c.inactif ? "border-alerte" : "border-filet hover:border-texte-2"}`}
+      className={`cursor-grab rounded-ctl border bg-surface p-3 transition-colors duration-150 ease-out active:cursor-grabbing ${c.inactif ? "border-alerte" : "border-filet hover:border-texte-2"}`}
     >
       <div className="flex items-start justify-between gap-2">
         {c.compteId ? (
@@ -202,7 +207,7 @@ function Carte({ carte: c, onEtape }: { carte: CarteDeal; onEtape: (e: Etape) =>
           <span className="text-sm font-semibold">{c.compte}</span>
         )}
         {c.type === "multinational" ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-ctl border border-texte px-1.5 text-xs font-semibold text-texte" title="Contrat multinational">
+          <span className="inline-flex h-6 shrink-0 items-center gap-1 rounded-ctl border border-texte px-1.5 text-xs font-semibold text-texte" title="Contrat multinational">
             <Globe2 aria-hidden size={13} />
             Multinational
           </span>
@@ -217,9 +222,9 @@ function Carte({ carte: c, onEtape }: { carte: CarteDeal; onEtape: (e: Etape) =>
           ))}
         </div>
       ) : null}
-      <div className="nums mt-2 flex items-baseline justify-between text-xs">
-        <span className="text-sm font-semibold">{formatEur(c.montant)}</span>
-        <span className="text-texte-2">
+      <div className="mt-2 flex items-baseline justify-between gap-2 text-xs">
+        <span className="nums text-sm font-semibold">{formatEur(c.montant)}</span>
+        <span className="text-right text-texte-2">
           {formatPourcent(c.probabilite)}
           {c.echeance ? `, ${formatDateCourte(c.echeance)}` : ""}
         </span>
@@ -239,7 +244,7 @@ function Carte({ carte: c, onEtape }: { carte: CarteDeal; onEtape: (e: Etape) =>
           id={`etape-${c.id}`}
           value={c.etape}
           onChange={(e) => onEtape(e.target.value as Etape)}
-          className="h-7 w-full rounded-ctl border border-filet bg-surface px-1.5 text-xs text-texte-3 hover:border-texte-2"
+          className="h-8 w-full rounded-ctl border border-filet bg-surface px-2 text-xs text-texte-3 transition-colors duration-150 ease-out hover:border-texte-2"
         >
           {ETAPES.map((et) => (
             <option key={et} value={et}>

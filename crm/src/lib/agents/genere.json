@@ -1,0 +1,296 @@
+{
+  "_": "FICHIER GÉNÉRÉ par crm/scripts/agents/generer-seed.mjs depuis le code des agents : ne pas modifier à la main.",
+  "activation-des-contrats": {
+    "schema": {
+      "type": "OBJECT",
+      "properties": {
+        "action": {
+          "type": "STRING",
+          "enum": [
+            "premier_evenement",
+            "ouvrir_pays_couvert",
+            "relancer_equipe",
+            "alerter_kam",
+            "rien"
+          ]
+        },
+        "pays_cible": {
+          "type": "STRING",
+          "nullable": true,
+          "description": "Code à deux lettres, parmi les pays couverts"
+        },
+        "contact_id": {
+          "type": "INTEGER",
+          "nullable": true,
+          "description": "Un identifiant de la liste des contacts"
+        },
+        "raison": {
+          "type": "STRING"
+        },
+        "message_kam": {
+          "type": "STRING"
+        },
+        "email": {
+          "type": "OBJECT",
+          "nullable": true,
+          "properties": {
+            "langue": {
+              "type": "STRING",
+              "enum": [
+                "fr",
+                "en",
+                "de",
+                "es",
+                "it"
+              ]
+            },
+            "objet": {
+              "type": "STRING"
+            },
+            "corps": {
+              "type": "STRING"
+            }
+          },
+          "required": [
+            "langue",
+            "objet",
+            "corps"
+          ]
+        },
+        "confiance": {
+          "type": "STRING",
+          "enum": [
+            "haute",
+            "moyenne",
+            "faible"
+          ]
+        },
+        "alerte": {
+          "type": "STRING",
+          "nullable": true
+        }
+      },
+      "required": [
+        "action",
+        "raison",
+        "message_kam",
+        "confiance"
+      ],
+      "propertyOrdering": [
+        "action",
+        "pays_cible",
+        "contact_id",
+        "raison",
+        "message_kam",
+        "email",
+        "confiance",
+        "alerte"
+      ]
+    },
+    "exemple": {
+      "titre": "La fiche du groupe du cas 1, calculée par calculerFiche()",
+      "donnees": {
+        "groupe_id": 1000,
+        "groupe": "Lumen Banque",
+        "kam": "KAM France",
+        "deal_id": 10000,
+        "contrat": {
+          "ca_annuel_prevu_euros": 120000,
+          "pays_couverts": [
+            "DE",
+            "FR",
+            "US"
+          ],
+          "date_signature": "2026-12-07",
+          "jours_depuis_signature": 1
+        },
+        "ca_12_mois_euros": 0,
+        "taux_capture_pct": 0,
+        "statut": "dans_les_temps",
+        "premier_evenement_fait": false,
+        "pays_actifs": [],
+        "pays_couverts_sans_evenement": [
+          "DE",
+          "FR",
+          "US"
+        ],
+        "equipes_dormantes": [],
+        "contacts": [
+          {
+            "contact_id": 101,
+            "nom": "Claire Martin",
+            "poste": "Directrice des ressources humaines",
+            "pays": "FR",
+            "decideur": true,
+            "email": "claire.martin@groupe-test.example",
+            "derniere_relance": null,
+            "relance_recente": false
+          },
+          {
+            "contact_id": 102,
+            "nom": "Jonas Weber",
+            "poste": "Office Manager",
+            "pays": "DE",
+            "decideur": false,
+            "email": "jonas.weber@groupe-test.example",
+            "derniere_relance": null,
+            "relance_recente": false
+          }
+        ]
+      },
+      "message": "Fiche du groupe :\n{\n  \"groupe_id\": 1000,\n  \"groupe\": \"Lumen Banque\",\n  \"kam\": \"KAM France\",\n  \"deal_id\": 10000,\n  \"contrat\": {\n    \"ca_annuel_prevu_euros\": 120000,\n    \"pays_couverts\": [\n      \"DE\",\n      \"FR\",\n      \"US\"\n    ],\n    \"date_signature\": \"2026-12-07\",\n    \"jours_depuis_signature\": 1\n  },\n  \"ca_12_mois_euros\": 0,\n  \"taux_capture_pct\": 0,\n  \"statut\": \"dans_les_temps\",\n  \"premier_evenement_fait\": false,\n  \"pays_actifs\": [],\n  \"pays_couverts_sans_evenement\": [\n    \"DE\",\n    \"FR\",\n    \"US\"\n  ],\n  \"equipes_dormantes\": [],\n  \"contacts\": [\n    {\n      \"contact_id\": 101,\n      \"nom\": \"Claire Martin\",\n      \"poste\": \"Directrice des ressources humaines\",\n      \"pays\": \"FR\",\n      \"decideur\": true,\n      \"email\": \"claire.martin@groupe-test.example\",\n      \"derniere_relance\": null,\n      \"relance_recente\": false\n    },\n    {\n      \"contact_id\": 102,\n      \"nom\": \"Jonas Weber\",\n      \"poste\": \"Office Manager\",\n      \"pays\": \"DE\",\n      \"decideur\": false,\n      \"email\": \"jonas.weber@groupe-test.example\",\n      \"derniere_relance\": null,\n      \"relance_recente\": false\n    }\n  ]\n}\n\nExtrait du playbook :\nLancement (J+0 à J+30) : proposer au décideur une réunion de lancement de 30 minutes, avec les responsables RH ou événementiel des pays couverts. Objectif : un premier événement réservé avant J+60. Demande unique : une date de réunion.\nOuvrir un pays couvert : écrire au décideur ou à l'organisateur du pays. Rappeler que le contrat du groupe couvre déjà son pays (une facture, un interlocuteur, les tarifs du groupe). Demande unique : le prochain séminaire ou offsite prévu dans son équipe."
+    }
+  },
+  "compte-rendu": {
+    "schema": {
+      "type": "OBJECT",
+      "properties": {
+        "type_activite": {
+          "type": "STRING",
+          "enum": [
+            "appel",
+            "réunion",
+            "démo",
+            "email",
+            "note"
+          ]
+        },
+        "resume": {
+          "type": "STRING"
+        },
+        "besoins": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          }
+        },
+        "pays_mentionnes": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          }
+        },
+        "prochaine_action": {
+          "type": "STRING"
+        },
+        "date_prochaine_action": {
+          "type": "STRING",
+          "nullable": true
+        },
+        "etape_proposee": {
+          "type": "STRING",
+          "enum": [
+            "inchangée",
+            "découverte",
+            "proposition",
+            "négociation",
+            "gagné",
+            "perdu"
+          ]
+        },
+        "raison_etape": {
+          "type": "STRING"
+        },
+        "montant_cite": {
+          "type": "NUMBER",
+          "nullable": true
+        },
+        "email_suivi": {
+          "type": "OBJECT",
+          "nullable": true,
+          "properties": {
+            "langue": {
+              "type": "STRING",
+              "enum": [
+                "fr",
+                "en",
+                "de",
+                "es",
+                "it"
+              ]
+            },
+            "objet": {
+              "type": "STRING"
+            },
+            "corps": {
+              "type": "STRING"
+            }
+          },
+          "required": [
+            "langue",
+            "objet",
+            "corps"
+          ]
+        },
+        "informations_manquantes": {
+          "type": "ARRAY",
+          "items": {
+            "type": "STRING"
+          }
+        },
+        "a_completer": {
+          "type": "BOOLEAN"
+        }
+      },
+      "required": [
+        "type_activite",
+        "resume",
+        "prochaine_action",
+        "etape_proposee",
+        "raison_etape",
+        "informations_manquantes",
+        "a_completer"
+      ],
+      "propertyOrdering": [
+        "type_activite",
+        "resume",
+        "besoins",
+        "pays_mentionnes",
+        "prochaine_action",
+        "date_prochaine_action",
+        "etape_proposee",
+        "raison_etape",
+        "montant_cite",
+        "email_suivi",
+        "informations_manquantes",
+        "a_completer"
+      ]
+    },
+    "exemple": {
+      "titre": "L'entrée préparée du cas 1, par preparerEntree()",
+      "donnees": {
+        "notes": "Call Danone, Claire OK pour séminaire 80 pers. à Lyon en mars, veut une propal avant vendredi",
+        "date_du_jour": "2026-12-08",
+        "compte": {
+          "company_id": 1,
+          "nom": "Danone",
+          "pays": "FR"
+        },
+        "contact": {
+          "contact_id": 2,
+          "nom": "Claire Martin",
+          "poste": "Directrice des ressources humaines",
+          "email": "claire.martin@groupe-test.example"
+        },
+        "deal": {
+          "deal_id": 1,
+          "etape": "découverte",
+          "type": "extension",
+          "montant": 120000,
+          "pays_couverts": "US"
+        },
+        "dernieres_activites": [
+          {
+            "type": "appel",
+            "date": "2026-11-20",
+            "note": "Premier appel de découverte.",
+            "prochaine_action": "2026-12-05"
+          }
+        ],
+        "criteres_etapes": "Découverte : le besoin est en cours de qualification. On passe en « proposition » quand le client a donné un besoin daté (type d'événement, participants, dates ou pays) et attend une offre.",
+        "modele_email_suivi": "Email de suivi : remercier pour l'échange, reprendre en deux phrases ce qui a été décidé, rappeler la prochaine étape et sa date, proposer un seul rendez-vous ou une seule action. Jamais de prix, de remise ni de délai qui ne soient pas dans les notes. Signé par le commercial."
+      },
+      "message": "Données du rendez-vous :\n{\n  \"notes\": \"Call Danone, Claire OK pour séminaire 80 pers. à Lyon en mars, veut une propal avant vendredi\",\n  \"date_du_jour\": \"2026-12-08\",\n  \"compte\": {\n    \"company_id\": 1,\n    \"nom\": \"Danone\",\n    \"pays\": \"FR\"\n  },\n  \"contact\": {\n    \"contact_id\": 2,\n    \"nom\": \"Claire Martin\",\n    \"poste\": \"Directrice des ressources humaines\",\n    \"email\": \"claire.martin@groupe-test.example\"\n  },\n  \"deal\": {\n    \"deal_id\": 1,\n    \"etape\": \"découverte\",\n    \"type\": \"extension\",\n    \"montant\": 120000,\n    \"pays_couverts\": \"US\"\n  },\n  \"dernieres_activites\": [\n    {\n      \"type\": \"appel\",\n      \"date\": \"2026-11-20\",\n      \"note\": \"Premier appel de découverte.\",\n      \"prochaine_action\": \"2026-12-05\"\n    }\n  ],\n  \"criteres_etapes\": \"Découverte : le besoin est en cours de qualification. On passe en « proposition » quand le client a donné un besoin daté (type d'événement, participants, dates ou pays) et attend une offre.\",\n  \"modele_email_suivi\": \"Email de suivi : remercier pour l'échange, reprendre en deux phrases ce qui a été décidé, rappeler la prochaine étape et sa date, proposer un seul rendez-vous ou une seule action. Jamais de prix, de remise ni de délai qui ne soient pas dans les notes. Signé par le commercial.\"\n}"
+    }
+  }
+}

@@ -1,13 +1,16 @@
 import { createClient, verifier } from "@/lib/supabase/server";
 import { construireComptes } from "@/lib/comptes";
 import { INDICES, STATUTS_COMPANY } from "@/lib/naboo";
-import { EnTete, EtatVide, Panneau } from "@/components/ui";
+import { EtatVide, Panneau, PhraseReponse } from "@/components/ui";
 import { LegendeBande } from "@/components/bande-pays";
 import { BarreFiltres } from "@/components/barre-filtres";
 import Link from "next/link";
 import { formatNombre } from "@/lib/naboo";
 import { TableauComptes } from "./tableau-comptes";
 import { CartePays } from "./carte-pays";
+
+/** « A, B et C ». */
+const enListe = (noms: string[]) => (noms.length < 2 ? noms.join("") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
 
 export const metadata = { title: "Comptes | Naboo CRM" };
 
@@ -52,6 +55,20 @@ export default async function PageComptes({ searchParams }: PageProps<"/comptes"
   const totalAOuvrir = toutes.reduce((s, l) => s + l.aOuvrir.length, 0);
   const aOuvrirVisibles = lignes.reduce((s, l) => s + l.aOuvrir.length, 0);
   const groupesAOuvrir = lignes.filter((l) => l.aOuvrir.length > 0).length;
+  // Phrase-réponse : toujours sur tous les groupes, quels que soient les filtres.
+  const avecPaysAOuvrir = toutes.filter((l) => l.aOuvrir.length > 0);
+  const sansDecideur = avecPaysAOuvrir.filter((l) => !l.decideur).map((l) => l.groupe.nom);
+  const pluriel = (n: number, un: string, plusieurs: string) => `${formatNombre(n)} ${n > 1 ? plusieurs : un}`;
+  const reponse =
+    totalAOuvrir === 0
+      ? `Aucun pays à ouvrir sur ${pluriel(toutes.length, "groupe", "groupes")} : chaque filiale est couverte ou en négociation.`
+      : `${pluriel(totalAOuvrir, "pays", "pays")} à ouvrir chez ${pluriel(avecPaysAOuvrir.length, "groupe", "groupes")} sur ${formatNombre(toutes.length)}.`;
+  const complement =
+    totalAOuvrir === 0
+      ? null
+      : sansDecideur.length === 0
+        ? "Chacun a un décideur connu : la liste commence par ceux qui ont le plus de pays à ouvrir."
+        : `Aucun décideur connu chez ${enListe(sansDecideur)} : trouver qui décide avant d'ouvrir un pays.`;
   const lienVue = (vue: "liste" | "carte") => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "vue") p.set(k, v);
@@ -62,10 +79,9 @@ export default async function PageComptes({ searchParams }: PageProps<"/comptes"
 
   return (
     <>
-      <EnTete
-        titre="Comptes"
-        question={`Quel groupe signer en contrat multinational, et dans quels pays ? ${totalAOuvrir} pays à ouvrir sur ${toutes.length} groupes.`}
-      />
+      <PhraseReponse className="mb-6" question="Quel groupe signer en contrat multinational, et dans quels pays ?" complement={complement}>
+        {reponse}
+      </PhraseReponse>
       <BarreFiltres
         recherche={{ libelle: "Rechercher un compte", placeholder: "Nom du groupe ou d'une filiale" }}
         filtres={[
@@ -88,7 +104,7 @@ export default async function PageComptes({ searchParams }: PageProps<"/comptes"
                 href={lienVue(v)}
                 scroll={false}
                 aria-current={actif ? "page" : undefined}
-                className={`inline-flex h-8 items-center rounded-[5px] px-3 text-sm ${actif ? "bg-texte font-semibold text-white" : "text-texte-3 hover:text-texte"}`}
+                className={`inline-flex h-8 items-center rounded-[4px] px-3 text-sm transition-colors duration-150 ease-out ${actif ? "bg-texte font-semibold text-white" : "text-texte-3 hover:bg-fond hover:text-texte"}`}
               >
                 {v === "liste" ? "Liste" : "Carte des pays"}
               </Link>
@@ -96,14 +112,25 @@ export default async function PageComptes({ searchParams }: PageProps<"/comptes"
           })}
         </nav>
         {carte ? (
-          <p className="nums text-base font-semibold">
-            {formatNombre(aOuvrirVisibles)} pays à ouvrir chez {formatNombre(groupesAOuvrir)} groupes. C&apos;est le réservoir de l&apos;expansion.
+          <p className="text-sm text-texte-3">
+            <span className="font-semibold text-texte">
+              {pluriel(aOuvrirVisibles, "pays", "pays")} à ouvrir chez {pluriel(groupesAOuvrir, "groupe", "groupes")}
+            </span>{" "}
+            dans cette vue. Cliquer une pastille à ouvrir pour créer le deal.
           </p>
         ) : null}
       </div>
       <Panneau sansMarge>
         {lignes.length === 0 ? (
-          <EtatVide titre="Aucun groupe ne correspond" texte="Retirer un filtre ou modifier la recherche." />
+          <EtatVide
+            titre="Aucun groupe ne correspond"
+            texte="Retirer un filtre ou modifier la recherche."
+            action={
+              <Link href="/comptes" className="text-sm font-semibold underline">
+                Voir tous les groupes
+              </Link>
+            }
+          />
         ) : carte ? (
           <CartePays lignes={lignes} />
         ) : (

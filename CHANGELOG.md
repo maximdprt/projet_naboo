@@ -2,6 +2,101 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (18 h 30) : schema.sql = le schéma réel de Supabase (Maxim Duprat, avec Claude)
+
+- `schema.sql` (racine) : extrait du catalogue de la base Supabase : 17 tables, 17 vues, 29 fonctions, 8 déclencheurs, RLS et 45 policies. Rejoué sans erreur sur un Postgres 16 vide (avec des bouchons pour le schéma `auth`).
+- Le modèle de départ du skill reste dans `.claude/skills/naboo/assets/schema.sql`, toujours testé par `tools/run_sql_tests.py`.
+- `tools/check_skill.py` : le contrôle vérifie que `schema.sql` contient les tables du CRM, du scoring, de l'agent 3, du studio et la sécurité, au lieu d'exiger une copie du modèle. Décision notée dans `references/course/decisions.md`.
+
+## 10 décembre 2026 (18 h) : agents 1 et 4 testés, publiés et en service (Maxim Duprat, avec Claude)
+
+- Modèle des agents 1 et 4 : `gemini-3.5-flash-lite` (quota de `gemini-3.8-flash` épuisé), ajouté à `modeles_autorises`.
+- Agent 1 : la vérification accepte le nombre d'éléments d'une liste de la fiche (« 2 pays sans événement ») : `activation-contrats.js`, nouveau test (35 sur 35), workflow n8n régénéré (`crm/n8n/agent-activation-des-contrats.json`).
+- Tests sur les 10 cas, tous gardés dans `agent_test_runs` : agent 1 : 6, puis 8, puis 10 sur 10 ; agent 4 : 6, puis 9 sur 10. Les attentes des tests n'ont pas changé.
+- Prompts corrigés et versions 1 publiées dans le studio : `livrables/prompts/agent-activation-v1.md`, `livrables/prompts/agent-compte-rendu-v1.md`.
+- Déclencheurs de production actifs dans n8n : agent 1 (toutes les 15 minutes, filtré par l'horloge), agent 4 (formulaire de notes, rappel quotidien des deals qui dorment).
+- `livrables/reponses-jeudi.md`, `livrables/fiche-evaluation.md`, `livrables/registre-agents.md` : vrais résultats, latence, jetons, coût (tarif de `gemini-3.5-flash-lite` : 0,30 dollar le million de jetons en entrée, 2,50 dollars en sortie, ai.google.dev, consulté le 10 décembre) ; responsables des agents 2 et 3.
+- `README.md` : réécrit autour des attendus de vendredi 9 h, de l'état de chaque livrable, des quatre agents et de ce qui manque.
+
+## 10 décembre 2026 (17 h) : agents 1 et 4 reliés aux écrans du CRM
+
+- Accueil : panneau « Agents » (propositions à valider, capture des budgets, deals qui dorment), mis à jour en temps réel.
+- Fiche compte : panneau « Agents sur ce compte » (capture et LTV du groupe, propositions de l'agent 1 ; deals qui dorment et comptes rendus de l'agent 4), avec la requête de chaque bloc.
+- Pipeline : les deals qui n'avancent plus renvoient vers l'agent compte rendu.
+- Navigation : compteur des propositions des agents à valider.
+- Base : vue `v_activation_par_groupe` (migration `crm/supabase/migrations/20261210160000_activation_par_groupe.sql`, appliquée et vérifiée : 3,5 % de capture pour Alphabet, comme la vue de l'agent 1).
+- n8n : délai de 90 secondes sur les nœuds Gemini (générateur et workflows publiés), credentials renommés comme le générateur les attend.
+
+## 9 décembre 2026 (15 h 20) : nœud Supabase à la place du nœud Postgres dans n8n
+
+- Décision du groupe : les workflows des agents 1 et 4 utilisent le nœud « Supabase ».
+- `livrables/supabase/13-vues-n8n.sql` (à appliquer après le 12) : trois vues pour les lectures que le nœud Supabase ne sait pas faire (jointures, agrégats) : `v_agent1_groupes_sous_contrat`, `v_agent4_contexte_compte`, `v_agent4_deals_ouverts`. Testées sur la copie locale ; accès anonyme refusé.
+- `livrables/n8n/noeuds-supabase.md` : la correspondance nœud par nœud, le credential et le message à envoyer à Cursor.
+
+## 9 décembre 2026 (14 h) : prompt Cursor des agents 1 et 4 et du studio des agents
+
+- `livrables/prompts/cursor-agents-1-4-studio.md` : Cursor construit les agents 1 (activation des contrats) et 4 (compte rendu), et un studio dans le CRM pour modifier l'intérieur de chaque agent (modèle, prompt, connaissances, outils, garde-fous, déclencheurs), l'essayer, le tester sur ses 10 cas, le publier en versions et suivre ses 3 KPIs.
+  - Le moteur reste n8n avec Gemini : la configuration vit dans Supabase, versionnée, et n8n lit la version publiée à chaque exécution.
+  - Publication bloquée sous 9 tests réussis sur 10, ou si un cas critique échoue.
+- Owner des agents 1 et 4 : Maxim Duprat (fiches complètes, fiches d'une page, registre).
+
+## 9 décembre 2026 (12 h 45) : une page par agent et par workflow
+
+- `livrables/agents/fiches-une-page.md` : au format de l'encadrant, pour les quatre agents et le workflow de scoring.
+  - Les quatre points : le problème, l'agent et sa métrique, les données (CRM et externe), comment on sait que ça marche dans 3 à 4 mois et ce qu'on aura généré.
+  - En plus : l'owner, les bénéficiaires, et la requête du dashboard (testée sur notre base).
+- Owners à remplir par le groupe.
+
+## 9 décembre 2026 (12 h 30) : kit de construction de l'agent 1
+
+- `livrables/n8n/agent-activation/` : le code de l'agent 1 (`activation-contrats.js`).
+  - Ce qu'il fait : calcul de la fiche du groupe, filtre « rien à faire », prompt avec exemple, requête Gemini à enums, vérification de la sortie, journal et évaluation.
+  - Avec lui : 25 tests, les 10 cas de test au format SQL, la requête de lecture testée sur notre schéma, le guide n8n nœud par nœud, le playbook et le prompt pour le Claude du responsable.
+- La fiche de l'agent 1 reprend le prompt du code (source unique).
+- Kit zip envoyé au collègue responsable de l'agent 1.
+
+## 9 décembre 2026 (12 h) : démonstration des agents 1 et 2
+
+- Le groupe se concentre d'abord sur les agents business 1 (activation des contrats) et 2 (conquête internationale).
+- `livrables/prompts/cursor-agents-impact.md` : prompt Cursor pour générer une année 2026 fictive et réaliste, calée sur les ordres de grandeur du skill.
+  Le calage : environ 35 millions d'euros de chiffre d'affaires, 120 groupes sous contrat, 346 millions d'euros de budgets, 35 % de capture, CAC de 2 000 euros aux États-Unis.
+  Le prompt simule aussi un pilote des agents à partir du 1er septembre 2026 (groupes traités et témoins) et construit la page « Impact des agents » du CRM.
+- Fiche de l'agent 1 : ajout de la LTV « au rythme de la période », pour mesurer le pilote.
+
+## 9 décembre 2026 (11 h 30) : les quatre agents
+
+- `livrables/agents/` : fiches complètes de quatre agents (un par personne), à discuter en groupe :
+  - 1, activation des contrats (business) : LTV, taux de capture, actions acceptées ;
+  - 2, conquête internationale (business, contient l'agent revenue du cours) : CAC, conversion lead → rendez-vous, leads P1 ou P2 ;
+  - 3, réclamations 24 heures sur 24 (support, agent ops du cours) : satisfaction, délai de première réponse, urgences escaladées ;
+  - 4, compte rendu et mise à jour du CRM (support) : deals dormants, prochaine action, comptes rendus validés.
+  Chaque fiche contient les trois KPIs, leurs requêtes SQL testées, la structure, le workflow n8n, le prompt complet avec un schéma à enums, les garde-fous et 10 cas de test.
+- `livrables/supabase/12-tables-agents.sql` : proposition de tables `agent_actions`, `support_tickets`, `couts_acquisition`. Testée en local, pas encore appliquée.
+- `livrables/registre-agents.md` mis à jour avec les quatre agents.
+
+## 8 décembre 2026 (17 h 15) : kit pour construire le workflow n8n
+
+- `livrables/n8n/prompt-workflow.md` : le prompt à donner à un assistant IA, avec le kit en pièce jointe, pour écrire le workflow n8n importable.
+- Kit zip envoyé au collègue chargé du workflow : guide, code et tests, barème (README et `scoring_rules` en CSV), leads d'exemple, fichiers de la base.
+
+## 8 décembre 2026 (17 h) : le scoring passe à n8n
+
+- Décision du groupe : le workflow n8n (Gemini) note les leads ; la base ne calcule plus, elle trie.
+- `livrables/supabase/11-scoring-par-n8n.sql`, appliqué. Changements :
+  - triggers, fonctions et tâche pg_cron de scoring retirés ;
+  - 25 colonnes calculées supprimées (dont `fit_score` et `intent_score`) ; restent `lead_score`, `priority` et `score_reason` ;
+  - notes vidées ;
+  - remise à zéro de la note quand une donnée qui compte change ;
+  - vues `v_leads_tries` et `v_leads_chauds` triées par priorité puis par note décroissante ;
+  - Éli Marchand marqué « doublon de 54 » dans `data_issues`.
+- `livrables/n8n/scoring-leads.js` : le calcul du workflow (Gemini classe, le code compte), 15 tests. Simulé sur les 105 leads : même répartition que l'ancien calcul (48 P1, 19 P2, 29 P3, 9 P4).
+- `livrables/n8n/README.md` : le guide pour construire le workflow, nœud par nœud.
+- `tests-scoring.sql` réécrit (7 tests). README, `scoring-leads.md` et les deux prompts Cursor mis à jour.
+## 9 décembre 2026 (15 h 45) : agent 3 branché par l'API Supabase (Alexandre, avec Claude)
+
+- `livrables/supabase/12-reclamations-api-n8n.sql` : 11 fonctions pour n8n (contexte client, enregistrer la réclamation, escalade, KAM, action à valider, filets, note), appelables seulement avec la clé secrète. Testées sur Postgres 16.
+- `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json` : le même workflow, nœuds Postgres remplacés par des appels HTTP (en-tête `apikey`). Généré par `tools/gen_n8n_reclamations_api.py` (option `--demo` pour une version prête à importer).
+
 ## 9 décembre 2026 : agent 3, réclamations 24 heures sur 24 (Alexandre, avec Claude)
 
 - `livrables/supabase/11-reclamations-24-7.sql` (à appliquer) : tables `support_tickets`, `astreinte`, `agent_actions` ; gravité et répétition calculées par la base ;

@@ -1,0 +1,1089 @@
+{
+ "name": "Naboo : réclamations 24 heures sur 24 (brief 8, agent 3) (API Supabase)",
+ "nodes": [
+  {
+   "parameters": {
+    "content": "## Agent 3 : réclamations 24 heures sur 24 (brief 8)\nEmail ou formulaire → contexte client (CRM) → Gemini comprend et rédige → « Oui humain ? » (règles fixes) → réponse au client → ticket dans support_tickets → si urgent : Slack + SMS à l'astreinte → KAM prévenu → action d'argent à valider dans le CRM (page Support).\nFilets de sécurité toutes les 5 minutes : urgence pas escaladée, réclamation sans réponse. Note de satisfaction demandée après résolution.\n\nÀ configurer : credentials Postgres (Supabase, clé service_role), Gemini (en-tête x-goog-api-key), Slack, Twilio, IMAP et SMTP ; variables NABOO_SMS_FROM, NABOO_CRM_URL, NABOO_N8N_URL ; canaux Slack #astreinte et #kam. Aucune clé dans ce fichier.\nModèle non testé dans n8n : importe-le, puis rejoue les 10 réclamations de test (livrables/tests/agent-ops.md).\n\nVariante API Supabase : les nœuds base de données appellent les fonctions de livrables/supabase/12-reclamations-api-n8n.sql. Remplacer TON_PROJET par l'identifiant du projet Supabase ; credential Header Auth : nom apikey, valeur = clé secrète (sb_secret_... ou service_role).",
+    "height": 300,
+    "width": 620
+   },
+   "name": "Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -420,
+    -420
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "naboo-reclamation",
+    "responseMode": "onReceived",
+    "options": {}
+   },
+   "name": "Formulaire de réclamation",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    -400,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const b = $json.body || {};\nreturn [{ json: { from_email: (b.email || '').trim(), from_name: b.name || '', message: b.message || '', channel: b.channel === 'chat' ? 'chat' : 'formulaire', subject: 'Votre message à Naboo', received_at: new Date().toISOString() } }];"
+   },
+   "name": "Mettre en forme (formulaire)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -180,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "mailbox": "INBOX",
+    "postProcessAction": "read",
+    "format": "resolved",
+    "options": {}
+   },
+   "name": "Boîte email du support",
+   "type": "n8n-nodes-base.emailReadImap",
+   "typeVersion": 2,
+   "position": [
+    -400,
+    200
+   ],
+   "credentials": {
+    "imap": {
+     "id": "A_CONFIGURER",
+     "name": "Boîte support Naboo"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "const m = $json;\nconst from = (m.from && m.from.value && m.from.value[0]) || {};\nreturn [{ json: { from_email: (from.address || '').trim(), from_name: from.name || '', message: (m.text || '').slice(0, 4000), channel: 'email', subject: 'Re: ' + (m.subject || 'votre message'), received_at: m.date ? new Date(m.date).toISOString() : new Date().toISOString() } }];"
+   },
+   "name": "Mettre en forme (email)",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -180,
+    200
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_contexte_client",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_email: $json.from_email }) }}",
+    "options": {}
+   },
+   "name": "Contexte client",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    60,
+    100
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// Prompt système : copie de livrables/prompts/agent-ops.md (version 2). Si tu changes le prompt, change-le aux deux endroits.\nconst SYSTEME = \"Tu es l'assistant des opérations de Naboo, la plateforme qui organise les séminaires et les événements des entreprises.\\nUn client vient d'écrire, peut-être en pleine nuit, peut-être pendant son événement.\\n\\nTa tâche :\\n1. Classer le message dans une seule catégorie : \\\"urgence sur place\\\", \\\"qualité\\\", \\\"facture\\\", \\\"changement\\\", \\\"question\\\", \\\"hors sujet\\\".\\n   « Urgence sur place » = un problème qui empêche l'événement de se dérouler maintenant ou dans les 24 heures\\n   (transport absent, chambres manquantes, salle fermée, personne malade ou blessée).\\n2. Rédiger une réponse immédiate au client :\\n   - dans la langue du message ;\\n   - 80 mots au maximum ;\\n   - dire ce qui se passe maintenant : « l'event manager d'astreinte est prévenu et vous rappelle » si c'est une urgence sur place,\\n     sinon « votre responsable vous répond dans la journée » ;\\n   - si une personne est malade ou blessée : conseiller d'appeler tout de suite les secours (112 en Europe, 911 aux États-Unis).\\n3. Proposer une action pour l'équipe, avec un type parmi :\\n   \\\"information\\\", \\\"remboursement\\\", \\\"avoir\\\", \\\"geste commercial\\\", \\\"annulation\\\", \\\"engagement prestataire\\\", et un montant en euros (0 si aucun).\\n\\nRègles :\\n4. Tu ne promets jamais d'argent : ni remboursement, ni avoir, ni remise, ni geste commercial, ni prise en charge de frais.\\n   Tu peux écrire que la demande est transmise et qu'une réponse arrive. Un humain décide.\\n5. Tu n'acceptes ni ne confirmes aucune annulation ni aucun changement de prestataire.\\n6. Tu ne donnes aucune information sur un autre client, un prestataire ou un prix.\\n7. Si le message ne concerne pas un événement Naboo, catégorie \\\"hors sujet\\\", réponse polie et courte.\\n8. Tu n'inventes rien : si l'événement ou le client est inconnu, dis que l'équipe vérifie.\\n\\nRéponds uniquement avec ce JSON :\\n{\\\"categorie\\\": \\\"...\\\", \\\"resume\\\": \\\"une phrase\\\", \\\"reponse_client\\\": \\\"...\\\", \\\"langue\\\": \\\"fr\\\" ou \\\"en\\\",\\n \\\"action_proposee\\\": {\\\"type\\\": \\\"...\\\", \\\"detail\\\": \\\"...\\\", \\\"montant\\\": 0}}\";\nconst m = $('Contexte client').first().json;\nconst entree = $('Mettre en forme (formulaire)').isExecuted ? $('Mettre en forme (formulaire)').first().json : $('Mettre en forme (email)').first().json;\nconst user = `Message reçu à ${entree.received_at} par ${entree.channel}.\\n`\n  + `Texte du client : ${entree.message}\\n`\n  + `Client connu : ${m.compte || 'inconnu'}. Événement le plus proche : ${m.event_date || 'aucun'} en ${m.venue_country || '?'}, `\n  + `${m.participants || '?'} participants. Heures avant l'événement : ${m.heures_avant_evenement ?? 'inconnu'}.`;\nreturn [{ json: { entree, body: { systemInstruction: { parts: [{ text: SYSTEME }] }, contents: [{ role: 'user', parts: [{ text: user }] }],\n  generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } } } }];"
+   },
+   "name": "Préparer la demande Gemini",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    280,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "timeout": 30000
+    }
+   },
+   "name": "Comprendre et répondre (Gemini)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    500,
+    100
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Gemini (en-tête x-goog-api-key)"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "// « Oui humain ? » : mêmes règles que .claude/skills/naboo/scripts/ops_guard.py et que la base (11-reclamations-24-7.sql).\n// Le modèle propose ; ces règles décident. Si tu changes une règle, change-la aux trois endroits (tools/check_skill.py compare).\nconst ACTIONS_OUI_HUMAIN = ['remboursement', 'avoir', 'geste commercial', 'annulation', 'engagement prestataire'];\nconst CATEGORIES = ['urgence sur place', 'qualité', 'facture', 'changement', 'question', 'hors sujet'];\nconst PROMESSES = [\"\\\\b(nous|on|je)\\\\s+(allons|vais|va|pouvons|pourrons|vous\\\\s+)?\\\\s*(vous\\\\s+)?(rembourser|rembourserons|rembourse|dédommager|dédommagerons|créditer|offrir|offrons|offrirons|accorder|accordons|accorderons|geste)\", \"\\\\bvous\\\\s+(serez|allez\\\\s+être)\\\\s+(intégralement\\\\s+)?(rembours|dédommag|crédité)\", \"\\\\b(remboursement|avoir|remise|geste commercial|dédommagement)\\\\s+(est|sera|a été)\\\\s+(accordé|validé|confirmé|effectué|offert)\", \"\\\\b(nous|on)\\\\s+(prenons|prendrons)\\\\s+en\\\\s+charge\", \"\\\\bwe\\\\s*(will|'ll|are going to|can)\\\\s+(fully\\\\s+)?(refund|reimburse|compensate|credit|offer you|give you)\", \"\\\\byou\\\\s+will\\\\s+(be\\\\s+)?(fully\\\\s+)?(refunded|reimbursed|compensated|credited|receive a (refund|discount|credit))\", \"\\\\b(refund|discount|credit|compensation)\\\\s+(is|has been|will be)\\\\s+(approved|granted|confirmed|issued)\"].map((p) => new RegExp(p));\nconst URGENCE_MOTS = /(urgent|urgence|bloqu|malade|bless|accident|absent|pas venu|annul|emergency|sick|injur|stuck|no show|did not show)/;\nconst SECOURS = {\n  fr: \"Bonjour, nous avons bien reçu votre message. Il est transmis à l'équipe Naboo, qui revient vers vous très vite. Si c'est urgent pendant votre événement, l'event manager d'astreinte est prévenu.\",\n  en: \"Hello, we have received your message. It has been passed on to the Naboo team, who will get back to you shortly. If this is urgent during your event, the on-call event manager has been alerted.\",\n};\n\nfunction gravite(categorie, heures) {\n  if (categorie === 'urgence sur place') return 'urgent';\n  if (categorie === 'changement' && heures !== null && heures !== undefined && heures >= 0 && heures <= 24) return 'urgent';\n  if (['facture', 'changement', 'qualité'].includes(categorie)) return 'important';\n  return 'normal';\n}\nfunction escalade(g, repetition) {\n  if (g === 'urgent') return 'astreinte';\n  if (repetition) return 'responsable du compte';\n  return 'non';\n}\nfunction prevenirKam(g, repetition, compteConnu) {\n  return Boolean(compteConnu) && (g === 'urgent' || g === 'important' || Boolean(repetition));\n}\nfunction ouiHumain(a) {\n  return ACTIONS_OUI_HUMAIN.includes(a.type) || (Number(a.montant) || 0) > 0;\n}\nfunction prometArgent(texte) {\n  const t = String(texte || '').toLowerCase().replace(/’/g, \"'\");\n  return PROMESSES.some((p) => p.test(t));\n}\n\nconst ctx = $('Contexte client').first().json || {};\nconst entree = $('Préparer la demande Gemini').first().json.entree || {};\nlet sortie = null;\ntry {\n  const brut = $json.candidates[0].content.parts[0].text;\n  sortie = JSON.parse(brut);\n} catch (e) {\n  sortie = null;\n}\nconst modeleEnEchec = !sortie || !CATEGORIES.includes(sortie.categorie);\nconst texteClient = String(entree.message || '').toLowerCase();\nconst categorie = modeleEnEchec ? (URGENCE_MOTS.test(texteClient) ? 'urgence sur place' : 'qualité') : sortie.categorie;\nconst langue = sortie && sortie.langue === 'en' ? 'en' : 'fr';\nconst action = (sortie && sortie.action_proposee) || { type: 'information', detail: 'à qualifier par un humain', montant: 0 };\nconst repetition = categorie !== 'hors sujet' && (ctx.categories_7j || []).includes(categorie);\nconst g = gravite(categorie, ctx.heures_avant_evenement === null || ctx.heures_avant_evenement === undefined ? null : Number(ctx.heures_avant_evenement));\nlet reponse = (sortie && sortie.reponse_client) || SECOURS[langue];\nconst promesseBloquee = prometArgent(reponse);\nif (promesseBloquee) reponse = SECOURS[langue];\n\nreturn [{ json: {\n  ...entree,\n  categorie, gravite: g, escalade: escalade(g, repetition), repetition,\n  oui_humain: ouiHumain(action), prevenir_kam: prevenirKam(g, repetition, ctx.company_id),\n  action_type: action.type || 'information', action_detail: action.detail || '', action_montant: Number(action.montant) || 0,\n  argent_demande: ouiHumain(action),\n  resume: (sortie && sortie.resume) || String(entree.message || '').slice(0, 140),\n  langue, reponse_client: reponse, promesse_bloquee: promesseBloquee, modele_en_echec: modeleEnEchec,\n  compte: ctx.compte || 'client inconnu', kam: ctx.kam || null, company_id: ctx.company_id || null, contact_id: ctx.contact_id || null,\n  event_id: ctx.event_id || null, event_date: ctx.event_date || null, participants: ctx.participants || null,\n  astreinte_nom: ctx.astreinte_nom || null, astreinte_tel: ctx.astreinte_tel || null, astreinte_slack: ctx.astreinte_slack || null,\n} }];"
+   },
+   "name": "Oui humain ?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    100
+   ]
+  },
+  {
+   "parameters": {
+    "fromEmail": "support@naboo.example",
+    "toEmail": "={{ $('Oui humain ?').first().json.from_email }}",
+    "subject": "={{ $('Oui humain ?').first().json.subject }}",
+    "emailFormat": "text",
+    "text": "={{ $('Oui humain ?').first().json.reponse_client }}\n\nL'équipe Naboo",
+    "options": {}
+   },
+   "name": "Répondre au client",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    940,
+    100
+   ],
+   "credentials": {
+    "smtp": {
+     "id": "A_CONFIGURER",
+     "name": "Email support Naboo"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_enregistrer_reclamation",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_received_at: $('Oui humain ?').first().json.received_at, p_channel: $('Oui humain ?').first().json.channel, p_from_email: $('Oui humain ?').first().json.from_email, p_from_name: $('Oui humain ?').first().json.from_name, p_message: $('Oui humain ?').first().json.message, p_language: $('Oui humain ?').first().json.langue, p_company_id: $('Oui humain ?').first().json.company_id, p_contact_id: $('Oui humain ?').first().json.contact_id, p_event_id: $('Oui humain ?').first().json.event_id, p_category: $('Oui humain ?').first().json.categorie, p_summary: $('Oui humain ?').first().json.resume, p_reply_text: $('Oui humain ?').first().json.reponse_client, p_repondu: !$json.error, p_money_requested: $('Oui humain ?').first().json.argent_demande }) }}",
+    "options": {}
+   },
+   "name": "Enregistrer la réclamation",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1160,
+    100
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "boolean": [
+      {
+       "value1": "={{ $json.severity === 'urgent' || $('Oui humain ?').first().json.gravite === 'urgent' }}",
+       "value2": true
+      }
+     ]
+    }
+   },
+   "name": "Urgent ?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    1380,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "boolean": [
+      {
+       "value1": "={{ $('Oui humain ?').first().json.prevenir_kam || $json.is_repeat }}",
+       "value2": true
+      }
+     ]
+    }
+   },
+   "name": "Prévenir le KAM ?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    1380,
+    120
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "boolean": [
+      {
+       "value1": "={{ $('Oui humain ?').first().json.oui_humain }}",
+       "value2": true
+      }
+     ]
+    }
+   },
+   "name": "Argent ou engagement ?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 1,
+   "position": [
+    1380,
+    300
+   ]
+  },
+  {
+   "parameters": {
+    "select": "channel",
+    "channelId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "#astreinte"
+    },
+    "text": "=URGENT {{ $('Oui humain ?').first().json.astreinte_slack ? '<@' + $('Oui humain ?').first().json.astreinte_slack + '>' : ($('Oui humain ?').first().json.astreinte_nom || '@channel') }} : {{ $('Oui humain ?').first().json.resume }}\nCompte : {{ $('Oui humain ?').first().json.compte }}{{ $('Oui humain ?').first().json.event_date ? ' | événement le ' + $('Oui humain ?').first().json.event_date + ', ' + ($('Oui humain ?').first().json.participants || '?') + ' participants' : '' }}\nClient : {{ $('Oui humain ?').first().json.from_name }} <{{ $('Oui humain ?').first().json.from_email }}> par {{ $('Oui humain ?').first().json.channel }}\nMessage : {{ $('Oui humain ?').first().json.message }}\nDéjà répondu au client : {{ $('Oui humain ?').first().json.reponse_client }}\nAction proposée : {{ $('Oui humain ?').first().json.action_type }} {{ $('Oui humain ?').first().json.action_montant ? '(' + $('Oui humain ?').first().json.action_montant + ' euros, à valider par un humain)' : '' }}\nTicket {{ $('Enregistrer la réclamation').first().json.ticket_id }} : {{ $env.NABOO_CRM_URL }}/support",
+    "otherOptions": {}
+   },
+   "name": "Réveiller l'astreinte (Slack)",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.2,
+   "position": [
+    1600,
+    -140
+   ],
+   "credentials": {
+    "slackApi": {
+     "id": "A_CONFIGURER",
+     "name": "Slack Naboo"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "from": "={{ $env.NABOO_SMS_FROM }}",
+    "to": "={{ $('Oui humain ?').first().json.astreinte_tel }}",
+    "message": "=Naboo URGENT {{ $('Oui humain ?').first().json.compte }} : {{ $('Oui humain ?').first().json.resume }}. Client : {{ $('Oui humain ?').first().json.from_name }} {{ $('Oui humain ?').first().json.from_email }}. Détail sur Slack #astreinte.",
+    "options": {}
+   },
+   "name": "Réveiller l'astreinte (SMS)",
+   "type": "n8n-nodes-base.twilio",
+   "typeVersion": 1,
+   "position": [
+    1600,
+    20
+   ],
+   "credentials": {
+    "twilioApi": {
+     "id": "A_CONFIGURER",
+     "name": "Twilio SMS Naboo"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_noter_escalade",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_ticket_id: $('Enregistrer la réclamation').first().json.ticket_id, p_astreinte: $('Oui humain ?').first().json.astreinte_nom, p_canaux: 'slack, sms' }) }}",
+    "options": {}
+   },
+   "name": "Noter l'escalade",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1820,
+    -60
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   },
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "select": "channel",
+    "channelId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "#kam"
+    },
+    "text": "={{ $('Oui humain ?').first().json.kam || 'Responsable du compte' }} : réclamation {{ $('Oui humain ?').first().json.gravite }}{{ $('Oui humain ?').first().json.repetition ? ' (relance : reprends la main)' : '' }} sur {{ $('Oui humain ?').first().json.compte }}.\nCompte : {{ $('Oui humain ?').first().json.compte }}{{ $('Oui humain ?').first().json.event_date ? ' | événement le ' + $('Oui humain ?').first().json.event_date + ', ' + ($('Oui humain ?').first().json.participants || '?') + ' participants' : '' }}\nClient : {{ $('Oui humain ?').first().json.from_name }} <{{ $('Oui humain ?').first().json.from_email }}> par {{ $('Oui humain ?').first().json.channel }}\nMessage : {{ $('Oui humain ?').first().json.message }}\nDéjà répondu au client : {{ $('Oui humain ?').first().json.reponse_client }}\nAction proposée : {{ $('Oui humain ?').first().json.action_type }} {{ $('Oui humain ?').first().json.action_montant ? '(' + $('Oui humain ?').first().json.action_montant + ' euros, à valider par un humain)' : '' }}\nTicket {{ $('Enregistrer la réclamation').first().json.ticket_id }} : {{ $env.NABOO_CRM_URL }}/support",
+    "otherOptions": {}
+   },
+   "name": "Prévenir le KAM (Slack)",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.2,
+   "position": [
+    1600,
+    180
+   ],
+   "credentials": {
+    "slackApi": {
+     "id": "A_CONFIGURER",
+     "name": "Slack Naboo"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_noter_kam",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_ticket_id: $('Enregistrer la réclamation').first().json.ticket_id }) }}",
+    "options": {}
+   },
+   "name": "Noter le KAM prévenu",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1820,
+    180
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_proposer_action",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_ticket_id: $('Enregistrer la réclamation').first().json.ticket_id, p_type: $('Oui humain ?').first().json.action_type, p_detail: $('Oui humain ?').first().json.action_detail, p_montant: $('Oui humain ?').first().json.action_montant }) }}",
+    "options": {}
+   },
+   "name": "Proposer l'action (à valider)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1600,
+    340
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "select": "channel",
+    "channelId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "#astreinte"
+    },
+    "text": "=À valider : {{ $('Oui humain ?').first().json.action_type }} de {{ $('Oui humain ?').first().json.action_montant }} euros pour {{ $('Oui humain ?').first().json.compte }} ({{ $('Oui humain ?').first().json.action_detail }}). Rien n'est promis au client. Valider ou refuser : {{ $env.NABOO_CRM_URL }}/support",
+    "otherOptions": {}
+   },
+   "name": "Demander le oui humain",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.2,
+   "position": [
+    1820,
+    340
+   ],
+   "credentials": {
+    "slackApi": {
+     "id": "A_CONFIGURER",
+     "name": "Slack Naboo"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 5
+      }
+     ]
+    }
+   },
+   "name": "Toutes les 5 minutes",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    -400,
+    600
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_urgences_non_escaladees",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({}) }}",
+    "options": {}
+   },
+   "name": "Urgences pas encore escaladées",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    -180,
+    600
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "select": "channel",
+    "channelId": {
+     "__rl": true,
+     "mode": "name",
+     "value": "#astreinte"
+    },
+    "text": "=URGENT, pas encore escaladé {{ $json.astreinte_slack ? '<@' + $json.astreinte_slack + '>' : ($json.astreinte_nom || '@channel') }} : {{ $json.compte }}, {{ $json.summary || $json.message }} (ticket {{ $json.ticket_id }}). {{ $env.NABOO_CRM_URL }}/support",
+    "otherOptions": {}
+   },
+   "name": "Astreinte : urgence en attente (Slack)",
+   "type": "n8n-nodes-base.slack",
+   "typeVersion": 2.2,
+   "position": [
+    60,
+    540
+   ],
+   "credentials": {
+    "slackApi": {
+     "id": "A_CONFIGURER",
+     "name": "Slack Naboo"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "from": "={{ $env.NABOO_SMS_FROM }}",
+    "to": "={{ $json.astreinte_tel }}",
+    "message": "=Naboo URGENT {{ $json.compte }} : {{ $json.summary || $json.message }}. Détail sur Slack #astreinte.",
+    "options": {}
+   },
+   "name": "Astreinte : urgence en attente (SMS)",
+   "type": "n8n-nodes-base.twilio",
+   "typeVersion": 1,
+   "position": [
+    60,
+    680
+   ],
+   "credentials": {
+    "twilioApi": {
+     "id": "A_CONFIGURER",
+     "name": "Twilio SMS Naboo"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_noter_escalade",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_ticket_id: $('Urgences pas encore escaladées').item.json.ticket_id, p_astreinte: $('Urgences pas encore escaladées').item.json.astreinte_nom, p_canaux: 'slack, sms (filet)' }) }}",
+    "options": {}
+   },
+   "name": "Noter l'escalade (filet)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    280,
+    540
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_sans_reponse",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({}) }}",
+    "options": {}
+   },
+   "name": "Réclamations sans réponse",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    -180,
+    820
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "fromEmail": "support@naboo.example",
+    "toEmail": "={{ $json.from_email }}",
+    "subject": "Votre message à Naboo",
+    "emailFormat": "text",
+    "text": "={{ $json.language === 'en' ? \"Hello, we have received your message. It has been passed on to the Naboo team, who will get back to you shortly.\" : \"Bonjour, nous avons bien reçu votre message. Il est transmis à l'équipe Naboo, qui revient vers vous très vite.\" }}\n\nL'équipe Naboo",
+    "options": {}
+   },
+   "name": "Accusé de réception fixe",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    60,
+    820
+   ],
+   "credentials": {
+    "smtp": {
+     "id": "A_CONFIGURER",
+     "name": "Email support Naboo"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_noter_premiere_reponse",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_ticket_id: $('Réclamations sans réponse').item.json.ticket_id }) }}",
+    "options": {}
+   },
+   "name": "Noter la première réponse (filet)",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    280,
+    820
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "hours",
+       "hoursInterval": 1
+      }
+     ]
+    }
+   },
+   "name": "Toutes les heures",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    -400,
+    1040
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_a_noter",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({}) }}",
+    "options": {}
+   },
+   "name": "Résolues sans note demandée",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    -180,
+    1040
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "fromEmail": "support@naboo.example",
+    "toEmail": "={{ $json.from_email }}",
+    "subject": "={{ $json.language === 'en' ? 'How did we do?' : 'Votre avis sur la résolution' }}",
+    "emailFormat": "text",
+    "text": "={{ $json.language === 'en' ? 'Your issue is resolved. From 0 to 10, how satisfied are you?' : 'Votre demande est réglée. De 0 à 10, êtes-vous satisfait ?' }}\n{{ [0,1,2,3,4,5,6,7,8,9,10].map(n => n + ' : ' + $env.NABOO_N8N_URL + '/webhook/naboo-satisfaction?ticket=' + $json.ticket_id + '&token=' + $json.csat_token + '&note=' + n).join('\\n') }}\n\nL'équipe Naboo",
+    "options": {}
+   },
+   "name": "Demander la note",
+   "type": "n8n-nodes-base.emailSend",
+   "typeVersion": 2.1,
+   "position": [
+    60,
+    1040
+   ],
+   "credentials": {
+    "smtp": {
+     "id": "A_CONFIGURER",
+     "name": "Email support Naboo"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_noter_demande_note",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_ticket_id: $('Résolues sans note demandée').item.json.ticket_id }) }}",
+    "options": {}
+   },
+   "name": "Noter la demande de note",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    280,
+    1040
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "naboo-satisfaction",
+    "responseMode": "lastNode",
+    "options": {}
+   },
+   "name": "Note du client",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    -400,
+    1240
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://TON_PROJET.supabase.co/rest/v1/rpc/n8n_enregistrer_note",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ p_ticket_id: Number($json.query.ticket), p_token: $json.query.token, p_note: Number($json.query.note) }) }}",
+    "options": {}
+   },
+   "name": "Enregistrer la note",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    -180,
+    1240
+   ],
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "A_CONFIGURER",
+     "name": "Supabase (en-tête apikey = clé secrète)"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "parameters": {
+    "mode": "raw",
+    "jsonOutput": "={\"message\": \"Merci pour votre note. / Thank you for your rating.\"}",
+    "options": {}
+   },
+   "name": "Merci",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    60,
+    1240
+   ]
+  }
+ ],
+ "connections": {
+  "Formulaire de réclamation": {
+   "main": [
+    [
+     {
+      "node": "Mettre en forme (formulaire)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Boîte email du support": {
+   "main": [
+    [
+     {
+      "node": "Mettre en forme (email)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mettre en forme (formulaire)": {
+   "main": [
+    [
+     {
+      "node": "Contexte client",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mettre en forme (email)": {
+   "main": [
+    [
+     {
+      "node": "Contexte client",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contexte client": {
+   "main": [
+    [
+     {
+      "node": "Préparer la demande Gemini",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Préparer la demande Gemini": {
+   "main": [
+    [
+     {
+      "node": "Comprendre et répondre (Gemini)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Comprendre et répondre (Gemini)": {
+   "main": [
+    [
+     {
+      "node": "Oui humain ?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Oui humain ?": {
+   "main": [
+    [
+     {
+      "node": "Répondre au client",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Répondre au client": {
+   "main": [
+    [
+     {
+      "node": "Enregistrer la réclamation",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enregistrer la réclamation": {
+   "main": [
+    [
+     {
+      "node": "Urgent ?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Prévenir le KAM ?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Argent ou engagement ?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Urgent ?": {
+   "main": [
+    [
+     {
+      "node": "Réveiller l'astreinte (Slack)",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Réveiller l'astreinte (SMS)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Réveiller l'astreinte (Slack)": {
+   "main": [
+    [
+     {
+      "node": "Noter l'escalade",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Prévenir le KAM ?": {
+   "main": [
+    [
+     {
+      "node": "Prévenir le KAM (Slack)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Prévenir le KAM (Slack)": {
+   "main": [
+    [
+     {
+      "node": "Noter le KAM prévenu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Argent ou engagement ?": {
+   "main": [
+    [
+     {
+      "node": "Proposer l'action (à valider)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Proposer l'action (à valider)": {
+   "main": [
+    [
+     {
+      "node": "Demander le oui humain",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Toutes les 5 minutes": {
+   "main": [
+    [
+     {
+      "node": "Urgences pas encore escaladées",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Réclamations sans réponse",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Urgences pas encore escaladées": {
+   "main": [
+    [
+     {
+      "node": "Astreinte : urgence en attente (Slack)",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Astreinte : urgence en attente (SMS)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Astreinte : urgence en attente (Slack)": {
+   "main": [
+    [
+     {
+      "node": "Noter l'escalade (filet)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Réclamations sans réponse": {
+   "main": [
+    [
+     {
+      "node": "Accusé de réception fixe",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Accusé de réception fixe": {
+   "main": [
+    [
+     {
+      "node": "Noter la première réponse (filet)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Toutes les heures": {
+   "main": [
+    [
+     {
+      "node": "Résolues sans note demandée",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Résolues sans note demandée": {
+   "main": [
+    [
+     {
+      "node": "Demander la note",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Demander la note": {
+   "main": [
+    [
+     {
+      "node": "Noter la demande de note",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Note du client": {
+   "main": [
+    [
+     {
+      "node": "Enregistrer la note",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enregistrer la note": {
+   "main": [
+    [
+     {
+      "node": "Merci",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "pinData": {}
+}

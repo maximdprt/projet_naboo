@@ -54,9 +54,10 @@ export async function ajouterRegle(_prev: Resultat | null, formData: FormData): 
 
 export async function recalculerScores(): Promise<Resultat> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("rescore_leads");
+  // Depuis le fichier 11, le scoring est fait par n8n : on vide les notes, le workflow de scoring les recalcule dans les 15 minutes.
+  const { data, error } = await supabase.from("leads").update({ lead_score: null, priority: null, score_reason: null }).not("lead_id", "is", null).select("lead_id");
   if (error) return echec(`Recalcul impossible : ${error.message}`);
   revalider();
-  const n = data ?? 0;
-  return succes(`${n} ${n > 1 ? "leads recalculés" : "lead recalculé"}.`);
+  const n = data?.length ?? 0;
+  return succes(`${n} ${n > 1 ? "leads seront recalculés" : "lead sera recalculé"} par n8n dans les 15 minutes.`);
 }

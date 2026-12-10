@@ -5,7 +5,7 @@
 
 Vérifie : en-tête du skill, liens entre fichiers (skill et livrables), abréviations interdites, chiffres clés présents dans SKILL.md,
 fichiers JSON valides, scripts qui tournent, tests des briefs 1 et 8, même résultat entre le routeur Python et le nœud n8n,
-schema.sql de la racine identique à celui du skill, liste des cibles du pari, absence de clé API,
+schema.sql de la racine extrait de la base réelle (tables du CRM, du scoring, de l'agent 3 et du studio), liste des cibles du pari, absence de clé API,
 syntaxe des requêtes SQL (si pglast est installé). Sort avec le code 1 au premier groupe d'erreurs.
 """
 import glob
@@ -53,8 +53,11 @@ deliverables = glob.glob(os.path.join(ROOT, "livrables", "**", "*.md"), recursiv
 basenames = {os.path.basename(f) for f in glob.glob(os.path.join(SKILL, "**", "*"), recursive=True) if os.path.isfile(f)}
 basenames |= {os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "livrables", "**", "*"), recursive=True) if os.path.isfile(f)}
 IGNORE = {"hypotheses.json", "compte.json", "fuite.json", "capture.json", "seed.sql", "lead.json", "CHANGELOG.md", "pari.json", "DESIGN.md"}
+KIT = {"prompt-workflow.md", "PROMPT.md"}  # chemins relatifs au dossier zip envoyé au collègue (livrables/n8n/), pas au dépôt
 for f in md_files + deliverables:
     t = open(f, encoding="utf-8").read()
+    if os.path.basename(f) in KIT:
+        continue
     for ref in re.findall(r"`([^`\s]+\.(?:md|py|sql|json|csv))`", t):
         if ref.startswith("*") or ref.startswith("crm/") or "<" in ref or ref in IGNORE:
             continue  # crm/ : application que Cursor va créer (livrables/prompts/cursor-crm-naboo.md)
@@ -121,12 +124,19 @@ r = run([sys.executable, "scripts/ops_guard.py", "test"], "test du brief 8 (ops_
 if r.returncode == 0:
     notes.append("Brief 8 : " + r.stdout.strip().splitlines()[-1])
 
-# 7 bis. schema.sql de la racine = celui du skill (le repo doit le contenir vendredi)
+# 7 bis. schema.sql de la racine = le schéma réel du CRM dans Supabase (demandé pour vendredi)
+# Le modèle de départ du skill reste dans assets/schema.sql (testé par run_sql_tests.py).
 root_schema = os.path.join(ROOT, "schema.sql")
 if not os.path.exists(root_schema):
-    err("schema.sql absent à la racine du dépôt (demandé pour vendredi) : copie assets/schema.sql")
-elif open(root_schema, encoding="utf-8").read() != open(os.path.join(SKILL, "assets", "schema.sql"), encoding="utf-8").read():
-    err("schema.sql de la racine différent de .claude/skills/naboo/assets/schema.sql : recopie-le")
+    err("schema.sql absent à la racine du dépôt (demandé pour vendredi) : régénère-le depuis Supabase")
+else:
+    contenu_schema = open(root_schema, encoding="utf-8").read()
+    attendus = ["create table public.leads", "lead_score", "score_reason", "create table public.support_tickets",
+                "create table public.agent_versions", "create table public.agent_test_runs", "create table public.agent_actions",
+                "enable row level security", "create policy"]
+    manquants = [a for a in attendus if a not in contenu_schema]
+    if manquants:
+        err(f"schema.sql de la racine incomplet, il manque : {', '.join(manquants)} (régénère-le depuis la base Supabase)")
 
 # 7 ter. Liste des cibles du pari
 import csv  # noqa: E402

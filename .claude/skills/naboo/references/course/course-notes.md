@@ -153,7 +153,7 @@ Pas de formulaire individuel. Les slides donnaient une autre répartition et une
 | Élément | Où il est |
 |---|---|
 | Le contexte partagé | `.claude/skills/naboo/` (ce skill) |
-| Le `schema.sql` | `schema.sql` à la racine (copie de `assets/schema.sql`) |
+| Le `schema.sql` | `schema.sql` à la racine : le schéma réel de la base Supabase (le modèle de départ reste dans `assets/schema.sql`) |
 | Les briefs signés | `livrables/briefs-signes.md` |
 | Les prompts | `livrables/prompts/` |
 | Les jeux de test | `livrables/tests/` |

@@ -20,10 +20,12 @@ Dans Supabase : SQL Editor, New query, puis lancer les fichiers dans l'ordre.
 | `07-scoring-leads.sql` | Scoring fit × intent (cours de mardi) : tables `scoring_rules` (points modifiables) et `lead_scores`, calcul automatique à chaque lead (trigger), routage par région (KAM France, KAM États-Unis, KAM Europe), vue `v_leads_chauds`, « Qui j'appelle » limité aux leads P1 ; suppression des policies « tout utilisateur connecté » créées par Cursor |
 | `08-table-leads-unique.sql` | Une seule table de leads : les 16 leads écartés reviennent, `lead_scores` et `leads_rejetes` sont supprimées après contrôle. 16 champs ajoutés à `leads` : scores, priorité, raison du score, rôle, qualité de la donnée, doublon, canal, prochaine action, échéance, angle d'approche |
 | `09-scoring-detaille.sql` | Scoring détaillé : fit sur cinq critères (poste, taille, ICP, secteur, multinational), intent sur quatre (source, fraîcheur, comité d'achat, engagement). 13 champs ajoutés : secteur, compte connu, détail JSON, fiabilité, ce qui manque pour passer P1, comité d'achat, valeur potentielle, accroche, questions, séquence de nurture. Suit les noms choisis par le groupe (`description_leads`, `next_action_`) |
-| `10-tri-automatique.sql` | Tâche pg_cron `rescorer-les-leads-chaque-heure` : recalcule tous les leads à la cinquième minute de chaque heure (la fraîcheur baisse avec le temps) |
-| `11-reclamations-24-7.sql` | Agent 3, réclamations 24 heures sur 24 : tables `support_tickets` (délais, gravité urgent, important ou normal, satisfaction `csat`), `astreinte` (planning, Slack et SMS), `agent_actions` (oui humain) ; gravité et répétition calculées par la base ; aucun argent validé sans un humain ; vues des 3 KPI `v_support_kpi`, `v_support_tickets`, `v_support_a_traiter` ; 14 réclamations d'exemple (`is_sample`) |
+| `10-tri-automatique.sql` | Tâche pg_cron de recalcul horaire. Retirée par le fichier 11 |
+| `11-scoring-par-n8n.sql` | Le scoring passe à n8n (Gemini) : calcul de la base retiré, colonnes calculées supprimées sauf `lead_score`, `priority`, `score_reason`, notes vidées, remise à zéro quand une donnée change, vues triées `v_leads_tries` et `v_leads_chauds` |
+| `11-reclamations-24-7.sql` | **Appliqué par le groupe le 9 décembre.** Sa table `agent_actions` a reçu ensuite les colonnes du fichier 12 (migration `crm/supabase/migrations/20261209140000_tables_agents.sql`). Agent 3, réclamations 24 heures sur 24 : tables `support_tickets` (délais, gravité urgent, important ou normal, satisfaction `csat`), `astreinte` (planning, Slack et SMS), `agent_actions` (oui humain) ; gravité et répétition calculées par la base ; aucun argent validé sans un humain ; vues des 3 KPI `v_support_kpi`, `v_support_tickets`, `v_support_a_traiter` ; 14 réclamations d'exemple (`is_sample`) |
+| `12-reclamations-api-n8n.sql` | Agent 3 sans mot de passe de la base : 11 fonctions appelées par n8n via l'API (`/rest/v1/rpc/...`) avec la clé secrète, réservées à `service_role`. Workflow correspondant : `n8n-reclamations-24-7-api.json` |
 | `tests-reclamations.sql` | 10 tests dans une transaction annulée : gravité, rattachement au client, répétition, note après résolution, oui humain forcé, validation par un humain seulement, KPI. Résultat attendu : « 10 tests réussis » |
-| `tests-scoring.sql` | 12 tests dans une transaction annulée : la base applique exactement le barème du README. Résultat attendu : « 12 tests réussis » |
+| `tests-scoring.sql` | 7 tests dans une transaction annulée : colonnes, absence d'ancien calcul, barème, écriture d'une note, tri, remise à zéro. Résultat attendu : « 7 tests réussis » |
 
 Testé sur Postgres 16 et appliqué au projet Supabase du groupe le 8 décembre 2026.
 
@@ -52,20 +54,17 @@ Avec les exemples : 9 appels à passer cette semaine, et 338 000 euros pondéré
 
 ## Le scoring des leads (fit × intent)
 
-- **Fit** (sur 100) : poste (35), taille du groupe (25), CAC 40 ou S&P 500 (15), secteur (10), dimension multinationale (15).
-- **Intent** (sur 100) : source (50), fraîcheur (25), comité d'achat (15), engagement (10).
-- Fit et intent à 60 ou plus : P1, à appeler cette semaine. Fit seul : P2, à nurturer. Intent seul : P3, piège. Aucun : P4, ne pas contacter.
-- Garde-fous : email personnel = fit plafonné à 40 ; doublon = P4 ; email mal formé = appeler par téléphone.
-
-Résultat au 8 décembre (105 leads) : 48 P1 (29 aux États-Unis, 19 en France), 19 P2, 29 P3, 9 P4.
-Le système complet, champ par champ, avec les exemples et la version LLM pour n8n : `livrables/scoring-leads.md`.
+- Le workflow n8n note chaque lead : Gemini classe le poste, le secteur et la source, le code applique le barème du README racine.
+- Il écrit trois colonnes : `lead_score` (sur 100), `priority` (P1 à P4) et `score_reason` (pourquoi).
+- La base trie : P1, P2, P3, P4, puis la note de la plus haute à la plus basse.
+- Le barème modifiable est dans `scoring_rules` (postes, sources, secteurs).
 
 ```sql
-select * from v_leads_chauds where priority = 'P1' order by region, rang_region;   -- qui appeler, dans l'ordre
-select score_reason, call_opener, description_leads from leads where lead_id = 54;  -- pourquoi, quoi dire
+select * from v_leads_tries;                                                     -- tous les leads, dans l'ordre
+select * from v_leads_chauds where priority = 'P1' order by region, rang_region; -- qui appeler, par région
 ```
 
-La fraîcheur baisse avec le temps : lancer `select rescore_leads();` chaque heure (n8n ou pg_cron).
+Le guide du workflow : `livrables/n8n/README.md`.
 
 ## L'agent réclamations (agent 3) : les 3 KPI
 
@@ -88,5 +87,5 @@ Workflow n8n : `.claude/skills/naboo/assets/n8n-reclamations-24-7.json`. Prompt 
 La sécurité par ligne (RLS) est activée sur toutes les tables : la clé publique ne lit rien.
 n8n se connecte avec la clé `service_role`, rangée dans ses credentials. Jamais de clé dans ce repo.
 
-`schema.sql` à la racine du repo est le schéma de référence complet du skill (17 tables, données simulées à l'échelle de Naboo).
+`schema.sql` à la racine du repo est le schéma réel de notre base Supabase, extrait le 10 décembre 2026. Le schéma de référence du skill (données simulées à l'échelle de Naboo) est dans `.claude/skills/naboo/assets/schema.sql`.
 Ce dossier est le CRM réellement construit par le groupe.
