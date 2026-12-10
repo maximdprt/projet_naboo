@@ -962,6 +962,36 @@ export type Database = {
       }
     }
     Views: {
+      v_activation_par_groupe: {
+        Row: {
+          ca_12_mois: number | null
+          ca_annuel_contrat: number | null
+          date_signature: string | null
+          groupe: string | null
+          groupe_id: number | null
+          kam: string | null
+          ltv_3_ans: number | null
+          pays_couverts: string | null
+          taux_capture_pct: number | null
+        }
+        Relationships: []
+      }
+      v_agent4_deals_ouverts: {
+        Row: {
+          amount: number | null
+          company_id: number | null
+          compte: string | null
+          deal_id: number | null
+          derniere_activite: string | null
+          jours_sans_activite: number | null
+          owner_id: string | null
+          probability: number | null
+          stage: string | null
+          type: string | null
+          valeur_ponderee: number | null
+        }
+        Relationships: []
+      }
       v_agents_tableau: {
         Row: {
           brouillon_id: number | null

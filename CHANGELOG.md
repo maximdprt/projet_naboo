@@ -2,6 +2,15 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (17 h) : agents 1 et 4 reliés aux écrans du CRM
+
+- Accueil : panneau « Agents » (propositions à valider, capture des budgets, deals qui dorment), mis à jour en temps réel.
+- Fiche compte : panneau « Agents sur ce compte » (capture et LTV du groupe, propositions de l'agent 1 ; deals qui dorment et comptes rendus de l'agent 4), avec la requête de chaque bloc.
+- Pipeline : les deals qui n'avancent plus renvoient vers l'agent compte rendu.
+- Navigation : compteur des propositions des agents à valider.
+- Base : vue `v_activation_par_groupe` (migration `crm/supabase/migrations/20261210160000_activation_par_groupe.sql`, appliquée et vérifiée : 3,5 % de capture pour Alphabet, comme la vue de l'agent 1).
+- n8n : délai de 90 secondes sur les nœuds Gemini (générateur et workflows publiés), credentials renommés comme le générateur les attend.
+
 ## 9 décembre 2026 (15 h 20) : nœud Supabase à la place du nœud Postgres dans n8n
 
 - Décision du groupe : les workflows des agents 1 et 4 utilisent le nœud « Supabase ».

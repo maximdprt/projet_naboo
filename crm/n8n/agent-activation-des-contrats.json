@@ -214,7 +214,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.requete_gemini) }}",
         "options": {
-          "timeout": 30000
+          "timeout": 90000
         }
       },
       "id": "2c06ef55-000a-4c06-8ef5-2c06ef552c06",
@@ -820,7 +820,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.requete_gemini) }}",
         "options": {
-          "timeout": 30000
+          "timeout": 90000
         }
       },
       "id": "ed296f0f-000a-4d29-86f0-ed296f0fed29",

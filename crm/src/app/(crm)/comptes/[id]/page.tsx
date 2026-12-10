@@ -23,6 +23,9 @@ import { Badge, BadgePriorite, classeBouton, classeBoutonSecondaire, classeChamp
 import { BandePays, LegendeBande, Pastille } from "@/components/bande-pays";
 import { FormulaireAction } from "@/components/formulaire";
 import { ajouterActivite, ouvrirPays } from "./actions";
+import { LienAgent, ListePropositions, VoirRequete } from "@/components/agents-crm";
+import { lirePropositions, requeteDe, SEUIL_DORMANT_JOURS } from "@/lib/agents/crm";
+import { formatKpi } from "@/lib/agents/format";
 
 export async function generateMetadata({ params }: PageProps<"/comptes/[id]">) {
   const { id } = await params;
@@ -81,6 +84,19 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
     await supabase.from("activities").select("*").or(filtreActivites).order("occurred_at", { ascending: false }),
     "activités",
   );
+
+  // Ce que les agents voient pour ce compte. L'agent 1 journalise au niveau du groupe (company_id = société mère).
+  const groupeId = compte.filiale ?? compte.id;
+  const [rActivation, rDormants, propsActivation, propsCompteRendu, sqlActivation, sqlDormants] = await Promise.all([
+    supabase.from("v_activation_par_groupe").select("*").eq("groupe_id", groupeId).maybeSingle(),
+    supabase.from("v_agent4_deals_ouverts").select("*").in("company_id", ids).gte("jours_sans_activite", SEUIL_DORMANT_JOURS).order("valeur_ponderee", { ascending: false }),
+    lirePropositions({ agents: ["activation des contrats"], compteIds: [...new Set([groupeId, ...ids])], limite: 3 }),
+    lirePropositions({ agents: ["compte rendu"], compteIds: ids, limite: 3 }),
+    requeteDe("v_activation_par_groupe"),
+    requeteDe("v_agent4_deals_ouverts"),
+  ]);
+  const activation = rActivation.data;
+  const dormants = verifier(rDormants, "deals qui dorment");
 
   const bande = bandePays(membres, deals);
   const aOuvrir = paysAOuvrir(bande);
@@ -161,6 +177,73 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
           </div>
         </div>
       </header>
+
+      <Panneau titre="Agents sur ce compte" className="col-span-12" sansMarge>
+        <div className="grid divide-y divide-filet xl:grid-cols-2 xl:divide-x xl:divide-y-0">
+          <section aria-labelledby="agent-activation" className="p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="agent-activation" className="text-sm font-semibold">Activation des contrats</h3>
+              <LienAgent href="/agents/activation-des-contrats">Ouvrir l&apos;agent 1</LienAgent>
+            </div>
+            {activation ? (
+              <>
+                <p className="mt-2 text-sm">
+                  Le groupe réserve <span className="nums font-semibold">{formatKpi(activation.taux_capture_pct, "pourcentage")}</span> du budget signé :{" "}
+                  <span className="nums">{formatEur(activation.ca_12_mois)}</span> de chiffre d&apos;affaires sur 12 mois, pour{" "}
+                  <span className="nums">{formatEur(activation.ca_annuel_contrat)}</span> prévus par an.
+                </p>
+                <p className="mt-1 text-xs text-texte-3">
+                  LTV sur 3 ans : <span className="nums">{formatEur(activation.ltv_3_ans)}</span>. Pays couverts : {activation.pays_couverts ?? "non renseignés"}.
+                  {activation.date_signature ? ` Signé le ${formatDate(activation.date_signature)}.` : ""}
+                </p>
+                <h4 className="mt-4 text-xs font-semibold text-texte-3">Dernières propositions de l&apos;agent</h4>
+                <div className="mt-2">
+                  <ListePropositions propositions={propsActivation} avecCompte={false} avecAgent={false} vide="Aucune proposition pour l'instant. L'agent passe en revue les groupes sous contrat chaque lundi à 7 h." />
+                </div>
+                <VoirRequete vue="v_activation_par_groupe" requete={sqlActivation} />
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-texte-2">Aucun contrat gagné pour ce groupe : l&apos;agent 1 intervient après la signature.</p>
+            )}
+          </section>
+
+          <section aria-labelledby="agent-compte-rendu" className="p-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 id="agent-compte-rendu" className="text-sm font-semibold">Compte rendu et relances</h3>
+              <LienAgent href="/agents/compte-rendu">Ouvrir l&apos;agent 4</LienAgent>
+            </div>
+            {dormants.length === 0 ? (
+              <p className="mt-2 text-sm">Aucun deal ouvert de ce compte ne dort depuis plus de {SEUIL_DORMANT_JOURS} jours.</p>
+            ) : (
+              <>
+                <p className="mt-2 text-sm font-semibold text-alerte">
+                  {dormants.length > 1 ? `${formatNombre(dormants.length)} deals dorment` : "Un deal dort"} depuis plus de {SEUIL_DORMANT_JOURS} jours.
+                </p>
+                <ul className="mt-2 divide-y divide-filet text-sm">
+                  {dormants.map((d) => (
+                    <li key={d.deal_id} className="flex items-baseline justify-between gap-3 py-1.5">
+                      <span>
+                        {d.type} en {d.stage}
+                        <span className="text-xs text-texte-3">
+                          {" "}
+                          {d.jours_sans_activite === 9999 ? "jamais d'activité" : `${formatNombre(d.jours_sans_activite)} jours sans activité`}
+                        </span>
+                      </span>
+                      <span className="nums whitespace-nowrap font-semibold">{formatEur(d.valeur_ponderee)} pondérés</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs text-texte-3">L&apos;agent les rappelle au responsable chaque jour ouvré à 9 h.</p>
+              </>
+            )}
+            <h4 className="mt-4 text-xs font-semibold text-texte-3">Derniers comptes rendus préparés par l&apos;agent</h4>
+            <div className="mt-2">
+              <ListePropositions propositions={propsCompteRendu} avecCompte={false} avecAgent={false} vide="Aucun compte rendu pour l'instant. Le commercial envoie ses notes par le formulaire de l'agent." />
+            </div>
+            <VoirRequete vue="v_agent4_deals_ouverts" requete={sqlDormants} />
+          </section>
+        </div>
+      </Panneau>
 
       <Panneau titre="Qui décide" className="col-span-12 xl:col-span-5" sansMarge>
         {decideurs.length === 0 ? (

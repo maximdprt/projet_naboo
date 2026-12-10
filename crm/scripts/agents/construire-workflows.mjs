@@ -97,7 +97,7 @@ const appelGemini = (w, name, position) => w.noeud(name, 'n8n-nodes-base.httpReq
   sendBody: true,
   specifyBody: 'json',
   jsonBody: '={{ JSON.stringify($json.requete_gemini) }}',
-  options: { timeout: 30000 },
+  options: { timeout: 90000 },  // 90 s : Gemini peut être lent en période de forte demande (10 décembre 2026)
 }, { credentials: CREDENTIALS.gemini, retryOnFail: true, maxTries: 3, waitBetweenTries: 5000, onError: 'continueRegularOutput' });
 
 const slackMessage = (w, name, position, texte) => w.noeud(name, 'n8n-nodes-base.slack', 2.3, position, {

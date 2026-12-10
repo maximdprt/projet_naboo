@@ -7,6 +7,9 @@ import { calculerObjectif } from "@/lib/objectif";
 import { EnDirect } from "@/components/en-direct";
 import { Badge, classeBoutonSecondaire, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
 import { FiltreUrl } from "@/components/filtre-url";
+import { LienAgent, ListePropositions } from "@/components/agents-crm";
+import { compterAValider, lirePropositions } from "@/lib/agents/crm";
+import { formatKpi } from "@/lib/agents/format";
 
 export const metadata = { title: "Cette semaine | Naboo CRM" };
 
@@ -30,7 +33,7 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
   const raison = typeof sp.raison === "string" ? sp.raison : "";
 
   const supabase = await createClient();
-  const [resAppels, resPipeline, resLeads, resCompanies, resDeals, resEvents] = await Promise.all([
+  const [resAppels, resPipeline, resLeads, resCompanies, resDeals, resEvents, resKpi1, resKpi4, aValider, propositions] = await Promise.all([
     supabase.from("v_qui_jappelle_cette_semaine").select("*"),
     supabase.from("v_combien_on_signe_31_decembre").select("*"),
     supabase
@@ -42,7 +45,13 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
     supabase.from("companies").select("*"),
     supabase.from("deals").select("*"),
     supabase.from("events").select("*"),
+    supabase.from("v_kpi_activation_des_contrats").select("taux_capture_pct, ltv_moyenne_3_ans").maybeSingle(),
+    supabase.from("v_kpi_compte_rendu").select("deals_dormants, deals_dormants_pct").maybeSingle(),
+    compterAValider(),
+    lirePropositions({ statut: "à valider", limite: 4 }),
   ]);
+  const kpi1 = resKpi1.data;
+  const kpi4 = resKpi4.data;
   const tousAppels = verifier(resAppels, "appels de la semaine");
   const pipeline = verifier(resPipeline, "pipeline au 31 décembre");
   const leads = verifier(resLeads, "leads");
@@ -77,7 +86,7 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
 
   return (
     <div className="grid grid-cols-12 gap-6">
-      <EnDirect tables={["leads", "activities", "deals"]} />
+      <EnDirect tables={["leads", "activities", "deals", "agent_actions"]} />
       <PhraseReponse
         className="col-span-12"
         question="Qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ?"
@@ -164,7 +173,8 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
         )}
       </Panneau>
 
-      <Panneau titre="À signer d'ici le 31 décembre" className="col-span-12 self-start xl:col-span-4">
+      <div className="col-span-12 grid gap-6 self-start xl:col-span-4">
+      <Panneau titre="À signer d'ici le 31 décembre">
         <p className="nums text-xl font-semibold">{formatEur(pondere)}</p>
         <p className="mt-1 text-xs text-texte-3">
           pondérés, sur <span className="nums">{formatEur(total?.montant_brut)}</span> bruts ({formatNombre(total?.deals)}{" "}
@@ -206,6 +216,34 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
           </span>
         </p>
       </Panneau>
+
+      <Panneau titre="Agents" action={<LienAgent href="/agents">Ouvrir le studio</LienAgent>}>
+        <p className="text-sm font-semibold">
+          {aValider === 0
+            ? "Aucune proposition n'attend ta décision."
+            : `${aValider > 1 ? `Propositions à valider : ${formatNombre(aValider)}` : "Une proposition attend ta décision"}.`}
+        </p>
+        <div className="mt-3">
+          <ListePropositions propositions={propositions} vide="Les agents écrivent ici dès qu'ils proposent une action." />
+        </div>
+        <dl className="mt-5 grid gap-3 border-t border-filet pt-4 text-sm">
+          <div className="flex items-baseline justify-between gap-3">
+            <dt>
+              <Link href="/agents/activation-des-contrats" className="hover:underline">Capture des budgets signés</Link>
+              <p className="text-xs text-texte-3">Agent 1. Cible : 5 points de plus en 3 à 4 mois.</p>
+            </dt>
+            <dd className={kpi1?.taux_capture_pct == null ? "text-texte-2" : "nums font-semibold"}>{formatKpi(kpi1?.taux_capture_pct, "pourcentage")}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <dt>
+              <Link href="/agents/compte-rendu" className="hover:underline">Deals qui dorment</Link>
+              <p className="text-xs text-texte-3">Agent 4. Sans activité depuis 45 jours. Cible : moins de 5 %.</p>
+            </dt>
+            <dd className={kpi4?.deals_dormants_pct == null ? "text-texte-2" : "nums font-semibold"}>{formatKpi(kpi4?.deals_dormants_pct, "pourcentage")}</dd>
+          </div>
+        </dl>
+      </Panneau>
+      </div>
     </div>
   );
 }

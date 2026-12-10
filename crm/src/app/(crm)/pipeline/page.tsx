@@ -82,7 +82,14 @@ export default async function PagePipeline({ searchParams }: PageProps<"/pipelin
       ? ouverts.length
         ? `Tous les deals ouverts ont eu une activité depuis moins de ${SEUIL_INACTIVITE} jours.`
         : null
-      : `${inactifs.length > 1 ? `${formatNombre(inactifs.length)} deals n'avancent plus` : "Un deal n'avance plus"}, faute d'activité depuis ${SEUIL_INACTIVITE} jours : ${enListe(inactifs.map((c) => c.compte))}.`;
+      : (
+          <>
+            {`${inactifs.length > 1 ? `${formatNombre(inactifs.length)} deals n'avancent plus` : "Un deal n'avance plus"}, faute d'activité depuis ${SEUIL_INACTIVITE} jours : ${enListe(inactifs.map((c) => c.compte))}.`}{" "}
+            <Link href="/agents/compte-rendu" className="text-texte underline decoration-filet hover:decoration-texte">
+              L&apos;agent compte rendu les rappelle chaque jour ouvré à 9 h.
+            </Link>
+          </>
+        );
 
   const responsables = Array.from(new Set(cartes.map((c) => c.responsable).filter((r): r is string => Boolean(r)))).sort();
   const tousPays = Array.from(new Set(cartes.flatMap((c) => c.pays.map((p) => p.pays)))).sort();

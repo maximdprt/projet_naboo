@@ -23,6 +23,10 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
     .eq("status", "nouveau")
     .is("first_response_at", null)
     .lt("created_at", ilYaUneHeure);
+  const { count: agentsAValider } = await supabase
+    .from("agent_actions")
+    .select("action_id", { count: "exact", head: true })
+    .eq("status", "à valider");
 
   return (
     <div className="min-h-dvh">
@@ -37,7 +41,7 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
           <p className="text-lg font-semibold leading-none">naboo</p>
           <p className="mt-1.5 text-xs text-texte-3">Tour de contrôle commerciale</p>
         </div>
-        <Navigation compteurs={{ "/leads": p1EnAttente ?? 0 }} />
+        <Navigation compteurs={{ "/leads": p1EnAttente ?? 0, "/agents": agentsAValider ?? 0 }} />
         <div className="mt-auto pt-4">
           <Navigation bas />
           <div className="mt-3 border-t border-filet px-2.5 pt-3">

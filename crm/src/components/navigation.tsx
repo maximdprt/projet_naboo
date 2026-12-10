@@ -37,6 +37,12 @@ const sectionBasse = [{ href: "/reglages/scoring", libelle: "Réglages du scorin
 
 type Lien = { href: string; libelle: string; icone: typeof Inbox };
 
+/** Les compteurs de la navigation : une fuite (lead P1 qui attend) en rouge, une décision à prendre (agents) en violet « en cours ». */
+const COMPTEURS: Record<string, { titre: string; classe: string }> = {
+  "/leads": { titre: "Leads P1 sans réponse depuis plus d'une heure", classe: "bg-alerte-clair text-alerte" },
+  "/agents": { titre: "Propositions des agents à valider", classe: "bg-cours-clair text-cours" },
+};
+
 function LienNav({ lien, n }: { lien: Lien; n?: number }) {
   const chemin = usePathname();
   const { href, libelle, icone: Icone } = lien;
@@ -53,9 +59,9 @@ function LienNav({ lien, n }: { lien: Lien; n?: number }) {
       <span className="truncate">{libelle}</span>
       {n ? (
         <span
-          className="nums ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-ctl bg-alerte-clair px-1.5 text-xs font-semibold text-alerte"
-          title="Leads P1 sans réponse depuis plus d'une heure"
-          aria-label={`${n} leads P1 sans réponse depuis plus d'une heure`}
+          className={`nums ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-ctl px-1.5 text-xs font-semibold ${COMPTEURS[href]?.classe ?? COMPTEURS["/leads"].classe}`}
+          title={COMPTEURS[href]?.titre}
+          aria-label={`${n} ${COMPTEURS[href]?.titre.toLowerCase() ?? ""}`}
         >
           {n}
         </span>
