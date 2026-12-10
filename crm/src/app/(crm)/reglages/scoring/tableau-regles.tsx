@@ -8,7 +8,8 @@ import { Retour } from "@/components/formulaire";
 import { ajouterRegle, modifierRegle, recalculerScores } from "./actions";
 
 const PERSONAS = ["décideur", "organisateur", "influenceur", "hors persona"];
-const champ = "h-8 w-full rounded-ctl border border-filet bg-surface px-2 text-sm hover:border-texte-2";
+const champ =
+  "h-8 w-full rounded-ctl border border-filet bg-surface px-2 text-sm transition-colors duration-150 ease-out placeholder:text-texte-2 hover:border-texte-2 focus-visible:border-texte";
 
 export function BoutonRecalcul() {
   const [retour, setRetour] = useState<Resultat | null>(null);
@@ -38,9 +39,9 @@ export function TableauRegles({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-sm">
         <thead>
-          <tr className="h-9 border-b border-filet text-left text-xs text-texte-3">
+          <tr className="h-10 border-b border-filet text-left text-xs text-texte-3">
             <th scope="col" className="pl-4 font-semibold">Valeur</th>
-            <th scope="col" className="w-20 font-semibold">Points</th>
+            <th scope="col" className="w-20 pr-2 text-right font-semibold">Points</th>
             {avecPersona ? <th scope="col" className="w-36 font-semibold">Persona</th> : null}
             <th scope="col" className="font-semibold">Libellé</th>
             <th scope="col" className="pr-4"><span className="sr-only">Action</span></th>
@@ -107,13 +108,13 @@ function LigneRegle({ regle, avecPersona }: { regle: Regle; avecPersona: boolean
     <>
       <tr>
         <Champs regle={regle} avecPersona={avecPersona} prefixe={form} />
-        <td className="pr-4 text-right">
+        <td className="whitespace-nowrap pr-4 text-right">
           <form id={form} action={envoyer}>
             <input type="hidden" name="rule_id" value={regle.rule_id} />
             <input type="hidden" name="category" value={regle.category} />
           </form>
           <button type="submit" form={form} disabled={enCours} className={classeBoutonPetit}>
-            {enCours ? "…" : "Enregistrer"}
+            {enCours ? "Enregistrement…" : "Enregistrer"}
           </button>
         </td>
       </tr>
@@ -135,12 +136,12 @@ function LigneAjout({ categorie, libelle, avecPersona }: { categorie: string; li
     <>
       <tr className="bg-fond/60">
         <Champs avecPersona={avecPersona} prefixe={form} key={etat?.ok ? etat.cle : "vide"} />
-        <td className="pr-4 text-right">
+        <td className="whitespace-nowrap pr-4 text-right">
           <form id={form} action={envoyer}>
             <input type="hidden" name="category" value={categorie} />
           </form>
           <button type="submit" form={form} disabled={enCours} className={classeBoutonPetit}>
-            {enCours ? "…" : libelle}
+            {enCours ? "Ajout…" : libelle}
           </button>
         </td>
       </tr>

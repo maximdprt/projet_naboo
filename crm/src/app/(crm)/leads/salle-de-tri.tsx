@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition, type KeyboardEvent } from "
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronRight, Mail, Phone } from "lucide-react";
 import { SEUIL_SCORE } from "@/lib/naboo";
-import { jitter, nomLead, phraseCritere, PRIORITES, type CleRegion, type ElementScore, type Priorite } from "@/lib/leads";
+import { jitter, nomLead, phraseCritere, type CleRegion, type ElementScore, type Priorite } from "@/lib/leads";
 import { BadgePriorite, classeBoutonPetit, Panneau } from "@/components/ui";
 import type { Resultat } from "@/lib/resultat";
 import { marquerContacte, marquerPerdu } from "./actions";
@@ -26,6 +26,8 @@ export type LigneLead = {
   score: number;
   fit: number;
   intent: number;
+  /** Faux tant que n8n n'a pas écrit le fit et l'intent dans score_reason. */
+  note: boolean;
   source: string | null;
   statut: string;
   creeLe: string | null;
@@ -117,17 +119,21 @@ export function SalleDeTri({
       return n;
     });
 
-  const liste = segment ? leads.filter((l) => l.priorite === segment) : leads;
-  const groupes = PRIORITES.map((p) => ({
+  // Un lead pas encore noté n'a pas de priorité : il forme son propre groupe, juste après les P1.
+  const liste = segment ? leads.filter((l) => l.note && l.priorite === segment) : leads;
+  const groupes: { p: Groupe; lignes: LigneLead[] }[] = ORDRE_GROUPES.map((p) => ({
     p,
-    lignes: liste.filter((l) => l.priorite === p).sort((a, b) => b.score - a.score || a.id - b.id),
+    lignes: liste
+      .filter((l) => (p === "attente" ? !l.note : l.note && l.priorite === p))
+      .sort((a, b) => b.score - a.score || a.id - b.id),
   })).filter((g) => g.lignes.length > 0);
+  const notes = leads.filter((l) => l.note);
 
   return (
     <>
       <section aria-labelledby="titre-quadrant" className="col-span-12 xl:col-span-4">
         <Panneau titre={<span id="titre-quadrant">Fit × intent</span>}>
-          <Quadrant leads={leads} segment={segment} segments={segments} effectifs={effectifs} onZone={changerSegment} onPoint={ouvrir} />
+          <Quadrant leads={notes} enAttente={leads.length - notes.length} segment={segment} segments={segments} effectifs={effectifs} onZone={changerSegment} onPoint={ouvrir} />
           <p className="mt-3 text-sm text-texte-2">
             Fit : le lead ressemble-t-il à nos clients ? Intent : veut-il acheter maintenant ? Cliquer une zone filtre la liste.
           </p>
@@ -140,7 +146,7 @@ export function SalleDeTri({
           titre={segment ? `${segments[segment]} (${liste.length})` : `Leads à trier (${liste.length})`}
           action={
             segment ? (
-              <button type="button" onClick={() => changerSegment(segment)} className="text-xs font-semibold text-texte-3 underline underline-offset-2 hover:text-texte">
+              <button type="button" onClick={() => changerSegment(segment)} className="rounded-ctl text-xs font-semibold text-texte-3 underline hover:text-texte">
                 Retirer le filtre
               </button>
             ) : null
@@ -148,14 +154,14 @@ export function SalleDeTri({
         >
           <p aria-live="polite" className="px-4 text-sm empty:hidden">
             {retour ? (
-              <span key={retour.cle} className={`animate-apparition block py-2 font-semibold ${retour.ok ? "text-elan-texte" : "text-alerte"}`}>
+              <span key={retour.cle} className={`animate-apparition block border-b border-filet py-2.5 font-semibold ${retour.ok ? "text-elan-texte" : "text-alerte"}`}>
                 {retour.message}
               </span>
             ) : null}
           </p>
           <div className="overflow-x-auto">
             <div className="min-w-[720px]">
-              <div className={`${GRILLE} h-9 border-b border-filet px-4 text-xs font-semibold text-texte-3`} aria-hidden>
+              <div className={`${GRILLE} h-10 border-b border-filet px-4 text-xs font-semibold text-texte-3`} aria-hidden>
                 <span>Contact</span>
                 <span>Entreprise</span>
                 <span>Région</span>
@@ -170,16 +176,30 @@ export function SalleDeTri({
                 return (
                   <section key={g.p} aria-labelledby={`groupe-${g.p}`}>
                     <h3 id={`groupe-${g.p}`} className="flex h-10 items-center gap-2 border-b border-filet bg-fond px-4 text-sm font-semibold">
-                      <BadgePriorite priorite={g.p} />
-                      {segments[g.p]}
+                      {g.p === "attente" ? (
+                        <>
+                          <span className="inline-flex h-6 items-center rounded-ctl border border-dashed border-texte-2 px-2 text-xs font-semibold text-texte-3">
+                            À noter
+                          </span>
+                          Pas encore scoré
+                        </>
+                      ) : (
+                        <>
+                          <BadgePriorite priorite={g.p} />
+                          {segments[g.p]}
+                        </>
+                      )}
                       <span className="nums font-normal text-texte-2">{g.lignes.length}</span>
+                      {g.p === "attente" ? (
+                        <span className="ml-auto hidden text-xs font-normal text-texte-3 md:inline">n8n écrit le fit et l&apos;intent de chaque lead</span>
+                      ) : null}
                       {g.p === "P3" && !segment ? (
                         <button
                           type="button"
                           aria-expanded={!replie}
                           aria-controls="liste-P3"
                           onClick={() => setPiegesVisibles((v) => !v)}
-                          className="ml-auto text-xs font-semibold text-texte-3 underline underline-offset-2 hover:text-texte"
+                          className="ml-auto rounded-ctl text-xs font-semibold text-texte-3 underline hover:text-texte"
                         >
                           {replie ? `Afficher les ${g.lignes.length} pièges` : "Replier les pièges"}
                         </button>
@@ -241,6 +261,9 @@ export function SalleDeTri({
   );
 }
 
+type Groupe = Priorite | "attente";
+const ORDRE_GROUPES: Groupe[] = ["P1", "attente", "P2", "P3", "P4"];
+
 const GRILLE = "grid grid-cols-[minmax(0,1.6fr)_minmax(0,1.4fr)_44px_88px_88px_minmax(0,1fr)_72px_24px] items-center gap-3";
 
 function duree(minutes: number): string {
@@ -284,8 +307,8 @@ function Ligne({
   onConvertir: () => void;
 }) {
   const minutes = l.creeLe ? Math.max(0, Math.floor((maintenant - new Date(l.creeLe).getTime()) / 60_000)) : null;
-  const fuite = l.priorite === "P1" && l.statut === "nouveau" && !l.repondu && minutes !== null && minutes > 60;
-  const piege = l.priorite === "P3";
+  const fuite = l.note && l.priorite === "P1" && l.statut === "nouveau" && !l.repondu && minutes !== null && minutes > 60;
+  const piege = l.note && l.priorite === "P3";
   const fit = l.elements.filter((e) => e.axe === "fit");
   const intent = l.elements.filter((e) => e.axe === "intent");
   const nom = nomLead({ first_name: l.prenom, last_name: l.nom, email: l.email });
@@ -299,7 +322,7 @@ function Ligne({
             onClick={onBascule}
             aria-expanded={ouvert}
             aria-controls={`detail-${l.id}`}
-            className={`block max-w-full truncate text-left font-semibold hover:underline ${piege ? "text-ecarte-texte" : ""}`}
+            className={`block max-w-full truncate rounded-ctl text-left font-semibold hover:underline ${piege ? "text-ecarte-texte" : ""}`}
           >
             {nom}
           </button>
@@ -310,18 +333,24 @@ function Ligne({
         </div>
         <div className="min-w-0">
           <p className="truncate">{l.entreprise ?? "Entreprise inconnue"}</p>
-          <p className="flex items-center gap-2 text-xs text-texte-3">
-            {l.indice && l.indice !== "aucun" ? <span>{l.indice}</span> : <span>Hors indice</span>}
+          <p className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xs text-texte-3">
+            <span className="shrink-0">{l.indice && l.indice !== "aucun" ? l.indice : "Hors indice"}</span>
             {l.donnees ? (
-              <span title={l.donnees} className="cursor-help font-semibold text-ouvrir-texte underline decoration-dotted underline-offset-2">
-                Données à vérifier
+              <span title={l.donnees} className="cursor-help truncate font-semibold text-ouvrir-texte underline decoration-dotted">
+                À vérifier
               </span>
             ) : null}
           </p>
         </div>
         <span className="text-xs font-semibold text-texte-3">{l.pays ?? ""}</span>
-        <MiniBarre valeur={l.fit} libelle="Fit" />
-        <MiniBarre valeur={l.intent} libelle="Intent" />
+        {l.note ? (
+          <>
+            <MiniBarre valeur={l.fit} libelle="Fit" />
+            <MiniBarre valeur={l.intent} libelle="Intent" />
+          </>
+        ) : (
+          <span className="col-span-2 text-xs text-texte-2">En attente de n8n</span>
+        )}
         <span className="truncate text-xs text-texte-3">{l.source ?? ""}</span>
         <span
           suppressHydrationWarning
@@ -344,8 +373,12 @@ function Ligne({
       {ouvert ? (
         <div id={`detail-${l.id}`} className="animate-apparition grid gap-6 border-t border-filet bg-fond/60 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_240px]">
           <div>
-            <h4 className="text-sm font-semibold">Pourquoi ce score</h4>
-            {l.elements.length === 0 ? (
+            <h4 className="text-sm font-semibold">{l.note ? "Pourquoi ce score" : "Pas encore scoré"}</h4>
+            {!l.note ? (
+              <p className="mt-2 max-w-[560px] text-sm text-texte-2">
+                n8n n&apos;a pas encore noté ce lead. Il écrira ici le fit, l&apos;intent et le détail des points, puis le rangera de P1 à P4.
+              </p>
+            ) : l.elements.length === 0 ? (
               <p className="mt-2 text-sm text-texte-2">Détail du score non disponible pour ce lead.</p>
             ) : (
               <dl className="mt-2 max-w-[560px] text-sm">
@@ -438,6 +471,7 @@ function zones(effectifs: Record<Priorite, number>): Zone[] {
 
 function Quadrant({
   leads,
+  enAttente,
   segment,
   segments,
   effectifs,
@@ -445,6 +479,7 @@ function Quadrant({
   onPoint,
 }: {
   leads: LigneLead[];
+  enAttente: number;
   segment: Priorite | null;
   segments: Record<Priorite, string>;
   effectifs: Record<Priorite, number>;
@@ -513,7 +548,7 @@ function Quadrant({
         <line x1={G} x2={G + T} y1={py(SEUIL_SCORE)} y2={py(SEUIL_SCORE)} stroke="var(--color-texte-2)" strokeWidth="1" pointerEvents="none" />
         {/* Axes. */}
         {[0, SEUIL_SCORE, 100].map((v) => (
-          <text key={`x${v}`} x={px(v)} y={H + T + 14} textAnchor="middle" fontSize="12" fill="var(--color-texte-3)" className="nums">
+          <text key={`x${v}`} x={px(v)} y={H + T + 14} textAnchor={v === 0 ? "start" : v === 100 ? "end" : "middle"} fontSize="12" fill="var(--color-texte-3)" className="nums">
             {v}
           </text>
         ))}
@@ -576,7 +611,6 @@ function Quadrant({
             strokeWidth="3"
             paintOrder="stroke"
             pointerEvents="none"
-            className="nums"
           >
             {z.lignes.map((ligne, k) => (
               <tspan key={k} x={z.tx} dy={k === 0 ? 0 : 14}>
@@ -586,6 +620,16 @@ function Quadrant({
           </text>
         ))}
       </svg>
+      {leads.length === 0 ? (
+        <div className="pointer-events-none absolute inset-x-[12%] top-[34%] rounded-ctl border border-filet bg-surface px-3 py-2.5 text-center">
+          <p className="text-sm font-semibold">Aucun lead noté pour l&apos;instant</p>
+          <p className="mt-0.5 text-xs text-texte-3">
+            {enAttente > 0
+              ? `Les ${enAttente} leads apparaîtront ici dès que n8n aura écrit leur fit et leur intent.`
+              : "Chaque lead noté par n8n apparaîtra ici."}
+          </p>
+        </div>
+      ) : null}
       {survol ? <Infobulle lead={survol} x={position(survol).x} y={position(survol).y} /> : null}
     </div>
   );
@@ -605,7 +649,7 @@ function Infobulle({ lead: l, x, y }: { lead: LigneLead; x: number; y: number })
     >
       <p className="font-semibold">{nomLead({ first_name: l.prenom, last_name: l.nom, email: l.email })}</p>
       <p className="text-texte-3">{l.entreprise ?? "Entreprise inconnue"}</p>
-      <p className="nums text-texte-3">
+      <p className="text-texte-3">
         Fit {l.fit}, intent {l.intent}
       </p>
     </div>

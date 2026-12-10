@@ -75,6 +75,9 @@
 html {
   background: var(--color-fond);
   color: var(--color-texte);
+  color-scheme: light;
+  scrollbar-color: var(--color-filet) transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -83,6 +86,47 @@ body {
   line-height: 1.4;
 }
 
+/* Règles de base, dans la couche base : une classe utilitaire posée sur l'élément garde la main. */
+@layer base {
+  /* Titres équilibrés, paragraphes sans veuve. Seulement le style de coupure (text-wrap-style) :
+     le raccourci text-wrap remettrait le retour à la ligne et casserait un whitespace-nowrap hérité. */
+  h1,
+  h2,
+  h3 {
+    text-wrap-style: balance;
+  }
+  p {
+    text-wrap-style: pretty;
+  }
+
+  /* Surfaces du navigateur : sélection et curseur dans la palette. */
+  ::selection {
+    background: var(--color-elan-clair);
+    color: var(--color-texte);
+  }
+  input,
+  textarea {
+    caret-color: var(--color-texte);
+  }
+
+  /* Liens soulignés : trait fin et décalé. */
+  a {
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+/*
+ * Chiffres tabulaires : pour les colonnes et les montants seuls.
+ * Dans Schibsted Grotesk, tabular-nums élargit aussi le point, la virgule et les deux-points :
+ * ne pas poser .nums sur une phrase entière (« 0 ,96 % », « appels . »).
+ */
 .nums {
   font-variant-numeric: tabular-nums;
 }
@@ -114,5 +158,20 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Impression (fiche d'une page d'un agent) : A4, sans barre latérale ni navigation. */
+@page {
+  size: A4;
+  margin: 14mm;
+}
+@media print {
+  html {
+    background: #ffffff;
+  }
+  .fiche-a4 {
+    max-width: none;
+    font-size: 12px;
   }
 }

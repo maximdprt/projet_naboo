@@ -23,39 +23,45 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
     .eq("status", "nouveau")
     .is("first_response_at", null)
     .lt("created_at", ilYaUneHeure);
+  const { count: agentsAValider } = await supabase
+    .from("agent_actions")
+    .select("action_id", { count: "exact", head: true })
+    .eq("status", "à valider");
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <a
         href="#contenu"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-ctl focus:bg-surface focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-ctl focus:border focus:border-filet focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-semibold"
       >
         Aller au contenu
       </a>
-      <aside className="fixed inset-y-0 left-0 flex w-[232px] flex-col border-r border-filet bg-fond px-3 py-5">
-        <div className="px-2.5 pb-7">
-          <p className="text-lg font-semibold">naboo</p>
-          <p className="text-xs text-texte-3">Tour de contrôle commerciale</p>
+      <aside className="fixed inset-y-0 left-0 flex w-[232px] flex-col overflow-y-auto border-r border-filet bg-fond px-3 py-5 [scrollbar-width:thin] print:hidden">
+        <div className="px-2.5 pb-6">
+          <p className="text-lg font-semibold leading-none">naboo</p>
+          <p className="mt-1.5 text-xs text-texte-3">Tour de contrôle commerciale</p>
         </div>
-        <Navigation compteurs={{ "/leads": p1EnAttente ?? 0 }} />
-        <div className="mt-auto border-t border-filet px-2.5 pt-3">
+        <Navigation compteurs={{ "/leads": p1EnAttente ?? 0, "/agents": agentsAValider ?? 0 }} />
+        <div className="mt-auto pt-4">
           <Navigation bas />
-          <p className="mt-3 truncate text-sm font-semibold" title={email}>
-            {membre.full_name ?? email}
-          </p>
-          <p className="text-xs text-texte-3">{membre.role}</p>
-          {process.env.CRM_DEV_EMAIL ? (
-            <p className="mt-1 text-xs text-texte-3">Mode dev : connexion automatique</p>
-          ) : (
-            <form action={seDeconnecter}>
-              <button type="submit" className="mt-1 text-xs font-semibold text-texte-3 hover:text-texte hover:underline">
-                Se déconnecter
-              </button>
-            </form>
-          )}
+          <div className="mt-3 border-t border-filet px-2.5 pt-3">
+            <p className="truncate text-sm font-semibold" title={email}>
+              {membre.full_name ?? email}
+            </p>
+            <p className="text-xs text-texte-3">{membre.role}</p>
+            {process.env.CRM_DEV_EMAIL ? (
+              <p className="mt-1 text-xs text-texte-3">Mode dev : connexion automatique</p>
+            ) : (
+              <form action={seDeconnecter}>
+                <button type="submit" className="mt-1 text-xs font-semibold text-texte-3 underline-offset-2 hover:text-texte hover:underline">
+                  Se déconnecter
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       </aside>
-      <main id="contenu" className="relative ml-[232px] px-6 py-6 xl:px-8 xl:py-8">
+      <main id="contenu" className="relative ml-[232px] px-6 py-6 xl:px-8 xl:py-8 print:ml-0 print:p-0">
         {children}
       </main>
     </div>
@@ -64,7 +70,7 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
 
 function AccesEnAttente({ email }: { email: string }) {
   return (
-    <main id="contenu" className="flex min-h-screen items-center justify-center px-6">
+    <main id="contenu" className="flex min-h-dvh items-center justify-center px-6">
       <div className="max-w-[480px]">
         <p className="text-lg font-semibold">naboo</p>
         <h1 className="mt-6 text-xl font-semibold">Accès en attente</h1>

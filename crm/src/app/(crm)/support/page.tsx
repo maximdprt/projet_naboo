@@ -3,7 +3,7 @@ import { createClient, verifier } from "@/lib/supabase/server";
 import { formatDateHeure, formatEur } from "@/lib/naboo";
 import { formatDelai, lignesKpi, phraseSupport } from "@/lib/support";
 import { EnDirect } from "@/components/en-direct";
-import { Badge, EtatVide, Panneau } from "@/components/ui";
+import { Badge, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
 import { DecisionAction, ResoudreTicket } from "./boutons";
 
 export const metadata = { title: "Support | Naboo CRM" };
@@ -34,11 +34,14 @@ export default async function PageSupport() {
   return (
     <div className="grid grid-cols-12 gap-6">
       <EnDirect tables={["support_tickets", "agent_actions"]} />
-      <header className="col-span-12 max-w-[920px]">
-        <p className="text-sm text-texte-2">Un client se plaint la nuit ou pendant son événement : a-t-il eu une réponse, et l&apos;astreinte est-elle réveillée ?</p>
-        <h1 className="nums mt-2 text-xl font-semibold xl:text-2xl">{phraseSupport(actuel)}</h1>
-        {exemples ? <p className="mt-2 text-sm text-texte-3">Contient des réclamations d&apos;exemple (fictives), pour la démonstration.</p> : null}
-      </header>
+      <PhraseReponse
+        className="col-span-12"
+        question="Un client se plaint la nuit ou pendant son événement : a-t-il eu une réponse, et l'astreinte est-elle réveillée ?"
+        complement={exemples ? "Contient des réclamations d'exemple (fictives), pour la démonstration." : undefined}
+      >
+        {/* Espace insécable avant « ; » et « : » : la ponctuation ne part jamais seule en début de ligne. */}
+        {phraseSupport(actuel).replace(/ ([;:?!])/g, " $1")}
+      </PhraseReponse>
 
       <Panneau titre="Les 4 indicateurs de l'agent réclamations" className="col-span-12" sansMarge>
         <div className="overflow-x-auto">
@@ -46,13 +49,13 @@ export default async function PageSupport() {
             <thead>
               <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
                 <th scope="col" className="pl-4 font-semibold">Indicateur</th>
-                <th scope="col" className="font-semibold">30 derniers jours</th>
-                <th scope="col" className="font-semibold">30 jours précédents</th>
-                <th scope="col" className="font-semibold">Cible</th>
+                <th scope="col" className="pr-3 font-semibold">30 derniers jours</th>
+                <th scope="col" className="pr-3 font-semibold">30 jours précédents</th>
+                <th scope="col" className="pr-3 font-semibold">Cible</th>
                 <th scope="col" className="pr-4 font-semibold">État</th>
               </tr>
             </thead>
-            <tbody className="nums divide-y divide-filet align-top">
+            <tbody className="divide-y divide-filet align-top">
               {lignes.map((l) => (
                 <tr key={l.cle}>
                   <th scope="row" className="py-3 pl-4 pr-3 text-left">
@@ -91,9 +94,9 @@ export default async function PageSupport() {
               const t = a.ticket_id ? ticketParId.get(a.ticket_id) : undefined;
               const libelle = `${a.type}${a.amount ? ` de ${formatEur(a.amount)}` : ""}`;
               return (
-                <li key={a.action_id} className="grid grid-cols-12 items-center gap-3 px-4 py-3">
+                <li key={a.action_id} className="grid grid-cols-12 items-center gap-3 px-4 py-3.5">
                   <div className="col-span-12 min-w-0 md:col-span-7">
-                    <p className="text-sm font-semibold">
+                    <p className="text-sm font-semibold first-letter:uppercase">
                       {libelle}
                       {t?.compte ? ` pour ${t.compte}` : ""}
                     </p>
@@ -121,11 +124,14 @@ export default async function PageSupport() {
           astreinte.map((a) => (
             <div key={a.astreinte_id}>
               <p className="text-base font-semibold">{a.full_name}</p>
-              <p className="nums text-sm text-texte-3">
+              <p className="mt-0.5 text-sm text-texte-3">
                 {a.region}, jusqu&apos;au {formatDateHeure(a.ends_at)}
-                <br />
-                {a.phone}
               </p>
+              {a.phone ? (
+                <a href={`tel:${a.phone.replace(/\s/g, "")}`} className="nums mt-1 inline-block text-sm font-semibold underline">
+                  {a.phone}
+                </a>
+              ) : null}
             </div>
           ))
         ) : (
@@ -143,21 +149,21 @@ export default async function PageSupport() {
               <thead>
                 <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
                   <th scope="col" className="pl-4 font-semibold">Gravité</th>
-                  <th scope="col" className="font-semibold">Reçue</th>
-                  <th scope="col" className="font-semibold">Compte et client</th>
-                  <th scope="col" className="font-semibold">Réclamation</th>
-                  <th scope="col" className="font-semibold">Première réponse</th>
-                  <th scope="col" className="font-semibold">Astreinte</th>
+                  <th scope="col" className="pr-3 font-semibold">Reçue</th>
+                  <th scope="col" className="pr-3 font-semibold">Compte et client</th>
+                  <th scope="col" className="pr-3 font-semibold">Réclamation</th>
+                  <th scope="col" className="pr-3 font-semibold">Première réponse</th>
+                  <th scope="col" className="pr-3 font-semibold">Astreinte</th>
                   <th scope="col" className="pr-4 text-right font-semibold">Action</th>
                 </tr>
               </thead>
-              <tbody className="nums divide-y divide-filet align-top">
+              <tbody className="divide-y divide-filet align-top">
                 {tickets.map((t) => (
                   <tr key={t.ticket_id}>
                     <td className="py-3 pl-4 pr-3">
                       <Badge ton={tonGravite[(t.severity ?? "normal") as keyof typeof tonGravite] ?? "neutre"}>{t.severity ?? "à classer"}</Badge>
                     </td>
-                    <td className="py-3 pr-3 text-texte-3">
+                    <td className="whitespace-nowrap py-3 pr-3 text-texte-3">
                       {formatDateHeure(t.received_at)}
                       {t.nuit_ou_weekend ? <span className="block text-xs">nuit ou week-end</span> : null}
                     </td>
@@ -201,7 +207,7 @@ export default async function PageSupport() {
 
       <p className="col-span-12 text-xs text-texte-3">
         Les réclamations arrivent par l&apos;agent (n8n et Gemini). La gravité est calculée par la base, pas par le modèle. Détail des règles et des tests :{" "}
-        <Link href="https://github.com/maximdprt/projet_naboo/blob/main/livrables/prompts/agent-ops.md" className="underline underline-offset-2">
+        <Link href="https://github.com/maximdprt/projet_naboo/blob/main/livrables/prompts/agent-ops.md" className="underline">
           prompt de l&apos;agent
         </Link>
         .

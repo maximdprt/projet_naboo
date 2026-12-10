@@ -20,6 +20,9 @@ npm run dev                  # http://localhost:3100
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | clé publique (anon ou publishable) |
 | `CRM_DEV_EMAIL` | facultatif, mode dev : compte connecté automatiquement (variable serveur) |
 | `CRM_DEV_PASSWORD` | facultatif, mot de passe de ce compte (variable serveur) |
+| `N8N_URL_TEST_ACTIVATION` | studio des agents : URL du webhook de test du workflow de l'agent 1 (variable serveur) |
+| `N8N_URL_TEST_COMPTE_RENDU` | studio des agents : URL du webhook de test du workflow de l'agent 4 (variable serveur) |
+| `N8N_SECRET_TEST` | studio des agents : secret envoyé dans l'en-tête `x-naboo-secret` (variable serveur, le même que le credential « Secret du studio » de n8n) |
 
 La clé `service_role` n'est jamais utilisée. Toutes les lectures et écritures passent par le client serveur authentifié par la session de l'utilisateur. Le client navigateur (`src/lib/supabase/browser.ts`) sert uniquement au temps réel.
 
@@ -42,7 +45,7 @@ Lien magique par email, sur invitation : un utilisateur doit exister dans Supaba
 
 ## Temps réel
 
-`<EnDirect tables={[...]} />` s'abonne aux changements Postgres et rafraîchit la page (regroupement de 600 ms). Branché sur l'accueil, `/leads`, `/pipeline` et `/comptes/[id]`. Le score des leads est recalculé par la base (triggers) : le CRM ne calcule jamais un score.
+`<EnDirect tables={[...]} />` s'abonne aux changements Postgres et rafraîchit la page (regroupement de 600 ms). Branché sur l'accueil, `/leads`, `/pipeline` et `/comptes/[id]`. Le score des leads est calculé par le workflow n8n de scoring (fichier 11) : le CRM ne calcule jamais un score. Le studio des agents s'abonne à `agent_actions`.
 
 ## Pages
 
@@ -58,12 +61,48 @@ Lien magique par email, sur invitation : un utilisateur doit exister dans Supaba
 | `/pipeline` Pipeline | Où en est chaque deal, et lesquels n'avancent plus ? |
 | `/leads` Leads | Qui appeler maintenant, et qui laisser de côté ? (quadrant fit × intent, détail du score) |
 | `/evenements` Événements | Combien nos clients réservent-ils, et combien Naboo gagne-t-il ? |
+| `/agents` Agents | Que font nos agents, et lequel attend une décision ? |
+| `/agents/[slug]` Studio d'un agent | Que fait cet agent, comment le régler, le tester et le publier, et ses KPIs bougent-ils ? |
 | `/reglages/scoring` Réglages du scoring | Combien de points vaut chaque poste, chaque source et chaque secteur ? |
+
+## Le studio des agents (`/agents`)
+
+Le moteur des agents est **n8n avec Gemini**. Le CRM ne contient aucune clé Gemini et n'appelle jamais Gemini : il lit et écrit la configuration des agents dans Supabase, versionnée, et parle à n8n par un webhook de test (Server Action, côté serveur seulement).
+
+- **À quoi il sert.** L'owner d'un agent voit et modifie l'intérieur de son agent : modèle, température, prompt système, actions ou étapes actives, connaissances (chargées seulement quand la situation le demande), outils, garde-fous, déclencheurs. Il l'essaie, le teste sur ses 10 cas, le publie, compare deux versions, lit son journal en temps réel et tient sa fiche d'une page (format de l'encadrant, imprimable sur une page A4).
+- **Les trois KPIs** de chaque agent (résultat, levier, qualité) sont lus dans des vues (`v_kpi_activation_des_contrats`, `v_kpi_compte_rendu`, `v_kpi_agents_hebdo`), avec le SQL exact de la vue (« Voir la requête », vue `v_requetes_kpis`). Une valeur absente faute de données s'affiche « À mesurer ».
+- **Qui modifie.** Toute l'équipe voit le studio. Seuls l'owner de l'agent et les admins modifient (fonction `peut_modifier_agent`, RLS). Rien ne se supprime : on désactive un cas, on met un agent en pause, on remplace une version par une nouvelle.
+
+### Publier une version
+
+1. Onglet Construire : modifier les réglages, écrire en une phrase ce qui change, « Enregistrer le brouillon ».
+2. « Lancer les 10 tests » : chaque cas passe par l'entrée test de n8n (vrai appel à Gemini, rien n'est envoyé ni écrit), deux cas à la fois.
+3. « Publier la version » s'active à 9 sur 10, sans échec sur un cas critique. La base le vérifie elle-même (`publier_version`), et n8n exécute la nouvelle version à son prochain passage (`v_config_publiee`). Chaque ligne de `agent_actions` porte le `version_id` exécuté.
+
+### Ce qui est verrouillé, et pourquoi
+
+| Verrou | Pourquoi |
+| --- | --- |
+| Validation humaine dans Slack | Aucun email et aucune écriture dans le CRM sans le oui d'un humain |
+| Vérification par le code | Chiffres présents dans la fiche, contact connu, pays couvert, ordre des étapes du pipeline |
+| Liste de base des mots interdits | On peut en ajouter, jamais en retirer : protège contre les promesses de prix |
+| Actions `alerter_kam` et `rien` (agent 1) | Ce sont les sorties de secours de l'agent |
+| Valeurs des enums, étapes du pipeline, schéma de sortie | Le code de n8n en dépend : on désactive une valeur, on n'en invente pas |
+| Gmail en brouillon seulement (agent 4) | L'agent compte rendu n'envoie jamais d'email |
+| Bornes (température de 0 à 0,7, délais, longueur des emails) | Refusées par le studio (`src/lib/agents/config.ts`), ramenées dans les bornes par n8n |
+
+### Les fichiers
+
+- Code des agents : `livrables/n8n/agent-activation/`, `livrables/n8n/agent-compte-rendu/`.
+- Workflows n8n générés depuis ce code : `n8n/` et son README (credentials, URLs de test). Générateur : `scripts/agents/construire-workflows.mjs`.
+- Migrations du studio : `supabase/migrations/20261209140000` à `20261209150000` ; seed généré par `scripts/agents/generer-seed.mjs`.
 
 ## Vérifier
 
 ```bash
 npm run build && npm run lint && npx tsc --noEmit
+node --test scripts/agents/*.test.mjs                                   # seed et workflows à jour avec le code des agents
+node --test ../livrables/n8n/agent-activation/*.test.js ../livrables/n8n/agent-compte-rendu/*.test.js
 ```
 
 Types de la base : `src/lib/database.types.ts`, générés depuis Supabase (ne pas modifier à la main).

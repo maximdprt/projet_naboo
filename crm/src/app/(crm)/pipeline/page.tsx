@@ -1,11 +1,15 @@
+import Link from "next/link";
 import { createClient, verifier } from "@/lib/supabase/server";
 import { bandePays, perimetre } from "@/lib/bande";
-import { joursEntre, lirePays, TYPES_DEAL } from "@/lib/naboo";
+import { formatEur, formatNombre, joursEntre, lirePays, TYPES_DEAL } from "@/lib/naboo";
 import { BarreFiltres } from "@/components/barre-filtres";
-import { EnTete, EtatVide, Panneau } from "@/components/ui";
+import { EtatVide, Panneau, PhraseReponse } from "@/components/ui";
 import { LegendeBande } from "@/components/bande-pays";
 import { EnDirect } from "@/components/en-direct";
 import { Tableau, type CarteDeal } from "./tableau";
+
+/** « A, B et C ». */
+const enListe = (noms: string[]) => (noms.length < 2 ? noms.join("") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
 
 export const metadata = { title: "Pipeline | Naboo CRM" };
 
@@ -65,17 +69,37 @@ export default async function PagePipeline({ searchParams }: PageProps<"/pipelin
     .filter((c) => !fPays || c.pays.some((p) => p.pays === fPays))
     .filter((c) => !seulementInactifs || c.inactif)
     .filter((c) => !q || c.compte.toLowerCase().includes(q));
+  // Phrase-réponse : sur tout le pipeline, quels que soient les filtres.
+  const ouverts = cartes.filter((c) => c.etape === "découverte" || c.etape === "proposition" || c.etape === "négociation");
+  const pondereOuvert = ouverts.reduce((s, c) => s + c.montant * c.probabilite, 0);
+  const inactifs = cartes.filter((c) => c.inactif);
+  const reponse =
+    ouverts.length === 0
+      ? "Aucun deal ouvert pour l'instant."
+      : `${formatEur(pondereOuvert)} pondérés sur ${formatNombre(ouverts.length)} ${ouverts.length > 1 ? "deals ouverts" : "deal ouvert"}.`;
+  const complement =
+    inactifs.length === 0
+      ? ouverts.length
+        ? `Tous les deals ouverts ont eu une activité depuis moins de ${SEUIL_INACTIVITE} jours.`
+        : null
+      : (
+          <>
+            {`${inactifs.length > 1 ? `${formatNombre(inactifs.length)} deals n'avancent plus` : "Un deal n'avance plus"}, faute d'activité depuis ${SEUIL_INACTIVITE} jours : ${enListe(inactifs.map((c) => c.compte))}.`}{" "}
+            <Link href="/agents/compte-rendu" className="text-texte underline decoration-filet hover:decoration-texte">
+              L&apos;agent compte rendu les rappelle chaque jour ouvré à 9 h.
+            </Link>
+          </>
+        );
+
   const responsables = Array.from(new Set(cartes.map((c) => c.responsable).filter((r): r is string => Boolean(r)))).sort();
   const tousPays = Array.from(new Set(cartes.flatMap((c) => c.pays.map((p) => p.pays)))).sort();
 
   return (
     <>
       <EnDirect tables={["deals", "activities"]} />
-      <EnTete
-        titre="Pipeline"
-        question="Où en est chaque deal, et lesquels n'avancent plus ?"
-        actions={<LegendeBande />}
-      />
+      <PhraseReponse className="mb-6" question="Où en est chaque deal, et lesquels n'avancent plus ?" complement={complement} actions={<LegendeBande />}>
+        {reponse}
+      </PhraseReponse>
       <BarreFiltres
         recherche={{ libelle: "Rechercher", placeholder: "Nom du compte" }}
         filtres={[
@@ -87,7 +111,15 @@ export default async function PagePipeline({ searchParams }: PageProps<"/pipelin
       />
       {cartes.length === 0 ? (
         <Panneau>
-          <EtatVide titre="Aucun deal" texte="Ouvrir un pays depuis une fiche compte pour créer le premier deal." />
+          <EtatVide
+            titre="Aucun deal"
+            texte="Ouvrir un pays depuis une fiche compte pour créer le premier deal."
+            action={
+              <Link href="/comptes" className="text-sm font-semibold underline">
+                Ouvrir les comptes
+              </Link>
+            }
+          />
         </Panneau>
       ) : (
         <Tableau cartes={filtrees} />
