@@ -17,7 +17,7 @@ const AGENTS: Omit<AgentIle, "statut" | "etat" | "aValider" | "derniere" | "vers
 /** Les quatre workflows sont livrés dans le repo. Les agents 2 et 3 tournent dans n8n, hors du studio :
  *  ils n'ont pas de version publiée, on affiche donc ce qui est vraiment livré et testé. */
 const LIVRAISON: Record<string, { version: string; tests: string | null }> = {
-  "conquete-internationale": { version: "workflow livré dans n8n, hors studio", tests: "workflow couvre 7 cas sur 10" },
+  "conquete-internationale": { version: "workflow livré dans n8n, hors studio", tests: "9 cas sur 10 couverts dans le code" },
   reclamations: { version: "workflow livré dans n8n, hors studio", tests: "garde-fous : 10 sur 10" },
 };
 
