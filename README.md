@@ -424,6 +424,7 @@ node --test agents/activation/activation-contrats.test.js
 node --test agents/compte-rendu/compte-rendu.test.js
 node --test agents/scoring/scoring-leads.test.js
 node --test agents/scripts/agent2-conquete.test.mjs              # agent 2 : nœuds de code du workflow
+node tests/essai-agents/essai.mjs                               # essai des 4 agents sur des données fictives
 node --test agents/scripts/construire-workflows.test.mjs agents/scripts/seed.test.mjs   # workflows et seed à jour
 python3 .claude/skills/naboo/scripts/lead_router.py test       # agent revenue : règles
 python3 .claude/skills/naboo/scripts/ops_guard.py test         # agent ops : règles

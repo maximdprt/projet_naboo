@@ -6,7 +6,8 @@
 4. « Préparer les cibles » lit aussi les colonnes réelles de companies (nb_employee, type).
 5. Chaque branche écrit une ligne dans agent_actions (agent « conquête internationale »), comme les agents 1, 3 et 4.
 6. Cas de test 10 : un lead avec un email personnel reçoit un brouillon court qui demande une adresse professionnelle, sans alerte au commercial.
-7. Cas de test 9 : un lead P1 toujours « nouveau » une heure après la première réponse déclenche une alerte au manager (une seule fois).
+7. Le commercial n'est pas alerté pour un P3 ou un P4 : le scoring dit de ne pas leur courir après.
+8. Cas de test 9 : un lead P1 toujours « nouveau » une heure après la première réponse déclenche une alerte au manager (une seule fois).
 
 Relançable : python3 agents/scripts/corriger_agent2.py
 """
@@ -25,7 +26,7 @@ const ADRESSE_TEST = 'cballonad@eugeniaschool.com';
 const SOURCES_SORTANTES = ['agent conquête', 'outbound linkedin', 'clay'];
 const DELAI_MAX_HEURES = 48;
 const MAX_PAR_PASSAGE = 20;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i;  // même règle que le scoring (scoring-leads.js)
 const DOMAINES_PERSO = ['gmail.com', 'yahoo.fr', 'yahoo.com', 'hotmail.fr', 'hotmail.com', 'outlook.fr', 'outlook.com', 'live.fr', 'icloud.com', 'laposte.net', 'orange.fr', 'free.fr', 'sfr.fr', 'wanadoo.fr', 'gmx.fr', 'protonmail.com'];
 
 const maintenant = Date.now();
@@ -73,7 +74,8 @@ $input.all().forEach((item, i) => {
     company_name: lead.company_name ?? null,
     priority: lead.priority ?? null,
     email_perso: perso,
-    alerter_kam: !perso,
+    // Pas d'alerte pour un email personnel, ni pour un P3 ou un P4 (« ne pas courir après », « ne pas contacter »). Pas encore noté : alerte.
+    alerter_kam: !perso && !['P3', 'P4'].includes(lead.priority),
     accuse_objet: 'Naboo a bien reçu votre demande',
     accuse_corps: `Bonjour ${prenom},\n\nMerci pour votre demande. Un conseiller Naboo vous recontacte très rapidement pour en parler.\n\nÀ très vite,\nL'équipe Naboo`,
     brouillon_objet: perso ? 'Votre demande Naboo : votre adresse professionnelle' : (ok ? brut.objet : 'Votre projet d\'événement avec Naboo'),
