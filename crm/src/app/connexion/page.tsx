@@ -11,7 +11,7 @@ export default async function PageConnexion({ searchParams }: PageProps<"/connex
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-6 py-12">
-      <div className="w-full max-w-[400px]">
+      <div className="verre verre-dense w-full max-w-[440px] rounded-[20px] p-8">
         <p className="text-lg font-semibold leading-none">naboo</p>
         <p className="mt-1.5 text-xs text-texte-3">Tour de contrôle commerciale</p>
         <h1 className="mt-10 text-xl font-semibold">Se connecter</h1>

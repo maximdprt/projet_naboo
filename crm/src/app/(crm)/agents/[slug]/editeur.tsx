@@ -160,7 +160,7 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
   return (
     <div className="grid gap-6 min-[1180px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="min-w-0">
-        <div className="rounded-panel border border-filet bg-surface p-6">
+        <div className="verre rounded-panel p-6">
           <p className="text-base">
             <span className={`font-semibold ${base.statut === "brouillon" ? "text-cours" : ""}`}>
               {base.statut === "brouillon" ? `Brouillon de la version ${base.numero}` : `Version ${base.numero} ${base.statut}`}
@@ -262,7 +262,7 @@ function EditeurVersion({ slug, peutModifier, versions, publieeId, modeles, cas,
         </div>
 
         {barreVisible ? (
-          <div className="sticky bottom-3 z-10 mt-4 rounded-panel border border-texte-2 bg-surface px-4 py-3">
+          <div className="sticky bottom-3 z-10 mt-4 rounded-panel border border-texte-2 bg-surface-pleine px-4 py-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <p className="mr-auto min-w-0 text-sm">
                 <span className="font-semibold text-cours">Brouillon de la version <span className="nums">{brouillonNumero}</span></span>

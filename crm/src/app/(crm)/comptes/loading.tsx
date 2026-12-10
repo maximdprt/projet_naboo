@@ -14,7 +14,7 @@ export default function ChargementComptes() {
         <Squelette className="h-9 w-36" />
         <Squelette className="h-9 w-40" />
       </div>
-      <div className="rounded-panel border border-filet bg-surface">
+      <div className="verre rounded-panel">
         <div className="h-11 border-b border-filet" />
         <div className="divide-y divide-filet">
           {Array.from({ length: 8 }).map((_, i) => (

@@ -12,13 +12,13 @@ export default function Chargement() {
         <Squelette className="h-7 w-full xl:h-10" />
         <Squelette className="h-7 w-2/3 xl:h-10" />
       </div>
-      <div className="col-span-12 rounded-panel border border-filet bg-surface xl:col-span-8">
+      <div className="col-span-12 verre rounded-panel xl:col-span-8">
         <div className="flex min-h-12 items-center border-b border-filet px-4">
           <Squelette className="h-3.5 w-32" />
         </div>
         <SqueletteTableau lignes={7} />
       </div>
-      <div className="col-span-12 rounded-panel border border-filet bg-surface xl:col-span-4">
+      <div className="col-span-12 verre rounded-panel xl:col-span-4">
         <div className="flex min-h-12 items-center border-b border-filet px-4">
           <Squelette className="h-3.5 w-40" />
         </div>

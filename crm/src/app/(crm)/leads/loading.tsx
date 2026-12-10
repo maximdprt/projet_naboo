@@ -15,7 +15,7 @@ export default function ChargementLeads() {
         <Squelette className="h-3 w-20" />
         <Squelette className="h-3 w-20" />
       </div>
-      <div className="col-span-12 rounded-panel border border-filet bg-surface xl:col-span-4">
+      <div className="col-span-12 verre rounded-panel xl:col-span-4">
         <div className="border-b border-filet px-4 py-4">
           <Squelette className="h-3 w-24" />
         </div>
@@ -23,7 +23,7 @@ export default function ChargementLeads() {
           <Squelette className="mx-auto aspect-square w-full max-w-[320px]" />
         </div>
       </div>
-      <div className="col-span-12 rounded-panel border border-filet bg-surface xl:col-span-8">
+      <div className="col-span-12 verre rounded-panel xl:col-span-8">
         <div className="border-b border-filet px-4 py-4">
           <Squelette className="h-3 w-36" />
         </div>

@@ -1,9 +1,10 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** Bouton principal : un seul par écran. Fond lime, texte encre, bord 1 px vert foncé (3:1). */
 const etatsBouton =
   "transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60";
-export const classeBouton = `inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-elan-texte bg-elan px-3 text-sm font-semibold text-texte hover:bg-[#b3e64a] ${etatsBouton}`;
+export const classeBouton = `inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-elan-texte bg-elan px-3 text-sm font-semibold text-encre hover:bg-[#b3e64a] ${etatsBouton}`;
 /** Bouton secondaire : contour filet, texte encre. */
 export const classeBoutonSecondaire = `inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-filet bg-surface px-3 text-sm font-semibold text-texte hover:border-texte-2 ${etatsBouton}`;
 export const classeBoutonPetit = `inline-flex h-8 items-center justify-center gap-1.5 rounded-ctl border border-filet bg-surface px-2.5 text-xs font-semibold text-texte hover:border-texte-2 ${etatsBouton}`;
@@ -66,7 +67,7 @@ export function Panneau({
   sansMarge?: boolean;
 }) {
   return (
-    <section className={`rounded-panel border border-filet bg-surface ${className}`}>
+    <section className={`verre rounded-panel ${className}`}>
       {titre ? (
         <div className="flex min-h-12 items-center justify-between gap-3 border-b border-filet px-4 py-3">
           <h2 className="text-base font-semibold">{titre}</h2>
@@ -78,10 +79,44 @@ export function Panneau({
   );
 }
 
+/**
+ * Un chiffre : un libellé, le nombre, et ce à quoi il se compare. Pas de mini-graphique, pas d'icône.
+ * Une fuite (alerte) passe le nombre en rouge, rien d'autre.
+ */
+export function Chiffre({
+  libelle,
+  valeur,
+  detail,
+  alerte = false,
+  href,
+}: {
+  libelle: string;
+  valeur: string;
+  detail?: string;
+  alerte?: boolean;
+  href?: string;
+}) {
+  const contenu = (
+    <>
+      <p className="text-sm text-texte-2">{libelle}</p>
+      <p className={`mt-2 text-xl font-semibold leading-none ${alerte ? "text-alerte" : ""}`}>{valeur}</p>
+      {detail ? <p className="mt-2 text-xs text-texte-2">{detail}</p> : null}
+    </>
+  );
+  const classe = "verre block rounded-panel px-5 py-4";
+  return href ? (
+    <Link href={href} className={`${classe} transition-colors duration-150 ease-out hover:bg-[rgb(28_29_40/0.6)]`}>
+      {contenu}
+    </Link>
+  ) : (
+    <div className={classe}>{contenu}</div>
+  );
+}
+
 type Ton = "neutre" | "contrat" | "elan" | "ouvrir" | "nego" | "realise" | "ecarte" | "alerte";
 const tons: Record<Ton, string> = {
   neutre: "bg-fond text-texte-3",
-  contrat: "bg-contrat text-white",
+  contrat: "bg-contrat text-sur-contrat",
   elan: "bg-elan-clair text-elan-texte",
   ouvrir: "bg-ouvrir-clair text-ouvrir-texte",
   nego: "bg-cours-clair text-cours",

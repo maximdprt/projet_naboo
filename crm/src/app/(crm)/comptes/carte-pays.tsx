@@ -23,18 +23,18 @@ export function CartePays({ lignes }: { lignes: LigneCompte[] }) {
         <caption className="sr-only">Carte des pays par groupe : contrat, en négociation, à ouvrir</caption>
         <thead>
           <tr>
-            <th scope="col" className="sticky left-0 top-0 z-20 h-11 w-[220px] min-w-[200px] border-b border-filet bg-surface pl-4 pr-3 text-left text-xs font-semibold text-texte-3">
+            <th scope="col" className="sticky left-0 top-0 z-20 h-11 w-[220px] min-w-[200px] border-b border-filet bg-surface-pleine pl-4 pr-3 text-left text-xs font-semibold text-texte-3">
               Groupe
             </th>
             {pays.map((p) => (
-              <th key={p} scope="col" className="sticky top-0 z-10 h-11 w-9 border-b border-filet bg-surface text-center text-xs font-semibold text-texte-3">
+              <th key={p} scope="col" className="sticky top-0 z-10 h-11 w-9 border-b border-filet bg-surface-pleine text-center text-xs font-semibold text-texte-3">
                 <span title={`${compte.get(p)!.ouvrir} groupes où ${p} est à ouvrir`}>{p}</span>
               </th>
             ))}
-            <th scope="col" className="sticky top-0 z-10 h-11 w-24 whitespace-nowrap border-b border-l border-filet bg-surface px-3 text-right text-xs font-semibold text-texte-3">
+            <th scope="col" className="sticky top-0 z-10 h-11 w-24 whitespace-nowrap border-b border-l border-filet bg-surface-pleine px-3 text-right text-xs font-semibold text-texte-3">
               À ouvrir
             </th>
-            <th scope="col" className="sticky top-0 z-10 h-11 border-b border-filet bg-surface pl-3 pr-4 text-left text-xs font-semibold text-texte-3">
+            <th scope="col" className="sticky top-0 z-10 h-11 border-b border-filet bg-surface-pleine pl-3 pr-4 text-left text-xs font-semibold text-texte-3">
               Décideur
             </th>
           </tr>
@@ -44,7 +44,7 @@ export function CartePays({ lignes }: { lignes: LigneCompte[] }) {
             const etat = new Map(l.bande.map((b) => [b.pays, b.etat]));
             return (
               <tr key={l.groupe.id} className="hover:bg-fond/60">
-                <th scope="row" className="sticky left-0 z-10 h-11 border-b border-filet bg-surface pl-4 pr-3 text-left font-semibold">
+                <th scope="row" className="sticky left-0 z-10 h-11 border-b border-filet bg-surface-pleine pl-4 pr-3 text-left font-semibold">
                   <Link href={`/comptes/${l.groupe.id}`} className="hover:underline">
                     {l.groupe.nom}
                   </Link>

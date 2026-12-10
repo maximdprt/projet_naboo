@@ -2,6 +2,20 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (19 h 45) : les îles des agents reprennent l'illustration choisie (Maxim Duprat, avec Claude)
+
+- `crm/public/iles-agents.jpg` : l'illustration des quatre îles et de la tour de contrôle, nettoyée de ses textes.
+- `/iles` : calque SVG aux mêmes coordonnées : bulles d'état, noms et responsables, impulsions de données vers la tour, activité des personnages, îles cliquables. Tout vient du journal des agents.
+
+## 10 décembre 2026 (20 h) : le CRM en bureau de verre, onglets essentiels, îles des agents (Maxim Duprat, avec Claude)
+
+- Fond : un lieu de séminaire au bord d'un lac de montagne, au crépuscule, dessiné en code (`crm/public/fond-naboo.svg`).
+- Verre fumé sur toute l'interface (`.verre` dans `globals.css`) : jetons passés en sombre, même sens ; surface pleine pour ce qui flotte ou colle.
+- Navigation réduite aux onglets essentiels : Accueil, Prospection, Pipeline, Relances, Comptes, Pays ; Îles des agents, Studio des agents ; le reste dans « Plus ».
+- Accueil : quatre chiffres, le pipeline par étape (brut, pondéré, signé) et les leads par priorité, avec survol (`src/components/graphiques.tsx`).
+- Nouvel onglet `/iles` : une île en 2,5D par agent, avec son personnage, animé selon le journal `agent_actions` en temps réel.
+- Police servie par `@fontsource/schibsted-grotesk` : le build ne dépend plus de Google Fonts.
+- `crm/DESIGN.md` réécrit pour cette direction.
 ## 10 décembre 2026 (19 h 30) : README aligné sur l'agent 2 de Corentin (Maxim Duprat, avec Claude)
 
 - `README.md` : tableau des agents (métriques, tests, état) et section de l'agent 2 repris du workflow construit (`agents/workflows/agent-2-conquete-Naboo.json`) : moteur Claude, rotation des cibles, canal `#conquete`, et ce qui n'est pas encore construit ou reste à corriger.

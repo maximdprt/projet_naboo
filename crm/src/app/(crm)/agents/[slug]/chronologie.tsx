@@ -62,7 +62,7 @@ export function Chronologie({ slug, reponse, titre }: { slug: SlugStudio; repons
           return (
             <li key={e.nom} className="relative grid grid-cols-[24px_minmax(0,1fr)] gap-x-3">
               <span aria-hidden className="relative flex justify-center pt-3">
-                <span className="relative z-10 flex bg-surface"><Icone statut={e.statut} /></span>
+                <span className="relative z-10 flex bg-surface-pleine"><Icone statut={e.statut} /></span>
                 {!derniere ? <span className="absolute -bottom-3 left-1/2 top-7 w-px -translate-x-1/2 bg-filet" /> : null}
               </span>
               <details className="group min-w-0" open={e.nom === "Décision de Gemini" || e.nom === "Vérification" || e.nom === "Compte rendu de Gemini"}>

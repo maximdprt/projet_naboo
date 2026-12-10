@@ -5,9 +5,10 @@ import { createClient, verifier } from "@/lib/supabase/server";
 import { aujourdhui, formatDateCourte, formatEur, formatNombre, formatPourcentFin, type Appel } from "@/lib/naboo";
 import { calculerObjectif } from "@/lib/objectif";
 import { EnDirect } from "@/components/en-direct";
-import { Badge, classeBoutonSecondaire, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { Badge, Chiffre, classeBoutonSecondaire, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
 import { FiltreUrl } from "@/components/filtre-url";
 import { LienAgent, ListePropositions } from "@/components/agents-crm";
+import { BarrePartage, BarresEtapes, type Etape } from "@/components/graphiques";
 import { compterAValider, lirePropositions } from "@/lib/agents/crm";
 import { formatKpi } from "@/lib/agents/format";
 
@@ -33,7 +34,7 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
   const raison = typeof sp.raison === "string" ? sp.raison : "";
 
   const supabase = await createClient();
-  const [resAppels, resPipeline, resLeads, resCompanies, resDeals, resEvents, resKpi1, resKpi4, aValider, propositions] = await Promise.all([
+  const [resAppels, resPipeline, resLeads, resCompanies, resDeals, resEvents, resKpi1, resKpi4, aValider, propositions, resPriorites] = await Promise.all([
     supabase.from("v_qui_jappelle_cette_semaine").select("*"),
     supabase.from("v_combien_on_signe_31_decembre").select("*"),
     supabase
@@ -49,6 +50,7 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
     supabase.from("v_kpi_compte_rendu").select("deals_dormants, deals_dormants_pct").maybeSingle(),
     compterAValider(),
     lirePropositions({ statut: "à valider", limite: 4 }),
+    supabase.from("leads").select("priority, status"),
   ]);
   const kpi1 = resKpi1.data;
   const kpi4 = resKpi4.data;
@@ -56,7 +58,24 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
   const pipeline = verifier(resPipeline, "pipeline au 31 décembre");
   const leads = verifier(resLeads, "leads");
   const companies = verifier(resCompanies, "comptes");
-  const objectif = calculerObjectif(companies, verifier(resDeals, "deals"), verifier(resEvents, "événements"));
+  const deals = verifier(resDeals, "deals");
+  const objectif = calculerObjectif(companies, deals, verifier(resEvents, "événements"));
+  const priorites = verifier(resPriorites, "priorités des leads");
+
+  // Le pipeline par étape (deals perdus exclus) : brut, et pondéré par la probabilité.
+  const etapes: Etape[] = ["découverte", "proposition", "négociation", "gagné"].map((etape) => {
+    const lot = deals.filter((d) => d.stage === etape);
+    const brut = lot.reduce((s, d) => s + (d.amount ?? 0), 0);
+    const pondere = etape === "gagné" ? brut : lot.reduce((s, d) => s + (d.amount ?? 0) * (d.probability ?? 0), 0);
+    return { etape, brut, pondere, deals: lot.length, sens: etape === "gagné" ? "signe" : "cours", href: "/pipeline" };
+  });
+  const compteP = (p: string) => priorites.filter((l) => (l.priority ?? "P4") === p).length;
+  const segmentsPriorite = [
+    { cle: "P1", libelle: "P1, à appeler cette semaine", valeur: compteP("P1"), couleur: "#A2DE1E", href: "/leads?priorite=P1" },
+    { cle: "P2", libelle: "P2, à nurturer", valeur: compteP("P2"), couleur: "#E8894A", href: "/leads?priorite=P2" },
+    { cle: "P3", libelle: "P3, piège", valeur: compteP("P3"), couleur: "#7E8EE0", href: "/leads?priorite=P3" },
+    { cle: "P4", libelle: "P4, ne pas contacter", valeur: compteP("P4"), couleur: "#6B6D76", href: "/leads?priorite=P4" },
+  ];
 
   const idParNom = new Map(companies.map((c) => [c.nom, c.id]));
   // La vue nomme le contact « Prénom Nom », sinon l'email : on retrouve le lead par entreprise et contact.
@@ -71,7 +90,6 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
     .filter((a) => !responsable || (responsable === "aucun" ? !a.responsable : a.responsable === responsable))
     .filter((a) => !raison || a.raison === raison);
   const total = pipeline.find((l) => l.type_de_deal === "Total");
-  const lignesTypes = pipeline.filter((l) => l.type_de_deal !== "Total");
   const pondere = total?.montant_pondere ?? 0;
 
   const groupes = ORDRE_RAISONS.map((raison) => ({
@@ -120,7 +138,31 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
         <span className="whitespace-nowrap">{formatEur(pondere)}</span> pondérés à signer.
       </PhraseReponse>
 
-      <Panneau titre="Qui j'appelle" className="col-span-12 xl:col-span-8" sansMarge>
+      <section aria-label="Les chiffres de la semaine" className="col-span-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Chiffre libelle="Appels cette semaine" valeur={formatNombre(appels.length)} detail={`${formatNombre(groupes.find((g) => g.raison === RAISON_LEAD)?.lignes.length ?? 0)} sur des leads chauds`} />
+        <Chiffre libelle="À signer d'ici le 31 décembre" valeur={formatEur(pondere)} detail={`pondérés, sur ${formatEur(total?.montant_brut)} bruts`} />
+        <Chiffre
+          libelle="Leads P1 sans réponse"
+          valeur={formatNombre(leads.length)}
+          detail={leads.length > 0 ? "à rappeler dans l'heure" : "tous les leads chauds ont une réponse"}
+          alerte={leads.length > 0}
+          href="/leads?priorite=P1"
+        />
+        <Chiffre
+          libelle="Capture des budgets signés"
+          valeur={formatKpi(kpi1?.taux_capture_pct, "pourcentage")}
+          detail="agent 1, cible : 5 points de plus en 3 mois"
+          href="/agents/activation-des-contrats"
+        />
+      </section>
+
+      <div className="col-span-12 grid content-start gap-6 xl:col-span-8">
+      <Panneau titre="Pipeline par étape" action={<Link href="/pipeline" className="text-xs text-texte-2 underline decoration-filet hover:text-texte hover:decoration-texte">Ouvrir le pipeline</Link>}>
+        <BarresEtapes etapes={etapes} />
+      </Panneau>
+
+
+      <Panneau titre="Qui j'appelle" sansMarge>
         {appels.length === 0 ? (
           <EtatVide
             titre="Aucun appel prévu cette semaine"
@@ -173,51 +215,13 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
         )}
       </Panneau>
 
-      <div className="col-span-12 grid gap-6 self-start xl:col-span-4">
-      <Panneau titre="À signer d'ici le 31 décembre">
-        <p className="nums text-xl font-semibold">{formatEur(pondere)}</p>
-        <p className="mt-1 text-xs text-texte-3">
-          pondérés, sur <span className="nums">{formatEur(total?.montant_brut)}</span> bruts ({formatNombre(total?.deals)}{" "}
-          {(total?.deals ?? 0) > 1 ? "deals" : "deal"})
-        </p>
-        {lignesTypes.length === 0 ? (
-          <p className="mt-6 text-sm text-texte-2">Aucun deal ouvert ne se signe avant le 31 décembre.</p>
-        ) : (
-          <ul className="mt-6 grid gap-5 md:grid-cols-2 md:gap-x-8 xl:grid-cols-1">
-            {lignesTypes.map((l) => {
-              const max = Math.max(...lignesTypes.map((x) => x.montant_brut ?? 0), 1);
-              return (
-                <li key={l.type_de_deal}>
-                  <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="font-semibold first-letter:uppercase">{l.type_de_deal}</span>
-                    <span className="nums font-semibold">{formatEur(l.montant_pondere)}</span>
-                  </div>
-                  {/* Barre brute (filet) et part pondérée (violet) à la même échelle : le plus gros brut fait la largeur. */}
-                  <div className="relative mt-2 h-2" aria-hidden>
-                    <div className="absolute inset-y-0 left-0 rounded-ctl bg-filet" style={{ width: `${((l.montant_brut ?? 0) / max) * 100}%` }} />
-                    <div className="absolute inset-y-0 left-0 rounded-ctl bg-cours" style={{ width: `${((l.montant_pondere ?? 0) / max) * 100}%` }} />
-                  </div>
-                  <p className="mt-1.5 text-xs text-texte-3">
-                    sur <span className="nums">{formatEur(l.montant_brut)}</span> bruts, {formatNombre(l.deals)} {(l.deals ?? 0) > 1 ? "deals" : "deal"}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-filet pt-3 text-xs text-texte-3">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="h-2 w-3 rounded-[2px] bg-cours" />
-            Pondéré par la probabilité
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="h-2 w-3 rounded-[2px] bg-filet" />
-            Brut
-          </span>
-        </p>
-      </Panneau>
+      </div>
 
-      <Panneau titre="Agents" action={<LienAgent href="/agents">Ouvrir le studio</LienAgent>}>
+      <div className="col-span-12 grid content-start gap-6 xl:col-span-4">
+      <Panneau titre="Leads par priorité" action={<Link href="/leads" className="text-xs text-texte-2 underline decoration-filet hover:text-texte hover:decoration-texte">Prospection</Link>}>
+        <BarrePartage segments={segmentsPriorite} unite={["lead", "leads"]} />
+      </Panneau>
+      <Panneau titre="Agents" action={<LienAgent href="/iles">Voir les îles</LienAgent>}>
         <p className="text-sm font-semibold">
           {aValider === 0
             ? "Aucune proposition n'attend ta décision."

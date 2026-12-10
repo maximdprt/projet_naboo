@@ -104,7 +104,7 @@ export default async function PageComptes({ searchParams }: PageProps<"/comptes"
                 href={lienVue(v)}
                 scroll={false}
                 aria-current={actif ? "page" : undefined}
-                className={`inline-flex h-8 items-center rounded-[4px] px-3 text-sm transition-colors duration-150 ease-out ${actif ? "bg-texte font-semibold text-white" : "text-texte-3 hover:bg-fond hover:text-texte"}`}
+                className={`inline-flex h-8 items-center rounded-[4px] px-3 text-sm transition-colors duration-150 ease-out ${actif ? "bg-texte font-semibold text-sur-contrat" : "text-texte-3 hover:bg-fond hover:text-texte"}`}
               >
                 {v === "liste" ? "Liste" : "Carte des pays"}
               </Link>

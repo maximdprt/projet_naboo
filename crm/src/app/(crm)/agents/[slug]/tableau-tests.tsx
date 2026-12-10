@@ -93,7 +93,7 @@ export function TableauTests({ slug, phrase, lignes, peutModifier, brouillon, pu
       </div>
 
       {confirmer ? (
-        <div role="alertdialog" aria-labelledby="confirmer-tests" className="mb-6 max-w-[520px] rounded-panel border border-texte-2 bg-surface p-4">
+        <div role="alertdialog" aria-labelledby="confirmer-tests" className="mb-6 max-w-[520px] rounded-panel border border-texte-2 bg-surface-pleine p-4">
           <p id="confirmer-tests" className="text-sm">
             Les {actifs.length} tests appellent Gemini {actifs.length} fois, deux cas à la fois, sur {confirmer.nom}.
           </p>
@@ -105,13 +105,13 @@ export function TableauTests({ slug, phrase, lignes, peutModifier, brouillon, pu
       ) : null}
 
       {ajout && peutModifier ? (
-        <div className="mb-6 max-w-[720px] rounded-panel border border-filet bg-surface p-5">
+        <div className="mb-6 max-w-[720px] verre rounded-panel p-5">
           <h2 className="mb-4 text-base font-semibold">Nouveau cas de test</h2>
           <FormulaireCas slug={slug} cas={null} onFini={() => setAjout(false)} />
         </div>
       ) : null}
 
-      <div className="rounded-panel border border-filet bg-surface">
+      <div className="verre rounded-panel">
         <div className={`${COLONNES} border-b border-filet px-4 py-2.5 text-xs font-semibold text-texte-3`}>
           <span>Cas</span>
           <span>Situation</span>
@@ -191,12 +191,12 @@ function LigneTest({ slug, ligne: l, peutModifier }: { slug: string; ligne: Lign
                 {retour ? <span className={`text-xs font-semibold ${retour.ok ? "text-elan-texte" : "text-alerte"}`}>{retour.message}</span> : null}
               </div>
             ) : null}
-            {modifier ? <div className="mt-4 rounded-panel border border-filet bg-surface p-4"><FormulaireCas slug={slug} cas={l} onFini={() => setModifier(false)} /></div> : null}
+            {modifier ? <div className="mt-4 verre rounded-panel p-4"><FormulaireCas slug={slug} cas={l} onFini={() => setModifier(false)} /></div> : null}
           </div>
           <div>
             <p className={classeLibelle}>Sortie obtenue au dernier passage</p>
             {sortie && Array.isArray(sortie.etapes) && estSlugStudio(slug) ? (
-              <div className="rounded-panel border border-filet bg-surface p-4"><Chronologie slug={slug} reponse={sortie} /></div>
+              <div className="verre rounded-panel p-4"><Chronologie slug={slug} reponse={sortie} /></div>
             ) : (
               <p className="text-sm text-texte-2">Aucune sortie enregistrée.</p>
             )}

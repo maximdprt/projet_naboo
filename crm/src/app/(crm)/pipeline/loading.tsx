@@ -16,7 +16,7 @@ export default function ChargementPipeline() {
       <div className="overflow-hidden">
         <div className="grid min-w-[1100px] grid-cols-5 gap-3">
           {[2, 3, 2, 1, 1].map((n, i) => (
-            <div key={i} className="min-h-[420px] rounded-panel border border-filet bg-surface">
+            <div key={i} className="min-h-[420px] verre rounded-panel">
               <div className="space-y-2 border-b border-filet px-3 py-3">
                 <Squelette className="h-3 w-24" />
                 <Squelette className="h-3 w-20" />

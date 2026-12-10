@@ -119,7 +119,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
   return (
     <div className="grid grid-cols-12 items-start gap-6">
       <EnDirect tables={["deals", "activities", "events", "contacts"]} />
-      <header className="col-span-12 rounded-panel border border-filet bg-surface p-6">
+      <header className="col-span-12 verre rounded-panel p-6">
         {groupeParent ? (
           <p className="mb-2 text-sm text-texte-3">
             Filiale de{" "}
