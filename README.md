@@ -410,6 +410,8 @@ npm run dev      # http://localhost:3100
 
 Les variables d'environnement vont dans `crm/.env.local`, jamais dans le repo : liste dans `crm/README.md`.
 
+**Les slides du pitch** : http://localhost:3100/pitch (flèches pour avancer, N pour le script, S pour les sources, F pour le plein écran, Ctrl+P pour le PDF). Le texte est dans `crm/src/app/pitch/contenu.ts` ; les captures des workflows vont dans `crm/public/pitch/` (`agent-1.svg` à `agent-4.svg`, ou une image PNG du même nom à déclarer dans `contenu.ts`).
+
 **Les workflows n8n** : importer les fichiers de `agents/workflows/`, puis créer les credentials (Gemini, Anthropic pour Claude dans l'agent 2, Supabase, Slack, Gmail, secret du studio).
 Le guide : `agents/workflows/README.md`. Les clés vivent seulement dans les credentials de n8n.
 

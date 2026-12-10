@@ -2,6 +2,13 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (22 h 10) : slides du pitch en Next.js, ×10 en 2027 (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : le deck de vendredi dans le CRM, à l'adresse `/pitch`. 15 slides 16:9, flèches pour avancer, N pour le script, S pour les sources, F pour le plein écran, Ctrl+P pour le PDF (une slide par page). Tout le texte est dans `contenu.ts`. Polices Archivo et Hanken Grotesk en fichiers locaux (licence OFL).
+- `crm/public/pitch/agent-1.svg` à `agent-4.svg` : schémas des workflows, à remplacer par les captures de n8n.
+- `/pitch` est lisible sans connexion (aucune donnée du CRM). `next.config.ts` : plus de pastille de développement à l'écran.
+- `SKILL.md` et `references/growth/pari.md` : l'horizon du ×10 passe de « vers 2028 » à **2027** (décision du groupe). Ligne ajoutée dans `references/course/decisions.md`.
+
 ## 10 décembre 2026 (21 h 40) : le CRM garde les îles, sans le studio (Maxim Duprat, avec Claude)
 
 - Navigation : l'onglet « Studio des agents » est retiré. Ses adresses (`/agents`, `/agents/…`) mènent aux îles ; le code du studio reste dans `crm/src/app/(crm)/agents`.
