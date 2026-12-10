@@ -76,6 +76,10 @@ Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source
 - `livrables/n8n/scoring-leads.js` : le calcul du workflow (Gemini classe, le code compte), 15 tests. Simulé sur les 105 leads : même répartition que l'ancien calcul (48 P1, 19 P2, 29 P3, 9 P4).
 - `livrables/n8n/README.md` : le guide pour construire le workflow, nœud par nœud.
 - `tests-scoring.sql` réécrit (7 tests). README, `scoring-leads.md` et les deux prompts Cursor mis à jour.
+## 9 décembre 2026 (15 h 45) : agent 3 branché par l'API Supabase (Alexandre, avec Claude)
+
+- `livrables/supabase/12-reclamations-api-n8n.sql` : 11 fonctions pour n8n (contexte client, enregistrer la réclamation, escalade, KAM, action à valider, filets, note), appelables seulement avec la clé secrète. Testées sur Postgres 16.
+- `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json` : le même workflow, nœuds Postgres remplacés par des appels HTTP (en-tête `apikey`). Généré par `tools/gen_n8n_reclamations_api.py` (option `--demo` pour une version prête à importer).
 
 ## 9 décembre 2026 : agent 3, réclamations 24 heures sur 24 (Alexandre, avec Claude)
 
