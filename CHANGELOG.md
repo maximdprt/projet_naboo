@@ -2,6 +2,12 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (18 h 30) : schema.sql = le schéma réel de Supabase (Maxim Duprat, avec Claude)
+
+- `schema.sql` (racine) : extrait du catalogue de la base Supabase : 17 tables, 17 vues, 29 fonctions, 8 déclencheurs, RLS et 45 policies. Rejoué sans erreur sur un Postgres 16 vide (avec des bouchons pour le schéma `auth`).
+- Le modèle de départ du skill reste dans `.claude/skills/naboo/assets/schema.sql`, toujours testé par `tools/run_sql_tests.py`.
+- `tools/check_skill.py` : le contrôle vérifie que `schema.sql` contient les tables du CRM, du scoring, de l'agent 3, du studio et la sécurité, au lieu d'exiger une copie du modèle. Décision notée dans `references/course/decisions.md`.
+
 ## 10 décembre 2026 (18 h) : agents 1 et 4 testés, publiés et en service (Maxim Duprat, avec Claude)
 
 - Modèle des agents 1 et 4 : `gemini-3.5-flash-lite` (quota de `gemini-3.8-flash` épuisé), ajouté à `modeles_autorises`.

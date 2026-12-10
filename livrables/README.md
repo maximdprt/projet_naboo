@@ -6,7 +6,7 @@ Le contexte partagé (faits, hypothèses, CRM, agents, pitch) est dans le skill 
 | Élément demandé | Fichier | État |
 |---|---|---|
 | Le contexte partagé | `.claude/skills/naboo/SKILL.md` | prêt |
-| Le schéma du CRM | `schema.sql` (racine du repo) | prêt, testé sur Postgres 16 |
+| Le schéma du CRM | `schema.sql` (racine du repo) : le schéma réel de Supabase, extrait le 10 décembre ; le modèle de départ du skill reste dans `.claude/skills/naboo/assets/schema.sql` | prêt, rejoué sans erreur sur Postgres 16 |
 | Le CRM construit par le groupe (Miro, puis Google Sheet, puis Supabase) | `livrables/supabase/README.md` | appliqué dans Supabase le 8 décembre |
 | Le système de scoring des leads (fit × intent) | `livrables/scoring-leads.md` | retenu le 8 décembre |
 | Le workflow n8n de scoring : guide, code testé, prompt | `livrables/n8n/README.md`, `livrables/n8n/scoring-leads.js`, `livrables/n8n/prompt-workflow.md` | en service : 105 leads notés le 10 décembre |

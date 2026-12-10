@@ -87,5 +87,5 @@ Workflow n8n : `.claude/skills/naboo/assets/n8n-reclamations-24-7.json`. Prompt 
 La sécurité par ligne (RLS) est activée sur toutes les tables : la clé publique ne lit rien.
 n8n se connecte avec la clé `service_role`, rangée dans ses credentials. Jamais de clé dans ce repo.
 
-`schema.sql` à la racine du repo est le schéma de référence complet du skill (17 tables, données simulées à l'échelle de Naboo).
+`schema.sql` à la racine du repo est le schéma réel de notre base Supabase, extrait le 10 décembre 2026. Le schéma de référence du skill (données simulées à l'échelle de Naboo) est dans `.claude/skills/naboo/assets/schema.sql`.
 Ce dossier est le CRM réellement construit par le groupe.

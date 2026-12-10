@@ -19,7 +19,7 @@ Notre métrique : la croissance du chiffre d'affaires. Notre hypothèse de commi
 | Attendu | Où le trouver | État |
 |---|---|---|
 | Le contexte partagé | `.claude/skills/naboo/SKILL.md` | prêt |
-| Le schéma du CRM | `schema.sql` (modèle testé) ; la base réelle : `crm/supabase/migrations/` puis `livrables/supabase/` | **à mettre à jour** : `schema.sql` n'a ni les colonnes du scoring, ni les tables du studio des agents, ni celles de l'agent 3 |
+| Le schéma du CRM | `schema.sql` : extrait de la base Supabase le 10 décembre (17 tables, 17 vues, 29 fonctions, RLS et 45 policies) | prêt, rejoué sans erreur sur un Postgres 16 vide |
 | Les briefs signés | `livrables/briefs-signes.md` | **manque** : aucun brief n'est signé (noms et dates vides) ; le brief de l'agent 4 reste à écrire |
 | Les prompts | agents 1 et 4 : `livrables/prompts/agent-activation-v1.md`, `livrables/prompts/agent-compte-rendu-v1.md` (copie de la version publiée dans le studio) ; agent 3 : `livrables/prompts/agent-ops.md` ; agent 2 : `livrables/prompts/agent-revenue.md` | agents 1, 3 et 4 prêts ; agent 2 : premier jet |
 | Les jeux de test (10 cas par agent, écrits avant le build) | `livrables/n8n/agent-activation/cas-de-test.json`, `livrables/n8n/agent-compte-rendu/cas-de-test.json`, `livrables/tests/agent-ops.md`, `livrables/tests/agent-revenue.md` | prêts |
@@ -51,8 +51,6 @@ Les fiches complètes : `livrables/agents/`. Les workflows n8n exportés : `crm/
 | Pousser l'agent 2 : workflow n8n, prompt, résultats sur ses 10 cas | Corentin |
 | Lancer l'agent 3 sur ses 10 cas avec le modèle et reporter les résultats (`livrables/tests/agent-ops.md`, fiche d'évaluation) | Alexandre |
 | Signer les briefs (le membre qui joue le CEO) et écrire le brief de l'agent 4 | le groupe |
-| Mettre `schema.sql` à jour avec la base réelle (scoring, studio, réclamations) | Maxim |
-| Fusionner la pull request de jeudi, puis fermer les anciennes | Maxim |
 | Faire les slides de la présentation de 15 minutes | le groupe |
 
 ## Lancer le projet
@@ -186,7 +184,7 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 .github/workflows/check.yml   contrôles automatiques à chaque push
 tools/                       check_skill.py, run_sql_tests.py, check_output.py
 tests/                       demandes de test du skill et réponses à vérifier
-schema.sql                   le schéma du CRM, demandé à la racine pour vendredi (copie de assets/schema.sql)
+schema.sql                   le schéma réel du CRM dans Supabase, demandé à la racine pour vendredi
 crm/                         le CRM (Next.js et Supabase), le studio des agents, les workflows n8n des agents 1 et 4
 livrables/                   ce que le repo doit contenir vendredi à 9 h : briefs signés, prompts, jeux de test,
                              fiche d'évaluation, réponses de jeudi, registre des agents, réponses aux questions du CEO
@@ -240,7 +238,7 @@ Python 3 suffit, sans aucune bibliothèque. Le schéma et les requêtes ont ét�
 À chaque push, la GitHub Action (`.github/workflows/check.yml`) lance :
 
 - `tools/check_skill.py` : liens entre fichiers, montants en toutes lettres, chiffres clés présents, fichiers JSON, scripts,
-  tests des briefs 1 et 8, même résultat entre le routeur Python et le workflow n8n, `schema.sql` de la racine à jour,
+  tests des briefs 1 et 8, même résultat entre le routeur Python et le workflow n8n, `schema.sql` de la racine complet (CRM, scoring, réclamations, studio),
   liste des 540 cibles du pari, et **aucune clé API dans le dépôt** ;
 - `tools/run_sql_tests.py` : le schéma du CRM, les données d'exemple (2025 doit donner 4 000 clients et 17 millions d'euros) et les 22 requêtes, sur un vrai Postgres.
 
