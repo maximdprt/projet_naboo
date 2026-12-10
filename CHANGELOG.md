@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (19 h 45) : les îles des agents reprennent l'illustration choisie (Maxim Duprat, avec Claude)
+
+- `crm/public/iles-agents.jpg` : l'illustration des quatre îles et de la tour de contrôle, nettoyée de ses textes.
+- `/iles` : calque SVG aux mêmes coordonnées : bulles d'état, noms et responsables, impulsions de données vers la tour, activité des personnages, îles cliquables. Tout vient du journal des agents.
+
 ## 10 décembre 2026 (20 h) : le CRM en bureau de verre, onglets essentiels, îles des agents (Maxim Duprat, avec Claude)
 
 - Fond : un lieu de séminaire au bord d'un lac de montagne, au crépuscule, dessiné en code (`crm/public/fond-naboo.svg`).

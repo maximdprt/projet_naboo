@@ -2,11 +2,11 @@
 
 Version du 10 décembre 2026 : **le bureau en verre**.
 
-**Idée** : le CRM est un bureau posé devant un lieu de séminaire au crépuscule, au bord d'un lac de montagne (`public/fond-naboo.svg`, dessiné en code). Les panneaux sont du verre fumé encre : on devine la scène derrière, le contenu reste lisible. Une seule couleur vive, le lime de Naboo, réservée à ce qui fait avancer le ×10. L'élément signature reste la **bande pays** ; le moment riche de chaque écran est un graphique ou, dans l'onglet **Îles des agents**, la scène des quatre agents.
+**Idée** : le CRM est un bureau en verre posé devant les bureaux de Naboo (`public/fond-naboo.jpg`, assombrie d'un voile encre). Les panneaux sont du verre fumé encre : on devine la scène derrière, le contenu reste lisible. Une seule couleur vive, le lime de Naboo, réservée à ce qui fait avancer le ×10. L'élément signature reste la **bande pays** ; le moment riche de chaque écran est un graphique ou, dans l'onglet **Îles des agents**, la scène des quatre agents.
 
 ## Le fond et le verre
 
-- **Fond** : la scène du lac, fixe, en `cover`. Elle porte la couleur et l'ambiance ; l'interface reste neutre par-dessus.
+- **Fond** : la photo des bureaux de Naboo, fixe, en `cover`, sous un voile encre de 50 à 58 %. Elle porte l'ambiance ; l'interface reste neutre par-dessus.
 - **Verre** (`.verre`, dans `globals.css`) : voile encre `rgb(20 21 30 / 0.44)`, flou de 24 px et saturation de 160 % du fond, liseré clair de 1 px à 11 %, reflet de 1 px en haut du bord, un léger reflet en biais, une ombre neutre sous le panneau. Jamais de lueur colorée.
 - **Verre dense** (`.verre-dense`) : barre latérale et bulles d'aide, un voile plus épais.
 - **Surface pleine** (`surface-pleine`, `#17181F`) : tout ce qui flotte ou reste collé au-dessus d'un contenu qui défile (en-têtes collants, dialogues, bulles). Le verre n'y est pas lisible.
@@ -62,7 +62,7 @@ Vendre : Accueil, Prospection, Pipeline, Relances, Comptes, Pays. Agents : Îles
 
 ## Îles des agents
 
-Une île flottante par agent, en 2,5D (projection isométrique en SVG), avec son personnage. L'état vient du journal `agent_actions`, en temps réel : au travail (action ou test depuis moins de 15 minutes), attend ton oui (proposition à valider), en veille (publié), en construction (pas encore publié). Les animations s'arrêtent avec `prefers-reduced-motion`.
+La scène est l'illustration des quatre îles autour de la tour de contrôle (`public/iles-agents.jpg`, 1 344 × 756), nettoyée de ses textes. Par-dessus, un calque SVG aux mêmes coordonnées écrit tout ce qui vient des données : la bulle d'état de chaque agent, son nom, son responsable, les impulsions de données qui montent vers la tour quand l'agent agit ou attend une décision, l'activité au-dessus du personnage (points quand il travaille, « z z » quand il n'est pas publié, losange violet avec le nombre de décisions qui t'attendent). Chaque île est cliquable et filtre le journal. L'état vient de `agent_actions`, en temps réel : au travail (action ou test depuis moins de 15 minutes), attend ton oui, en veille (publié), en construction (pas encore publié). Les animations s'arrêtent avec `prefers-reduced-motion`.
 
 ## Mouvement
 
@@ -70,4 +70,4 @@ En réponse à une action (survol, ouverture, confirmation) : 150 à 200 ms, `ea
 
 ## Interdits
 
-Lueurs colorées, ombres colorées, dégradés de teinte sur l'interface (la scène du fond est la seule image) ; grilles de cartes identiques ; majuscules espacées ; numéros décoratifs ; « → » dans les boutons ; mot coloré ou en italique dans un titre ; emojis ; badges « Nouveau » ; point qui clignote ; animations d'entrée ; camemberts et jauges circulaires.
+Lueurs colorées, ombres colorées, dégradés de teinte sur l'interface (le fond et la scène des îles sont les seules images) ; grilles de cartes identiques ; majuscules espacées ; numéros décoratifs ; « → » dans les boutons ; mot coloré ou en italique dans un titre ; emojis ; badges « Nouveau » ; point qui clignote ; animations d'entrée ; camemberts et jauges circulaires.
