@@ -2,6 +2,8 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { HAUTEUR_CARTE, LARGEUR_CARTE, PAYS_MONDE } from "@/lib/carte-monde";
 import { formatEur, formatNombre } from "@/lib/naboo";
 
 /*
@@ -187,54 +189,93 @@ export type TuilePays = {
   aOuvrir: number;
 };
 
-/** Position de chaque pays sur la carte en tuiles (colonne, ligne), à peu près à sa place sur la carte. */
-const GRILLE: Record<string, [number, number]> = {
-  US: [0, 1], CA: [0, 0], MX: [0, 2], BR: [1, 4],
-  IS: [2, 0], IE: [2, 1], GB: [3, 1], NO: [4, 0], SE: [5, 0], FI: [6, 0], DK: [4, 1], NL: [5, 1], DE: [6, 1], PL: [7, 1],
-  PT: [2, 3], FR: [3, 2], BE: [4, 2], LU: [5, 2], CH: [6, 2], AT: [7, 2], CZ: [8, 2],
-  ES: [3, 3], IT: [6, 3], GR: [8, 3], MA: [3, 4], AE: [9, 3], SG: [10, 4], JP: [11, 1], CN: [10, 1], IN: [9, 4],
-};
-
-const STYLE_TUILE: Record<TuilePays["etat"], string> = {
-  contrat: "bg-contrat text-sur-contrat border-contrat",
-  nego: "bg-cours-clair text-texte border-cours border-dashed",
-  ouvrir: "bg-ouvrir-clair text-texte border-ouvrir-texte",
-  aucun: "bg-texte/[0.04] text-texte-2 border-filet",
+/** Couleur de chaque pays sur la carte, selon son état. Les pays sans donnée restent en gris très léger. */
+const STYLE_PAYS: Record<TuilePays["etat"], string> = {
+  contrat: "fill-contrat stroke-surface",
+  nego: "fill-cours-clair stroke-cours [stroke-dasharray:3_2]",
+  ouvrir: "fill-ouvrir-clair stroke-ouvrir-texte",
+  aucun: "fill-texte/[0.16] stroke-surface",
 };
 
 /**
- * La carte en tuiles des pays : une tuile par pays, placée à peu près à sa place.
- * La forme et la couleur disent l'état (contrat, en négociation, à ouvrir) ; le chiffre est le CA sur 12 mois.
+ * La carte du monde des pays : chaque pays suivi est coloré selon son état (contrat, en négociation, à ouvrir).
+ * Survoler un pays affiche son chiffre d'affaires, son pipeline et ses leads ; cliquer ouvre ses comptes.
+ * Les petits pays (Luxembourg, Singapour…) ont en plus une pastille pour rester visibles et cliquables.
  */
 export function CartePays({ pays }: { pays: TuilePays[] }) {
   const [survol, setSurvol] = useState<string | null>(null);
-  const places = pays.map((p, k) => ({ ...p, place: GRILLE[p.code] ?? ([k % 12, 6] as [number, number]) }));
-  const cols = Math.max(...places.map((p) => p.place[0])) + 1;
-  const lignes = Math.max(...places.map((p) => p.place[1])) + 1;
-  const T = 72;
-  const G = 8;
-  const actif = places.find((p) => p.code === survol);
+  const router = useRouter();
+  const suivis = new Map(pays.map((p) => [p.code, p]));
+  const actif = survol ? suivis.get(survol) : undefined;
+  const ouvrir = (code: string) => router.push(`/comptes?pays=${code}`);
+  const petits = pays.filter((p) => (PAYS_MONDE[p.code]?.d.length ?? 0) < 700);
+  // Cadrage automatique sur les pays suivis (avec une marge), pour que l'Europe ne soit pas minuscule.
+  const centres = pays.map((p) => PAYS_MONDE[p.code]?.c).filter((c): c is [number, number] => Boolean(c));
+  const cadre = (() => {
+    if (centres.length === 0) return [0, 0, LARGEUR_CARTE, HAUTEUR_CARTE];
+    const xs = centres.map((c) => c[0]);
+    const ys = centres.map((c) => c[1]);
+    let x0 = Math.min(...xs) - 70, x1 = Math.max(...xs) + 70, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 60;
+    // Ratio 2:1 et largeur minimale de 360 : la carte garde des proportions lisibles.
+    const l = Math.max(x1 - x0, (y1 - y0) * 2, 360);
+    const h = l / 2;
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    x0 = Math.max(0, Math.min(LARGEUR_CARTE - l, cx - l / 2));
+    y0 = Math.max(0, Math.min(HAUTEUR_CARTE - h, cy - h / 2));
+    x1 = x0 + l;
+    y1 = y0 + h;
+    return [x0, y0, x1 - x0, y1 - y0];
+  })();
+  const echelle = cadre[2] / LARGEUR_CARTE;
   return (
-    <div className="relative overflow-x-auto">
-      <div className="relative" style={{ width: cols * (T + G), height: lignes * (T + G) }}>
-        {places.map((p) => (
-          <Link
-            key={p.code}
-            href={`/comptes?pays=${p.code}`}
-            onMouseEnter={() => setSurvol(p.code)}
-            onMouseLeave={() => setSurvol(null)}
-            onFocus={() => setSurvol(p.code)}
-            onBlur={() => setSurvol(null)}
-            aria-label={`${p.nom} : ${formatEur(p.ca)} sur 12 mois`}
-            className={`absolute flex flex-col justify-between rounded-[10px] border p-2 transition-transform duration-150 ease-out hover:-translate-y-0.5 ${STYLE_TUILE[p.etat]}`}
-            style={{ left: p.place[0] * (T + G), top: p.place[1] * (T + G), width: T, height: T }}
-          >
-            <span className="text-sm font-semibold leading-none">{p.code}</span>
-            <span className="nums text-[11px] leading-tight opacity-90">{p.ca ? formatEur(p.ca).replace(/ €|\s€/, " €") : "0 €"}</span>
-            {p.leadsEnAttente ? <span aria-hidden className="absolute right-1.5 top-1.5 size-2 rounded-full bg-alerte" /> : null}
-          </Link>
-        ))}
-      </div>
+    <div className="relative">
+      <svg viewBox={cadre.join(" ")} className="block h-auto w-full" role="img" aria-label="Carte du monde des pays suivis">
+        {Object.entries(PAYS_MONDE).map(([code, { d }]) =>
+          suivis.has(code) ? null : <path key={code} d={d} className="fill-texte/[0.07] stroke-surface" strokeWidth={0.5 * echelle} />,
+        )}
+        {pays.map((p) => {
+          const forme = PAYS_MONDE[p.code];
+          if (!forme) return null;
+          return (
+            <path
+              key={p.code}
+              d={forme.d}
+              role="link"
+              tabIndex={0}
+              aria-label={`${p.nom} : ${formatEur(p.ca)} sur 12 mois`}
+              onClick={() => ouvrir(p.code)}
+              onKeyDown={(e) => (e.key === "Enter" ? ouvrir(p.code) : null)}
+              onMouseEnter={() => setSurvol(p.code)}
+              onMouseLeave={() => setSurvol(null)}
+              onFocus={() => setSurvol(p.code)}
+              onBlur={() => setSurvol(null)}
+              strokeWidth={(survol === p.code ? 1.6 : 0.8) * echelle}
+              className={`cursor-pointer outline-none transition-opacity duration-150 ${STYLE_PAYS[p.etat]} ${survol && survol !== p.code ? "opacity-70" : ""}`}
+            />
+          );
+        })}
+        {petits.map((p) => {
+          const forme = PAYS_MONDE[p.code];
+          return forme ? (
+            <circle
+              key={`pastille-${p.code}`}
+              cx={forme.c[0]}
+              cy={forme.c[1]}
+              r={4.5 * echelle}
+              strokeWidth={echelle}
+              onClick={() => ouvrir(p.code)}
+              onMouseEnter={() => setSurvol(p.code)}
+              onMouseLeave={() => setSurvol(null)}
+              className={`cursor-pointer ${STYLE_PAYS[p.etat]}`}
+            />
+          ) : null;
+        })}
+        {pays
+          .filter((p) => p.leadsEnAttente && PAYS_MONDE[p.code])
+          .map((p) => (
+            <circle key={`alerte-${p.code}`} cx={PAYS_MONDE[p.code].c[0] + 6 * echelle} cy={PAYS_MONDE[p.code].c[1] - 6 * echelle} r={3 * echelle} className="pointer-events-none fill-alerte" />
+          ))}
+      </svg>
       {actif ? (
         <div role="tooltip" className="verre verre-dense pointer-events-none absolute right-0 top-0 w-60 rounded-ctl px-3 py-2.5 text-xs">
           <p className="text-sm font-semibold">{actif.nom}</p>
