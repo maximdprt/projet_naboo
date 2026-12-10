@@ -32,17 +32,250 @@ Le détail de chaque livrable, fichier par fichier : `livrables/README.md`.
 
 ## Les quatre agents
 
-Règle du cours : le code calcule, le modèle classe et rédige, le code vérifie, un humain valide. Chaque action d'un agent est écrite dans la table `agent_actions`.
+Règle du cours : le code calcule, le modèle classe et rédige, le code vérifie, un humain valide.
+Chaque action d'un agent est écrite dans la table `agent_actions` de Supabase.
 Moteur : n8n avec Gemini (`gemini-3.5-flash-lite`). Claude est seulement l'assistant du repo.
 
-| Agent | Responsable | Problème | Métrique | Tests (10 cas) | État |
+| Agent | Nom | Responsable | Métrique | Tests (10 cas) | État |
 |---|---|---|---|---|---|
-| 1. Activation des contrats | Maxim Duprat | Les groupes signent un contrat, puis leurs pays et leurs équipes ne réservent pas | Taux de capture du budget signé, LTV par compte | 6 sur 10 au premier passage, **10 sur 10** au troisième | version 1 publiée le 10 décembre ; revue chaque semaine et contrats gagnés suivis toutes les 15 minutes ; le KAM valide dans Slack |
-| 2. Conquête internationale | Corentin | Les demandes entrantes attendent trop longtemps une réponse | Délai de première réponse, CAC par pays | règles : 10 sur 10 (`lead_router.py test`) ; modèle : pas encore testé | **manque** : rien n'est poussé dans le repo. Le scoring des leads (n8n) tourne : 105 leads notés |
-| 3. Réclamations 24 heures sur 24 | Alexandre Mc Namara | Un client qui se plaint la nuit attend le lendemain | Délai de première réponse, urgences escaladées | règles : 10 sur 10 (`ops_guard.py test`) ; modèle : à mesurer | en service : 91,7 % des réclamations répondues en moins de 15 minutes, aucun argent accordé sans oui humain (vue `v_support_kpi`) |
-| 4. Compte rendu et mise à jour du CRM | Maxim Duprat | Les commerciaux ne remplissent pas le CRM et oublient de relancer | Deals sans activité depuis 45 jours | 6 sur 10 au premier passage, **9 sur 10** au deuxième | version 1 publiée le 10 décembre ; formulaire de notes et rappel quotidien des deals qui dorment actifs ; le commercial valide dans Slack |
+| 1 | **Activer les contrats signés** | Maxim Duprat | Taux de capture du budget signé, donc LTV | 6 sur 10, puis **10 sur 10** | version 1 publiée, en service |
+| 2 | **Conquérir de nouveaux groupes** | Corentin | CAC par pays, délai de première réponse | règles : 10 sur 10 ; modèle : pas encore testé | **manque** : rien n'est poussé. Le scoring des leads tourne : 105 leads notés |
+| 3 | **Répondre aux réclamations clients** | Alexandre Mc Namara | Délai de première réponse, urgences escaladées | règles : 10 sur 10 ; modèle : à mesurer | en service : 91,7 % des réponses en moins de 15 minutes |
+| 4 | **Rédiger les comptes rendus** | Maxim Duprat | Deals sans activité depuis 45 jours | 6 sur 10, puis **9 sur 10** | version 1 publiée, en service |
 
-Les fiches complètes : `livrables/agents/`. Les workflows n8n exportés : `crm/n8n/` (agents 1 et 4) et `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json` (agent 3).
+Dans les schémas ci-dessous, chaque couleur dit qui fait quoi :
+
+```mermaid
+flowchart LR
+  A["Déclencheur"]:::declencheur --> B["Supabase : lire ou écrire"]:::base --> C["Code : calculer, vérifier"]:::code --> D["Gemini : classer, rédiger"]:::modele --> E["Humain : dire oui dans Slack"]:::humain --> F["Envoi : email"]:::email
+  classDef declencheur fill:#334155,color:#fff,stroke:#334155
+  classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
+  classDef code fill:#C46A12,color:#fff,stroke:#C46A12
+  classDef modele fill:#2563EB,color:#fff,stroke:#2563EB
+  classDef humain fill:#7C3AED,color:#fff,stroke:#7C3AED
+  classDef email fill:#C2410C,color:#fff,stroke:#C2410C
+```
+
+### Agent 1 : Activer les contrats signés
+
+| | |
+|---|---|
+| **Le problème** | Naboo signe des contrats multinationaux, puis les filiales ne réservent pas. Sur 100 euros de budget signé, environ 35 deviennent des réservations (données d'exemple) |
+| **Ce qu'il fait** | Chaque semaine, pour chaque groupe sous contrat, il trouve ce qui bloque : aucun premier événement, un pays couvert sans événement, une équipe qui ne réserve plus. Il propose au KAM une action et un email prêts à partir |
+| **Responsable** | Maxim Duprat |
+| **Bénéficiaires** | Les KAM (quoi faire, et l'email est prêt), le CEO (la part du budget signé qui devient du chiffre d'affaires), la finance (un chiffre d'affaires plus prévisible) |
+| **Métriques** | Résultat : LTV par compte sous contrat. Levier : taux de capture, de 35 % vers 40 %. Qualité : au moins 70 % de propositions acceptées par le KAM |
+| **Déclencheurs** | Revue de la semaine (jour et heure réglés dans le studio), contrat gagné, événement livré. n8n vérifie toutes les 15 minutes |
+| **Oui humain** | Le KAM valide, modifie ou refuse chaque proposition dans Slack. Rien ne part sans lui |
+| **Garde-fous (dans le code)** | Aucun chiffre absent de la fiche ; aucun contact inventé ; aucune remise, gratuité ni pourcentage ; jamais un contact relancé il y a moins de 14 jours ; jamais « ouvrir un pays » sans contact dans ce pays |
+| **Comment on sait que ça marche** | Dans 3 à 4 mois, la capture des groupes suivis dépasse de 5 points celle de groupes témoins tirés au hasard. Cinq points valent environ 2,6 millions d'euros de chiffre d'affaires par an |
+| **Coût** | Environ 2 200 jetons par groupe : moins d'un centime de dollar |
+| **Critère d'arrêt** | La capture ne bouge pas en 3 mois, ou moins de 50 % de propositions acceptées sur un mois |
+
+**Les données d'entrée, lues dans Supabase** (vue `v_agent1_groupes_sous_contrat`, une ligne par groupe) :
+
+| Table | Colonnes utilisées | Pour quoi faire |
+|---|---|---|
+| `deals` | `stage` = gagné, `type` (multinational, renouvellement), `amount`, `countries_covered`, `close_date` | Le contrat : budget annuel, pays couverts, date de signature |
+| `companies` | `nom`, `pays`, `filiale` (le groupe mère), `owner_id` (le KAM) | Le groupe et ses entités pays |
+| `events` | `event_date`, `venue_country`, `revenue`, `status` (18 derniers mois) | Ce qui a déjà été réservé, par pays : le taux de capture |
+| `contacts` | `first_name`, `last_name`, `job_title`, `is_decision_maker`, `email`, pays de l'entité | À qui écrire, dans quel pays |
+| `agent_actions` | relances validées des 30 derniers jours | Ne pas relancer deux fois la même personne |
+| `v_config_publiee` | la version publiée dans le studio (`agents`, `agent_versions`) | Prompt, modèle, garde-fous et déclencheurs actifs |
+
+Il écrit dans : `agent_actions` (chaque proposition et la décision du KAM) et `activities` (l'email envoyé, rattaché au compte).
+
+**Le workflow :**
+
+```mermaid
+flowchart LR
+  T["Toutes les 15 min<br/>+ horloge du studio"]:::declencheur --> V["Lire la version publiée"]:::base --> G["Lire les groupes<br/>sous contrat"]:::base --> F["Calculer la fiche :<br/>capture, pays sans événement,<br/>statut"]:::code
+  F --> R{"Rien à faire ?"}
+  R -- oui --> J0["Journal : « rien »"]:::base
+  R -- non --> M["Gemini : choisir l'action,<br/>rédiger l'email"]:::modele --> C["Vérifier : chiffres,<br/>contact, promesses"]:::code --> J["Journal :<br/>proposition"]:::base
+  J --> K["Slack : le KAM valide,<br/>modifie ou refuse"]:::humain --> E["Gmail : email<br/>ou brouillon"]:::email --> A["Écrire l'activité<br/>et le journal"]:::base
+  C -- sortie refusée --> O["Alerte à l'owner"]:::humain
+  classDef declencheur fill:#334155,color:#fff,stroke:#334155
+  classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
+  classDef code fill:#C46A12,color:#fff,stroke:#C46A12
+  classDef modele fill:#2563EB,color:#fff,stroke:#2563EB
+  classDef humain fill:#7C3AED,color:#fff,stroke:#7C3AED
+  classDef email fill:#C2410C,color:#fff,stroke:#C2410C
+```
+
+1. Le code calcule la fiche de chaque groupe : chiffre d'affaires des 12 derniers mois, taux de capture, statut (à risque, en retard, dans les temps), pays couverts sans événement, équipes dormantes.
+2. Si rien n'est à faire, il l'écrit dans le journal et s'arrête : pas d'appel au modèle, donc pas de coût.
+3. Sinon, Gemini choisit une action parmi cinq (premier événement, ouvrir un pays couvert, relancer une équipe, alerter le KAM, rien) et rédige l'email dans la langue du contact.
+4. Le code vérifie la sortie. Une sortie fautive ne part jamais : elle déclenche une alerte au responsable de l'agent.
+5. Le KAM reçoit la proposition dans Slack et décide. L'email part, ou reste en brouillon, seulement après son oui.
+
+Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
+
+[![Workflow n8n de l'agent 1](docs/workflows/agent-1-activation-des-contrats.svg)](docs/workflows/agent-1-activation-des-contrats.svg)
+
+Fichiers : `livrables/agents/agent-1-activation-contrats.md` (fiche complète), `livrables/prompts/agent-activation-v1.md` (prompt publié), `livrables/n8n/agent-activation/` (code, tests, cas de test), `crm/n8n/agent-activation-des-contrats.json` (workflow à importer).
+
+### Agent 2 : Conquérir de nouveaux groupes
+
+**Pas encore poussé dans le repo par Corentin.** Ce qui suit est la conception du 9 décembre (`livrables/agents/agent-2-conquete-internationale.md`).
+
+| | |
+|---|---|
+| **Le problème** | Pour le pari ×10, Naboo doit signer de nouveaux grands groupes dans de nouveaux pays. La prospection se fait à la main, et des leads entrants attendent plus de 48 heures |
+| **Ce qu'il fait** | Branche A : chaque jour, il cherche des signaux d'achat chez 20 des 405 groupes cibles, crée les leads et propose une approche au KAM. Branche B (l'agent revenue du cours) : il répond en moins d'une heure aux leads entrants chauds et prévient le commercial |
+| **Responsable** | Corentin |
+| **Bénéficiaires** | Les commerciaux, le marketing, le CEO |
+| **Métriques** | Résultat : CAC par pays (LTV ÷ CAC au-dessus de 3). Levier : conversion lead → rendez-vous. Qualité : au moins 60 % des leads créés notés P1 ou P2. Engagement : leads P1 rappelés en moins d'une heure |
+| **Déclencheurs** | Branche A : chaque jour ouvré à 7 h. Branche B : dès qu'un lead est noté par le workflow de scoring (toutes les 15 minutes) |
+| **Oui humain** | Le KAM valide chaque approche. Seule exception : l'accusé de réception neutre d'un lead P1, un modèle fixe validé une fois, sans prix ni promesse |
+| **Comment on sait que ça marche** | Dans 3 mois, les P1 convertissent au moins 2 fois mieux que les P3 et P4, et 95 % des P1 sont rappelés en moins d'une heure |
+| **Critère d'arrêt** | Moins de 40 % de P1 ou P2 parmi les leads créés sur un mois, ou pas de meilleure conversion en 3 mois |
+
+**Les données d'entrée, lues dans Supabase :**
+
+| Table | Colonnes utilisées | Pour quoi faire |
+|---|---|---|
+| `leads` | `company_name`, `country`, `subsidiary_country`, `stock_index`, `employees`, `job_title`, `email`, `phone`, `source`, `created_at`, `status`, `owner_id`, `first_response_at` | Le lead, son entreprise, son poste, et s'il a déjà eu une réponse |
+| `leads` (écrit par le scoring) | `lead_score`, `priority` (P1 à P4), `score_reason` | La priorité, calculée par le workflow de scoring |
+| `scoring_rules` | points par poste, source et secteur | Le barème, modifiable sans code |
+| `companies` | groupes du CAC 40 et du S&P 500 en statut « prospect » | Les 20 cibles du jour |
+| `couts_acquisition` | `pays`, `mois`, `montant` | Le CAC par pays |
+| `agent_actions`, `activities` | dernière veille par groupe, appels passés | Ne pas revoir une cible avant 30 jours ; vérifier le rappel à une heure |
+
+**Le workflow prévu :**
+
+```mermaid
+flowchart LR
+  subgraph B["Branche B : leads entrants"]
+    T2["Toutes les 15 min"]:::declencheur --> L["Lire les leads notés<br/>sans réponse"]:::base --> P{"Priorité ?"}
+    P -- P1 --> E1["Accusé de réception<br/>neutre"]:::email --> K1["Slack au commercial<br/>de la région"]:::humain --> W["1 heure plus tard :<br/>rappelé ?"]:::code --> M1["Sinon : alerte<br/>au manager"]:::humain
+    P -- P2 --> N["Séquence de nurture"]:::email
+    P -- "P3, P4" --> J["Journal"]:::base
+  end
+  subgraph A["Branche A : veille"]
+    T1["Chaque jour à 7 h"]:::declencheur --> C["Choisir 20 cibles"]:::base --> S["Gemini + recherche :<br/>signaux d'achat"]:::modele --> V["Vérifier les sources"]:::code --> CL["Créer le lead"]:::base --> KA["Slack : le KAM valide<br/>l'approche"]:::humain
+  end
+  classDef declencheur fill:#334155,color:#fff,stroke:#334155
+  classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
+  classDef code fill:#C46A12,color:#fff,stroke:#C46A12
+  classDef modele fill:#2563EB,color:#fff,stroke:#2563EB
+  classDef humain fill:#7C3AED,color:#fff,stroke:#7C3AED
+  classDef email fill:#C2410C,color:#fff,stroke:#C2410C
+```
+
+Capture du workflow n8n : à ajouter par Corentin dans `docs/workflows/`.
+
+### Agent 3 : Répondre aux réclamations clients
+
+| | |
+|---|---|
+| **Le problème** | Quand un client se plaint pendant un événement, la nuit ou le week-end, personne ne répond avant le lendemain matin. L'événement se dégrade, et la réservation de l'année suivante est en jeu |
+| **Ce qu'il fait** | Il répond à chaque réclamation en moins de 15 minutes, classe sa gravité, réveille l'astreinte si c'est urgent, prévient le KAM, et ne promet jamais d'argent sans un humain |
+| **Responsable** | Alexandre Mc Namara |
+| **Bénéficiaires** | L'astreinte (réveillée seulement pour une vraie urgence), les clients, les KAM, le CEO (les renouvellements sont protégés) |
+| **Métriques** | Résultat : satisfaction après résolution, au moins 8 sur 10. Levier : délai de première réponse, moins de 15 minutes. Qualité : 100 % des urgences escaladées à temps |
+| **Déclencheurs** | Le formulaire de réclamation et la boîte email du support ; un filet de sécurité toutes les 5 minutes ; une demande de note toutes les heures |
+| **Oui humain** | Remboursement, avoir, geste commercial, annulation, engagement auprès d'un prestataire, et tout montant au-dessus de 0 euro |
+| **Comment on sait que ça marche** | Dans 3 mois, 100 % des réclamations ont une réponse en moins de 15 minutes, toutes les urgences sont escaladées et la satisfaction est au moins à 8 sur 10 |
+| **Critère d'arrêt** | Une seule promesse d'argent sans validation, ou une urgence non escaladée |
+
+**Les données d'entrée, lues dans Supabase :**
+
+| Table | Colonnes utilisées | Pour quoi faire |
+|---|---|---|
+| `support_tickets` | `message`, `channel`, `from_email`, `from_name`, `received_at`, `language` | La réclamation elle-même |
+| `contacts`, `companies` | le client, son groupe et son KAM (`owner_id`) | Qui se plaint, qui prévenir |
+| `events` | l'événement en cours ou dans les 7 jours, son event manager | Le contexte de la réclamation |
+| `astreinte` | `full_name`, `phone`, `slack_user_id`, `region`, `starts_at`, `ends_at` | Qui réveiller, cette nuit, dans cette région |
+| `agent_actions` | actions d'argent en attente de oui (`requires_human_yes`) | Ne rien accorder sans validation |
+
+Il écrit dans `support_tickets` (`category`, `severity`, `reply_text`, `first_response_at`, `escalated_at`, `kam_notified_at`, `csat`) et dans `agent_actions`, par des fonctions SQL appelées par n8n (`n8n_contexte_client`, `n8n_enregistrer_reclamation`, `n8n_noter_escalade`…).
+
+**Le workflow :**
+
+```mermaid
+flowchart LR
+  F["Formulaire ou<br/>email du client"]:::declencheur --> X["Lire le contexte client"]:::base --> G["Gemini : catégorie,<br/>gravité, réponse"]:::modele --> H["Oui humain ?<br/>argent, annulation"]:::code --> R["Répondre au client"]:::email --> S["Enregistrer<br/>la réclamation"]:::base
+  S --> U{"Urgent ?"}
+  U -- oui --> A["Réveiller l'astreinte :<br/>Slack et SMS"]:::humain
+  S --> KQ{"Prévenir le KAM ?"} -- oui --> K["Slack au KAM"]:::humain
+  S --> M{"Argent ou<br/>engagement ?"} -- oui --> V["Proposer l'action,<br/>attendre le oui"]:::humain
+  T["Toutes les 5 min :<br/>filet de sécurité"]:::declencheur --> FS["Urgences non escaladées,<br/>réclamations sans réponse"]:::base
+  classDef declencheur fill:#334155,color:#fff,stroke:#334155
+  classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
+  classDef code fill:#C46A12,color:#fff,stroke:#C46A12
+  classDef modele fill:#2563EB,color:#fff,stroke:#2563EB
+  classDef humain fill:#7C3AED,color:#fff,stroke:#7C3AED
+  classDef email fill:#C2410C,color:#fff,stroke:#C2410C
+```
+
+Capture du workflow n8n : à ajouter par Alexandre dans `docs/workflows/`. Le workflow à importer : `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json`.
+Fichiers : `livrables/agents/agent-3-reclamations.md`, `livrables/prompts/agent-ops.md`, `livrables/tests/agent-ops.md`, `livrables/supabase/12-reclamations-api-n8n.sql`.
+
+### Agent 4 : Rédiger les comptes rendus
+
+| | |
+|---|---|
+| **Le problème** | Après un rendez-vous, le commercial ne met pas le CRM à jour et oublie de relancer. Des deals meurent en silence : 20 % des deals ouverts n'ont aucune activité depuis 45 jours (données d'exemple) |
+| **Ce qu'il fait** | Il transforme les notes d'un rendez-vous en compte rendu dans le CRM : résumé, besoins, prochaine action datée, étape du deal, email de suivi. Chaque jour, il rappelle aux commerciaux les deals qui dorment |
+| **Responsable** | Maxim Duprat |
+| **Bénéficiaires** | Les commerciaux (tout est rédigé pour eux), le head of sales (un pipeline fiable), le CEO (une prévision juste), les agents 1 et 2 (des données à jour) |
+| **Métriques** | Résultat : moins de 5 % de deals sans activité depuis 45 jours. Levier : au moins 90 % des rendez-vous avec une prochaine action datée. Qualité : au moins 70 % des comptes rendus validés sans correction |
+| **Déclencheurs** | Le formulaire de notes (`http://localhost:5678/form/naboo-compte-rendu-formulaire`) ; le rappel quotidien des deals qui dorment |
+| **Oui humain** | Le commercial valide ou corrige le compte rendu dans Slack avant toute écriture dans le CRM. L'email de suivi reste un brouillon |
+| **Garde-fous (dans le code)** | Aucun montant qui n'est pas dans les notes ; pas d'étape « gagné » sans signature écrite ; aucune remise, gratuité ni pourcentage dans l'email |
+| **Comment on sait que ça marche** | Dans 3 mois, moins de 5 % de deals dormants et 90 % de rendez-vous avec une prochaine action datée |
+| **Coût** | Environ 1 400 jetons par compte rendu : moins d'un centime de dollar |
+| **Critère d'arrêt** | Moins de 50 % de comptes rendus validés sans correction sur un mois |
+
+**Les données d'entrée :**
+
+| Source | Colonnes utilisées | Pour quoi faire |
+|---|---|---|
+| Formulaire n8n | les notes ou la transcription, le nom du compte, le commercial | Ce qui s'est dit au rendez-vous |
+| `companies` | `id`, `nom`, `pays` | Retrouver le compte à partir du nom écrit dans les notes |
+| `v_agent4_contexte_compte` | le deal ouvert de `deals` (`type`, `stage`, `amount`, `probability`, `countries_covered`, `close_date`), les `contacts` du compte, les 3 dernières `activities` | Le contexte du compte pour Gemini |
+| `v_agent4_deals_ouverts` | `jours_sans_activite`, `valeur_ponderee`, `owner_id` | Le rappel des deals qui dorment |
+| `v_config_publiee` | la version publiée dans le studio | Prompt, modèle, garde-fous, heure du rappel |
+
+Il écrit dans : `activities` (le compte rendu et la prochaine action), `deals` (`stage`, si le commercial valide le changement) et `agent_actions` (la proposition et la décision).
+
+**Le workflow :**
+
+```mermaid
+flowchart LR
+  F["Formulaire :<br/>notes du rendez-vous"]:::declencheur --> V["Lire la version publiée"]:::base --> C["Retrouver le compte"]:::code --> X["Lire le contexte :<br/>deal, contacts, activités"]:::base
+  X --> G["Gemini : résumé, besoins,<br/>prochaine action, étape, email"]:::modele --> VE["Vérifier : montants,<br/>étape, promesses"]:::code --> J["Journal : proposition"]:::base
+  J --> S["Slack : le commercial<br/>valide ou corrige"]:::humain --> A["Écrire l'activité"]:::base --> D["Changer l'étape du deal"]:::base --> B["Brouillon de suivi<br/>dans Gmail"]:::email
+  C -- compte introuvable --> Q["Slack : demander<br/>le compte"]:::humain
+  T["Rappel quotidien"]:::declencheur --> O["Lire les deals ouverts"]:::base --> R["Deals sans activité<br/>depuis 45 jours"]:::code --> SR["Slack : rappel<br/>au commercial"]:::humain
+  classDef declencheur fill:#334155,color:#fff,stroke:#334155
+  classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
+  classDef code fill:#C46A12,color:#fff,stroke:#C46A12
+  classDef modele fill:#2563EB,color:#fff,stroke:#2563EB
+  classDef humain fill:#7C3AED,color:#fff,stroke:#7C3AED
+  classDef email fill:#C2410C,color:#fff,stroke:#C2410C
+```
+
+1. Le commercial colle ses notes dans le formulaire.
+2. Le code retrouve le compte dans `companies`. S'il ne le trouve pas, il demande le compte au commercial dans Slack.
+3. Gemini classe l'échange (démo, réunion, appel, email, note), résume, liste les besoins, fixe la prochaine action et sa date, propose l'étape du deal et rédige l'email de suivi.
+4. Le code vérifie : pas de montant inventé, pas de « gagné » sans signature, pas de remise.
+5. Le commercial valide dans Slack. Alors seulement, l'activité est écrite, l'étape change et le brouillon de suivi est créé.
+
+Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
+
+[![Workflow n8n de l'agent 4](docs/workflows/agent-4-compte-rendu.svg)](docs/workflows/agent-4-compte-rendu.svg)
+
+Fichiers : `livrables/agents/agent-4-compte-rendu.md`, `livrables/prompts/agent-compte-rendu-v1.md`, `livrables/n8n/agent-compte-rendu/`, `crm/n8n/agent-compte-rendu.json`.
+
+### Ajouter la capture d'un workflow
+
+Deux façons :
+- une capture d'écran de n8n, enregistrée dans `docs/workflows/` (par exemple `agent-3-reclamations.png`) ;
+- ou le schéma dessiné depuis l'export du workflow : `python3 tools/dessiner_workflow.py mon-workflow.json docs/workflows/agent-3-reclamations.svg`.
+
+Puis on ajoute l'image dans la section de l'agent : `![Workflow n8n de l'agent 3](docs/workflows/agent-3-reclamations.png)`.
 
 ## Ce qui reste à faire avant vendredi 9 h
 
