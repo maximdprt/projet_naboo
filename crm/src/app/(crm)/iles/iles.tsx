@@ -147,6 +147,9 @@ function ilYa(iso: string | null, maintenant: number): string {
 
 export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIle[]; evenements: Evenement[]; maintenant: number }) {
   const [choisi, setChoisi] = useState<string | null>(null);
+  const [survol, setSurvol] = useState<string | null>(null);
+  const agentSurvol = agents.find((a) => a.slug === survol);
+  const agentChoisi = agents.find((a) => a.slug === choisi);
   const flux = useMemo(() => (choisi ? evenements.filter((e) => e.agent === choisi) : evenements).slice(0, 12), [choisi, evenements]);
   const nomChoisi = agents.find((a) => a.slug === choisi)?.nom;
 
@@ -162,12 +165,16 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
               <filter id="ile-flou" x="-30%" y="-80%" width="160%" height="260%">
                 <feGaussianBlur stdDeviation="6" />
               </filter>
+              <filter id="ile-halo" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="28" />
+              </filter>
               <filter id="ile-lueur" x="-50%" y="-50%" width="200%" height="200%">
                 <feGaussianBlur stdDeviation="2.5" />
               </filter>
             </defs>
 
             {/* La tour : le CRM, où arrivent les données des agents */}
+            <circle cx={672} cy={190} r={34} fill="#ffd38a" opacity={0.35} filter="url(#ile-flou)" className="ile-phare" />
             <g>
               <text x={672} y={552} textAnchor="middle" fontSize={15} fontWeight={600} fill="#f2f2ec">
                 Tour de contrôle Naboo
@@ -180,12 +187,17 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
             {agents.map((agent) => {
               const place = PLACES[agent.ile];
               const actif = choisi === agent.slug;
-              const enMouvement = agent.etat === "travaille" || agent.etat === "attend";
+              // Les données circulent en permanence ; plus vite quand l'agent agit ou attend une décision.
+              const rythme = agent.etat === "travaille" || agent.etat === "attend" ? 2.4 : agent.etat === "veille" ? 4.2 : 6;
               return (
                 <g
                   key={agent.slug}
                   className="ile-zone"
                   onClick={() => setChoisi(actif ? null : agent.slug)}
+                  onMouseEnter={() => setSurvol(agent.slug)}
+                  onMouseLeave={() => setSurvol(null)}
+                  onFocus={() => setSurvol(agent.slug)}
+                  onBlur={() => setSurvol(null)}
                   role="button"
                   tabIndex={0}
                   aria-pressed={actif}
@@ -197,18 +209,18 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                     }
                   }}
                 >
-                  <polygon points={place.zone} fill="#ffffff" fillOpacity={actif ? 0.06 : 0} stroke={ACCENTS[agent.ile]} strokeOpacity={actif ? 0.9 : 0} strokeWidth={2} strokeLinejoin="round" className="ile-contour" />
+                  {/* Sélection : un halo de la couleur de l'agent sous l'île ; le contour sert de zone cliquable */}
+                  <ellipse cx={place.libelle[0]} cy={place.libelle[1] - 120} rx={210} ry={115} fill={ACCENTS[agent.ile]} opacity={actif ? 0.22 : 0} filter="url(#ile-halo)" className="ile-halo" />
+                  <polygon points={place.zone} fill="#ffffff" fillOpacity={0} className="ile-contour" />
 
-                  {/* Les données qui montent vers la tour : seulement quand l'agent agit ou attend une décision */}
-                  {enMouvement
-                    ? [0, 1, 2].map((k) => (
-                        <circle key={k} r={3.2} fill={place.couleurFlux} filter="url(#ile-lueur)" className="ile-impulsion">
-                          <animateMotion dur="3.6s" begin={`${-k * 1.2}s`} repeatCount="indefinite" path={place.flux} />
-                        </circle>
-                      ))
-                    : null}
+                  {/* Les données qui montent vers la tour, en continu */}
+                  {[0, 1, 2, 3].map((k) => (
+                    <circle key={k} r={k % 2 ? 2.4 : 3.4} fill={place.couleurFlux} filter="url(#ile-lueur)" className="ile-impulsion">
+                      <animateMotion dur={`${rythme}s`} begin={`${(-k * rythme) / 4}s`} repeatCount="indefinite" path={place.flux} />
+                    </circle>
+                  ))}
 
-                  {agent.etat === "travaille" ? (
+                  {agent.etat !== "atelier" ? (
                     <g transform={`translate(${place.tete[0] + 22}, ${place.tete[1] - 26})`}>
                       <rect x={-16} y={-10} width={32} height={18} rx={9} fill="#f2f2ec" opacity={0.92} />
                       {[0, 1, 2].map((k) => (
@@ -217,9 +229,11 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                     </g>
                   ) : null}
                   {agent.etat === "atelier" ? (
-                    <text x={place.tete[0] + 14} y={place.tete[1] - 24} fontSize={13} fontWeight={600} fill="#f2f2ec" className="ile-zz">
-                      z z
-                    </text>
+                    <g transform={`translate(${place.tete[0] + 24}, ${place.tete[1] - 28})`}>
+                      <circle r={11} fill="#efe6d6" opacity={0.95} />
+                      <circle r={6} fill="none" stroke="#4a4033" strokeWidth={3} strokeDasharray="3 2.3" className="ile-engrenage" />
+                      <circle r={2} fill="#4a4033" />
+                    </g>
                   ) : null}
                   {agent.etat === "attend" ? (
                     <g className="ile-balise" transform={`translate(${place.tete[0] + 26}, ${place.tete[1] - 34})`}>
@@ -243,13 +257,61 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
             })}
 
             <text x={672} y={730} textAnchor="middle" fontSize={13} fill="#c9cbd1">
-              Clique sur une île pour voir le journal de son agent
+              Clique sur une île pour ouvrir la fiche de son agent
             </text>
           </svg>
+
+          {agentSurvol && agentSurvol.slug !== choisi ? (
+            <div
+              role="tooltip"
+              className="verre verre-dense pointer-events-none absolute w-64 -translate-x-1/2 rounded-ctl px-3 py-2.5 text-xs"
+              style={{
+                left: `${(PLACES[agentSurvol.ile].libelle[0] / LARGEUR) * 100}%`,
+                top: `${((PLACES[agentSurvol.ile].libelle[1] - 120) / HAUTEUR) * 100}%`,
+              }}
+            >
+              <p className="text-sm font-semibold">{agentSurvol.nom}</p>
+              <p className="mt-0.5 text-texte-2">{agentSurvol.responsable}, {agentSurvol.tests ?? agentSurvol.version}</p>
+              <p className="mt-1.5">
+                <span className={`inline-flex h-5 items-center rounded-[6px] px-1.5 font-semibold ${ETATS[agentSurvol.etat].classe}`}>{ETATS[agentSurvol.etat].libelle}</span>
+                <span className="ml-2 text-texte-2">dernière action {ilYa(agentSurvol.derniere, maintenant)}</span>
+              </p>
+            </div>
+          ) : null}
+
         </div>
       </section>
 
       <div className="col-span-12 grid content-start gap-6 md:grid-cols-2">
+        {agentChoisi ? (
+            <section className="verre rounded-panel p-4" aria-live="polite" aria-label="Fiche de l'agent">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-texte-2">Agent {agentChoisi.numero}, {agentChoisi.responsable}</p>
+                  <h3 className="mt-0.5 text-base font-semibold">{agentChoisi.nom}</h3>
+                </div>
+                <button type="button" onClick={() => setChoisi(null)} className="shrink-0 rounded-ctl px-2 py-1 text-xs text-texte-2 hover:bg-white/[0.06] hover:text-texte">
+                  Fermer
+                </button>
+              </div>
+              <span className={`mt-3 inline-flex h-6 items-center rounded-ctl px-2 text-xs font-semibold ${ETATS[agentChoisi.etat].classe}`}>{ETATS[agentChoisi.etat].libelle}</span>
+              <p className="mt-2 text-sm">{agentChoisi.bulle}</p>
+              <dl className="mt-3 space-y-1.5 border-t border-filet pt-3 text-xs">
+                <div className="flex justify-between gap-3"><dt className="text-texte-2">Version</dt><dd className="font-semibold">{agentChoisi.version}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-texte-2">Tests</dt><dd className="font-semibold">{agentChoisi.tests ?? "pas encore lancés"}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-texte-2">Dernière action</dt><dd className="font-semibold">{ilYa(agentChoisi.derniere, maintenant)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-texte-2">À valider</dt><dd className="font-semibold">{agentChoisi.aValider}</dd></div>
+              </dl>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link href={`/agents/${agentChoisi.slug}`} className="inline-flex h-8 items-center rounded-ctl border border-elan-texte bg-elan px-3 text-xs font-semibold text-encre hover:bg-[#b3e64a]">
+                  Ouvrir dans le studio
+                </Link>
+                <Link href={`/agents/${agentChoisi.slug}?onglet=journal&periode=tout`} className="inline-flex h-8 items-center rounded-ctl border border-filet px-3 text-xs font-semibold hover:border-texte-2">
+                  Voir le journal
+                </Link>
+              </div>
+            </section>
+          ) : (
         <section className="verre rounded-panel" aria-labelledby="titre-agents">
           <h2 id="titre-agents" className="border-b border-filet px-4 py-3 text-base font-semibold">
             Les agents
@@ -276,6 +338,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
             ))}
           </ul>
         </section>
+        )}
 
         <section className="verre rounded-panel" aria-labelledby="titre-activite">
           <div className="flex items-center justify-between gap-3 border-b border-filet px-4 py-3">
@@ -329,17 +392,25 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
    Tout s'arrête si l'utilisateur demande moins de mouvement. */
 const CSS = `
 .ile-zone { cursor: pointer; outline: none; }
-.ile-zone:hover .ile-contour { stroke-opacity: 0.6; fill-opacity: 0.04; }
-.ile-zone:focus-visible .ile-contour { stroke-opacity: 1; stroke: #f2f2ec; }
-.ile-contour { transition: stroke-opacity 150ms ease-out, fill-opacity 150ms ease-out; }
+.ile-zone:hover .ile-halo { opacity: 0.12; }
+.ile-zone:focus-visible .ile-contour { stroke: #f2f2ec; stroke-width: 2; stroke-opacity: 0.8; }
+.ile-halo { transition: opacity 200ms ease-out; }
 .ile-point { animation: ile-point 1.1s ease-in-out infinite; }
 @keyframes ile-point { 0%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
 .ile-zz { animation: ile-zz 2.6s ease-in-out infinite; }
 @keyframes ile-zz { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.95; } }
+.ile-engrenage { transform-box: fill-box; transform-origin: center; animation: ile-tourne 3s linear infinite; }
+@keyframes ile-tourne { to { transform: rotate(360deg); } }
+.ile-phare { animation: ile-phare 3s ease-in-out infinite; }
+@keyframes ile-phare { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.55; } }
 .ile-balise { animation: ile-balise 2.4s ease-in-out infinite; }
 @keyframes ile-balise { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 @media (prefers-reduced-motion: reduce) {
-  .ile-point, .ile-zz, .ile-balise { animation: none; }
+  .ile-point, .ile-zz, .ile-engrenage { transform-box: fill-box; transform-origin: center; animation: ile-tourne 3s linear infinite; }
+@keyframes ile-tourne { to { transform: rotate(360deg); } }
+.ile-phare { animation: ile-phare 3s ease-in-out infinite; }
+@keyframes ile-phare { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.55; } }
+.ile-balise { animation: none; }
   .ile-impulsion { display: none; }
 }
 `;

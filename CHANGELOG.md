@@ -2,6 +2,12 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (19 h 40) : îles des agents toujours vivantes et interactives (Maxim Duprat, avec Claude)
+
+- Les données circulent en permanence entre chaque île et la tour (plus vite quand l'agent agit ou attend une décision) ; la balise de la tour pulse.
+- Chaque personnage montre une activité : il tape quand l'agent est publié, un engrenage tourne quand il est en construction, un losange violet compte les décisions qui t'attendent.
+- Survol d'une île : une carte avec l'état, les tests et la dernière action. Clic : un halo sur l'île et la fiche de l'agent sous la scène (version, tests, dernière action, à valider, liens vers le studio et le journal).
+
 ## 10 décembre 2026 (19 h 45) : les îles des agents reprennent l'illustration choisie (Maxim Duprat, avec Claude)
 
 - `crm/public/iles-agents.jpg` : l'illustration des quatre îles et de la tour de contrôle, nettoyée de ses textes.
