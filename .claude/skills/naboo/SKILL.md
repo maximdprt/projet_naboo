@@ -70,7 +70,7 @@ Nos hypothèses, pas des faits publics (`references/growth/pari.md`, commande `p
 
 - Le CAC 40 et le S&P 500 comptent **540 entreprises**. Naboo en aurait un quart : 135. Il reste **405 cibles** (et non 430).
 - Le quart est sourcé pour le CAC 40 seulement (un quart sous contrat exclusif). Pour le S&P 500, on connaît sept clients : c'est notre hypothèse.
-- Objectif ×10 : de 17 millions d'euros (2025) à **170 millions d'euros**, vers 2028.
+- Objectif ×10 : de 17 millions d'euros (2025) à **170 millions d'euros**, en 2027.
 - Si tout vient des 405 cibles : environ **378 000 euros** de chiffre d'affaires par groupe gagné et par an, soit 2,5 millions d'euros de volume.
 - Modèle « une entreprise = un pays » : un groupe (`groups`), une entité par pays (`entities`), des contacts décideurs (`contacts.is_decision_maker`),
   un seul responsable de la relation par groupe (règle de Malt).

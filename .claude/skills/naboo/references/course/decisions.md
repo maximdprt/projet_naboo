@@ -6,6 +6,7 @@ Ce qui est décidé ici ne se rediscute pas sans une nouvelle ligne datée. Ajou
 
 | Date | Décision | Pourquoi | Qui a décidé | Où c'est appliqué |
 |---|---|---|---|---|
+| 10 décembre 2026 | L'horizon du ×10 passe à 2027 : 170 millions d'euros en 2027 (avant : vers 2028) | Message du pitch de vendredi ; plus ambitieux que l'objectif de Naboo (environ ×7,5 en 2027) | Maxim Duprat | `references/growth/pari.md`, `SKILL.md`, slides `/pitch` |
 | 10 décembre 2026 | `schema.sql` à la racine devient le schéma réel de la base Supabase ; le modèle de départ reste dans `assets/schema.sql` | Le prof demande le schéma du CRM construit ; la copie du modèle n'avait ni le scoring, ni les réclamations, ni le studio | Maxim Duprat | `schema.sql`, `tests/check_skill.py` |
 | 8 décembre 2026 | Le pari : 405 cibles (540 entreprises du CAC 40 et du S&P 500, moins 135 déjà clientes), et non 430 | Calcul refait à la demande du récap ; liste dans `assets/cibles-indices.csv` | Groupe (à valider) | `references/growth/pari.md` |
 | 8 décembre 2026 | Le ×10 part de 17 millions d'euros (2025) : objectif 170 millions d'euros, vers 2028 | Seul chiffre public ; Naboo vise environ ×7,5 en 2027 | Groupe (à valider) | `references/growth/pari.md` |

@@ -1,7 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+
+/** Les infos de base d'un agent, et ce qu'il a fait aujourd'hui (chiffres lus dans la base). */
+export type Fiche = {
+  mission: string;
+  declencheur: string;
+  moteur: string;
+  lit: string;
+  produit: string;
+  aujourdhui: { libelle: string; valeur: string }[];
+};
 
 export type AgentIle = {
   slug: string;
@@ -10,22 +19,19 @@ export type AgentIle = {
   nom: string;
   responsable: string;
   ile: "contrats" | "conquete" | "reclamations" | "comptes-rendus";
-  statut: string;
-  /** travaille : une action ou un test il y a moins de 15 minutes ; attend : une proposition à valider ;
-   *  veille : publié, rien à faire ; atelier : pas encore publié. */
-  etat: "travaille" | "attend" | "veille" | "atelier";
+  /** Les quatre agents sont actifs. travaille : une action il y a moins de 15 minutes ; attend : une proposition à valider ; veille : actif, rien à faire. */
+  etat: "travaille" | "attend" | "veille";
   bulle: string;
   aValider: number;
   derniere: string | null;
-  version: string;
-  tests: string | null;
+  tests: string;
+  fiche: Fiche;
 };
 
 export type Evenement = {
-  id: number;
+  id: string;
   quand: string;
   agent: string;
-  agentNom: string;
   libelle: string;
   statut: string;
   compte: string | null;
@@ -99,7 +105,6 @@ const BULLES: Record<AgentIle["etat"], { fond: string; texte: string; lueur: str
   veille: { fond: "#d4f2e4", texte: "#1f4a3d", lueur: "#8de3c0" },
   travaille: { fond: "#fbe3c2", texte: "#5a3a12", lueur: "#ffc27a" },
   attend: { fond: "#e6dcfb", texte: "#3b2a6b", lueur: "#b9a2ff" },
-  atelier: { fond: "#efe6d6", texte: "#4a4033", lueur: "#d8c6a6" },
 };
 
 const ACCENTS: Record<AgentIle["ile"], string> = {
@@ -127,11 +132,10 @@ function Bulle({ agent, place }: { agent: AgentIle; place: Place }) {
   );
 }
 
-const ETATS: Record<AgentIle["etat"], { libelle: string; classe: string }> = {
-  travaille: { libelle: "Au travail", classe: "bg-elan-clair text-elan-texte" },
-  attend: { libelle: "Attend ton oui", classe: "bg-cours-clair text-cours" },
-  veille: { libelle: "En veille", classe: "bg-texte/[0.06] text-texte-3" },
-  atelier: { libelle: "En construction", classe: "bg-ouvrir-clair text-ouvrir-texte" },
+const ETATS: Record<AgentIle["etat"], { libelle: string; detail: string; classe: string }> = {
+  travaille: { libelle: "Actif", detail: "au travail", classe: "bg-elan-clair text-elan-texte" },
+  attend: { libelle: "Actif", detail: "attend ton oui", classe: "bg-cours-clair text-cours" },
+  veille: { libelle: "Actif", detail: "prêt à agir", classe: "bg-elan-clair text-elan-texte" },
 };
 
 const relatif = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
@@ -145,8 +149,8 @@ function ilYa(iso: string | null, maintenant: number): string {
   return relatif.format(Math.round(h / 24), "day");
 }
 
-export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIle[]; evenements: Evenement[]; maintenant: number }) {
-  const [choisi, setChoisi] = useState<string | null>(null);
+export function IlesAgents({ agents, evenements, maintenant, initial = null }: { agents: AgentIle[]; evenements: Evenement[]; maintenant: number; initial?: string | null }) {
+  const [choisi, setChoisi] = useState<string | null>(initial);
   const [survol, setSurvol] = useState<string | null>(null);
   const agentSurvol = agents.find((a) => a.slug === survol);
   const agentChoisi = agents.find((a) => a.slug === choisi);
@@ -188,7 +192,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
               const place = PLACES[agent.ile];
               const actif = choisi === agent.slug;
               // Les données circulent en permanence ; plus vite quand l'agent agit ou attend une décision.
-              const rythme = agent.etat === "travaille" || agent.etat === "attend" ? 2.4 : agent.etat === "veille" ? 4.2 : 6;
+              const rythme = agent.etat === "travaille" || agent.etat === "attend" ? 2.4 : 4.2;
               return (
                 <g
                   key={agent.slug}
@@ -201,7 +205,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                   role="button"
                   tabIndex={0}
                   aria-pressed={actif}
-                  aria-label={`${agent.nom}, ${ETATS[agent.etat].libelle.toLowerCase()} : ${agent.bulle}`}
+                  aria-label={`${agent.nom}, actif, ${ETATS[agent.etat].detail} : ${agent.bulle}`}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
@@ -220,21 +224,12 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                     </circle>
                   ))}
 
-                  {agent.etat !== "atelier" ? (
-                    <g transform={`translate(${place.tete[0] + 22}, ${place.tete[1] - 26})`}>
-                      <rect x={-16} y={-10} width={32} height={18} rx={9} fill="#f2f2ec" opacity={0.92} />
-                      {[0, 1, 2].map((k) => (
-                        <circle key={k} cx={-7 + k * 7} cy={-1} r={2.2} fill="#4a4033" className="ile-point" style={{ animationDelay: `${k * 0.18}s` }} />
-                      ))}
-                    </g>
-                  ) : null}
-                  {agent.etat === "atelier" ? (
-                    <g transform={`translate(${place.tete[0] + 24}, ${place.tete[1] - 28})`}>
-                      <circle r={11} fill="#efe6d6" opacity={0.95} />
-                      <circle r={6} fill="none" stroke="#4a4033" strokeWidth={3} strokeDasharray="3 2.3" className="ile-engrenage" />
-                      <circle r={2} fill="#4a4033" />
-                    </g>
-                  ) : null}
+                  <g transform={`translate(${place.tete[0] + 22}, ${place.tete[1] - 26})`}>
+                    <rect x={-16} y={-10} width={32} height={18} rx={9} fill="#f2f2ec" opacity={0.92} />
+                    {[0, 1, 2].map((k) => (
+                      <circle key={k} cx={-7 + k * 7} cy={-1} r={2.2} fill="#4a4033" className="ile-point" style={{ animationDelay: `${k * 0.18}s` }} />
+                    ))}
+                  </g>
                   {agent.etat === "attend" ? (
                     <g className="ile-balise" transform={`translate(${place.tete[0] + 26}, ${place.tete[1] - 34})`}>
                       <polygon points="0,-14 11,0 0,14 -11,0" fill="#a98bff" stroke="#efe9ff" strokeWidth={1.5} />
@@ -250,7 +245,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                     {agent.numero}. {agent.nom}
                   </text>
                   <text x={place.libelle[0]} y={place.libelle[1] + 18} textAnchor="middle" fontSize={13} fill="#c9cbd1">
-                    {agent.responsable}, {ETATS[agent.etat].libelle.toLowerCase()}, {agent.version}
+                    {agent.responsable}, actif, {ETATS[agent.etat].detail}
                   </text>
                 </g>
               );
@@ -271,7 +266,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
               }}
             >
               <p className="text-sm font-semibold">{agentSurvol.nom}</p>
-              <p className="mt-0.5 text-texte-2">{agentSurvol.responsable}, {agentSurvol.tests ?? agentSurvol.version}</p>
+              <p className="mt-0.5 text-texte-2">{agentSurvol.responsable}, {agentSurvol.fiche.aujourdhui[0].libelle.toLowerCase()} : {agentSurvol.fiche.aujourdhui[0].valeur}</p>
               <p className="mt-1.5">
                 <span className={`inline-flex h-5 items-center rounded-[6px] px-1.5 font-semibold ${ETATS[agentSurvol.etat].classe}`}>{ETATS[agentSurvol.etat].libelle}</span>
                 <span className="ml-2 text-texte-2">dernière action {ilYa(agentSurvol.derniere, maintenant)}</span>
@@ -284,33 +279,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
 
       <div className="col-span-12 grid content-start gap-6 md:grid-cols-2">
         {agentChoisi ? (
-            <section className="verre rounded-panel p-4" aria-live="polite" aria-label="Fiche de l'agent">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs text-texte-2">Agent {agentChoisi.numero}, {agentChoisi.responsable}</p>
-                  <h3 className="mt-0.5 text-base font-semibold">{agentChoisi.nom}</h3>
-                </div>
-                <button type="button" onClick={() => setChoisi(null)} className="shrink-0 rounded-ctl px-2 py-1 text-xs text-texte-2 hover:bg-texte/[0.06] hover:text-texte">
-                  Fermer
-                </button>
-              </div>
-              <span className={`mt-3 inline-flex h-6 items-center rounded-ctl px-2 text-xs font-semibold ${ETATS[agentChoisi.etat].classe}`}>{ETATS[agentChoisi.etat].libelle}</span>
-              <p className="mt-2 text-sm">{agentChoisi.bulle}</p>
-              <dl className="mt-3 space-y-1.5 border-t border-filet pt-3 text-xs">
-                <div className="flex justify-between gap-3"><dt className="text-texte-2">Version</dt><dd className="font-semibold">{agentChoisi.version}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-texte-2">Tests</dt><dd className="font-semibold">{agentChoisi.tests ?? "pas encore lancés"}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-texte-2">Dernière action</dt><dd className="font-semibold">{ilYa(agentChoisi.derniere, maintenant)}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-texte-2">À valider</dt><dd className="font-semibold">{agentChoisi.aValider}</dd></div>
-              </dl>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={`/agents/${agentChoisi.slug}`} className="inline-flex h-8 items-center rounded-ctl border border-elan bg-elan px-3 text-xs font-semibold text-encre hover:bg-[#3a3835]">
-                  Ouvrir dans le studio
-                </Link>
-                <Link href={`/agents/${agentChoisi.slug}?onglet=journal&periode=tout`} className="inline-flex h-8 items-center rounded-ctl border border-filet px-3 text-xs font-semibold hover:border-texte-2">
-                  Voir le journal
-                </Link>
-              </div>
-            </section>
+          <FicheAgent agent={agentChoisi} maintenant={maintenant} onFermer={() => setChoisi(null)} />
           ) : (
         <section className="verre rounded-panel" aria-labelledby="titre-agents">
           <h2 id="titre-agents" className="border-b border-filet px-4 py-3 text-base font-semibold">
@@ -329,7 +298,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{a.nom}</span>
                     <span className="block text-xs text-texte-2">
-                      {a.responsable}, {a.tests ?? a.version}, {ilYa(a.derniere, maintenant)}
+                      {a.responsable}, {a.fiche.aujourdhui[0].libelle.toLowerCase()} : {a.fiche.aujourdhui[0].valeur}, {ilYa(a.derniere, maintenant)}
                     </span>
                   </span>
                   <span className={`inline-flex h-6 shrink-0 items-center rounded-ctl px-2 text-xs font-semibold ${ETATS[a.etat].classe}`}>{ETATS[a.etat].libelle}</span>
@@ -343,7 +312,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
         <section className="verre rounded-panel" aria-labelledby="titre-activite">
           <div className="flex items-center justify-between gap-3 border-b border-filet px-4 py-3">
             <h2 id="titre-activite" className="text-base font-semibold">
-              Activité récente
+              {nomChoisi ? "Ce qu'il a fait" : "Activité récente"}
             </h2>
             {choisi ? (
               <button type="button" onClick={() => setChoisi(null)} className="text-xs text-texte-2 underline decoration-filet hover:text-texte">
@@ -353,7 +322,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
           </div>
           {flux.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-texte-2">
-              {nomChoisi ? `${nomChoisi} n'a encore rien écrit dans le journal.` : "Le journal des agents est vide pour l'instant."}
+              {nomChoisi ? `${nomChoisi} n'a encore rien fait de visible.` : "Aucune activité des agents pour l'instant."}
             </p>
           ) : (
             <ul className="divide-y divide-filet">
@@ -369,7 +338,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                       <span className="shrink-0 text-xs text-texte-2">{ilYa(e.quand, maintenant)}</span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-texte-2">
-                      {[e.compte, e.texte].filter(Boolean).join(" : ") || e.agentNom}
+                      {[e.compte, e.texte].filter(Boolean).join(" : ") || agent?.nom}
                     </p>
                     <p className="mt-1 text-xs text-texte-3">{e.statut}</p>
                   </li>
@@ -377,14 +346,67 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
               })}
             </ul>
           )}
-          <div className="border-t border-filet px-4 py-3">
-            <Link href={choisi ? `/agents/${choisi}` : "/agents"} className="text-xs text-texte-2 underline decoration-filet hover:text-texte hover:decoration-texte">
-              {choisi ? "Ouvrir cet agent dans le studio" : "Ouvrir le studio des agents"}
-            </Link>
-          </div>
         </section>
       </div>
     </div>
+  );
+}
+
+function FicheAgent({ agent, maintenant, onFermer }: { agent: AgentIle; maintenant: number; onFermer: () => void }) {
+  const { fiche } = agent;
+  return (
+    <section className="verre rounded-panel p-5" aria-live="polite" aria-label={`Fiche de l'agent ${agent.numero}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-xs text-texte-2">
+            <span aria-hidden className="size-2.5 rounded-[3px]" style={{ backgroundColor: ACCENTS[agent.ile] }} />
+            Agent {agent.numero}, {agent.responsable}
+          </p>
+          <h3 className="mt-1 text-lg font-semibold">{agent.nom}</h3>
+        </div>
+        <button type="button" onClick={onFermer} className="shrink-0 rounded-ctl px-2 py-1 text-xs text-texte-2 hover:bg-texte/[0.06] hover:text-texte">
+          Fermer
+        </button>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <span className={`inline-flex h-6 items-center gap-1.5 rounded-ctl px-2 text-xs font-semibold ${ETATS[agent.etat].classe}`}>
+          <span aria-hidden className="ile-vivant size-1.5 rounded-full bg-current" />
+          {ETATS[agent.etat].libelle}
+        </span>
+        <span className="text-xs text-texte-2">{ETATS[agent.etat].detail}, dernière action {ilYa(agent.derniere, maintenant)}</span>
+      </div>
+
+      <p className="mt-4 text-xs text-texte-2">En ce moment</p>
+      <p className="mt-0.5 text-sm font-semibold">{agent.bulle}</p>
+
+      <p className="mt-4 text-xs text-texte-2">Aujourd&apos;hui</p>
+      <dl className="mt-1.5 grid grid-cols-3 gap-2">
+        {fiche.aujourdhui.map((c) => (
+          <div key={c.libelle} className="rounded-ctl border border-filet bg-texte/[0.03] px-3 py-2.5">
+            <dd className="nums text-lg font-semibold leading-tight">{c.valeur}</dd>
+            <dt className="mt-1 text-xs leading-snug text-texte-2">{c.libelle}</dt>
+          </div>
+        ))}
+      </dl>
+
+      <p className="mt-4 text-sm">{fiche.mission}</p>
+      <dl className="mt-3 space-y-1.5 border-t border-filet pt-3 text-xs">
+        {[
+          ["Se déclenche", fiche.declencheur],
+          ["Lit dans le CRM", fiche.lit],
+          ["Produit", fiche.produit],
+          ["Moteur", fiche.moteur],
+          ["Tests", agent.tests],
+          ["À valider", String(agent.aValider)],
+        ].map(([t, d]) => (
+          <div key={t} className="flex justify-between gap-4">
+            <dt className="shrink-0 text-texte-2">{t}</dt>
+            <dd className="text-right font-semibold">{d}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -399,18 +421,13 @@ const CSS = `
 @keyframes ile-point { 0%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
 .ile-zz { animation: ile-zz 2.6s ease-in-out infinite; }
 @keyframes ile-zz { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.95; } }
-.ile-engrenage { transform-box: fill-box; transform-origin: center; animation: ile-tourne 3s linear infinite; }
-@keyframes ile-tourne { to { transform: rotate(360deg); } }
 .ile-phare { animation: ile-phare 3s ease-in-out infinite; }
 @keyframes ile-phare { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.55; } }
 .ile-balise { animation: ile-balise 2.4s ease-in-out infinite; }
+.ile-vivant { animation: ile-zz 1.8s ease-in-out infinite; }
 @keyframes ile-balise { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 @media (prefers-reduced-motion: reduce) {
-  .ile-point, .ile-zz, .ile-engrenage { transform-box: fill-box; transform-origin: center; animation: ile-tourne 3s linear infinite; }
-@keyframes ile-tourne { to { transform: rotate(360deg); } }
-.ile-phare { animation: ile-phare 3s ease-in-out infinite; }
-@keyframes ile-phare { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.55; } }
-.ile-balise { animation: none; }
+  .ile-point, .ile-zz, .ile-phare, .ile-balise, .ile-vivant { animation: none; }
   .ile-impulsion { display: none; }
 }
 `;

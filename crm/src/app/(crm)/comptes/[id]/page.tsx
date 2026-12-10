@@ -183,7 +183,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
           <section aria-labelledby="agent-activation" className="p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 id="agent-activation" className="text-sm font-semibold">Activation des contrats</h3>
-              <LienAgent href="/agents/activation-des-contrats">Ouvrir l&apos;agent 1</LienAgent>
+              <LienAgent href="/iles?agent=activation-des-contrats">Voir l&apos;agent 1</LienAgent>
             </div>
             {activation ? (
               <>
@@ -210,7 +210,7 @@ export default async function PageFicheCompte({ params, searchParams }: PageProp
           <section aria-labelledby="agent-compte-rendu" className="p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 id="agent-compte-rendu" className="text-sm font-semibold">Compte rendu et relances</h3>
-              <LienAgent href="/agents/compte-rendu">Ouvrir l&apos;agent 4</LienAgent>
+              <LienAgent href="/iles?agent=compte-rendu">Voir l&apos;agent 4</LienAgent>
             </div>
             {dormants.length === 0 ? (
               <p className="mt-2 text-sm">Aucun deal ouvert de ce compte ne dort depuis plus de {SEUIL_DORMANT_JOURS} jours.</p>

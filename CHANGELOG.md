@@ -2,6 +2,42 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (23 h 30) : slide 1 à trois mots clés (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : la slide 1 ne montre que « Projet Naboo », les quatre prénoms et trois mots clés : notre pari, notre métrique, ce qu'on a construit. Pas de bas de page sur cette slide. Le détail reste dans le script (touche N).
+
+## 10 décembre 2026 (23 h 20) : slide d'introduction réduite aux chiffres clés (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : la slide 1 ne garde que le titre, l'équipe, trois chiffres clés (15 %, de 17 à 170 millions d'euros, 405 groupes) et les quatre fuites, une par agent. Le détail reste dans le script (touche N).
+
+## 10 décembre 2026 (23 h 10) : slide d'introduction reprise du README (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : la slide 1 suit le début du README : titre, équipe, Naboo et ses 15 %, le pari de 17 à 170 millions d'euros avec les 405 groupes, ce qu'on a construit, la métrique et ses quatre fuites, une par agent. Script de la slide aligné.
+
+## 10 décembre 2026 (22 h 55) : pitch de 6 minutes en 7 slides (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : le deck passe à 7 slides : introduction (Naboo, 15 %, ×10 en 2027, 405 groupes, le problème), une slide par agent avec sa capture n8n, le scoring, la démo. Script d'environ 3 minutes, plus la démo.
+
+## 10 décembre 2026 (22 h 40) : captures des workflows dans les slides (Maxim Duprat, avec Claude)
+
+- `crm/public/pitch/` : les captures de n8n des agents 1, 2, 3 et 4 et du scoring remplacent les schémas.
+- Slides : l'agent 2 a deux workflows (récupérer et répondre, puis noter les leads), suivis du barème. 16 slides. Mise en page adaptée à la forme de chaque capture ; touche Z pour voir le workflow en grand.
+- `agents/workflows/scoring-des-leads.json` : export du workflow de scoring. Son code est identique à `agents/scoring/scoring-leads.js` (15 tests).
+
+## 10 décembre 2026 (22 h 10) : slides du pitch en Next.js, ×10 en 2027 (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : le deck de vendredi dans le CRM, à l'adresse `/pitch`. 15 slides 16:9, flèches pour avancer, N pour le script, S pour les sources, F pour le plein écran, Ctrl+P pour le PDF (une slide par page). Tout le texte est dans `contenu.ts`. Polices Archivo et Hanken Grotesk en fichiers locaux (licence OFL).
+- `crm/public/pitch/agent-1.svg` à `agent-4.svg` : schémas des workflows, à remplacer par les captures de n8n.
+- `/pitch` est lisible sans connexion (aucune donnée du CRM). `next.config.ts` : plus de pastille de développement à l'écran.
+- `SKILL.md` et `references/growth/pari.md` : l'horizon du ×10 passe de « vers 2028 » à **2027** (décision du groupe). Ligne ajoutée dans `references/course/decisions.md`.
+
+## 10 décembre 2026 (21 h 40) : le CRM garde les îles, sans le studio (Maxim Duprat, avec Claude)
+
+- Navigation : l'onglet « Studio des agents » est retiré. Ses adresses (`/agents`, `/agents/…`) mènent aux îles ; le code du studio reste dans `crm/src/app/(crm)/agents`.
+- Îles des agents : les quatre agents s'affichent « Actif ». Un clic sur une île ouvre la fiche de l'agent : ce qu'il fait en ce moment, trois chiffres du jour lus dans la base, sa mission, son déclencheur, ce qu'il lit, ce qu'il produit, son moteur et ses tests.
+- Le fil d'activité réunit le journal `agent_actions`, les premières réponses de l'agent 2 (`leads`) et les réclamations traitées par l'agent 3 (`support_tickets`).
+- Accueil, fiche compte et propositions : les liens vers le studio mènent à l'île de l'agent.
+
 ## 10 décembre 2026 (20 h 50) : essai des quatre agents sur des données fictives (Maxim Duprat, avec Claude)
 
 - `tests/essai-agents/` : essai relançable (`node tests/essai-agents/essai.mjs`) sur les 100 leads fictifs du CSV, 8 réclamations, 2 groupes sous contrat et une note de rendez-vous. Résultats dans le README du dossier.

@@ -57,10 +57,10 @@ en allant chercher les trois quarts restants, pays par pays.
 | Rythme 2026 estimé | environ 35 millions d'euros (`references/business/unit-economics.md`) | — | encore ×4,9 pour atteindre 170 millions d'euros | [H] |
 
 - **Point de départ retenu : 17 millions d'euros en 2025.** C'est le seul chiffre public.
-- Horizon proposé : **2028** [H].
-- Pourquoi 2028 : Naboo vise 1 milliard de dollars de volume en 2027 [15], soit environ 850 millions d'euros.
+- Horizon retenu : **2027** [H], décidé par le groupe le 10 décembre 2026 (avant : 2028).
+- C'est plus ambitieux que l'objectif de Naboo : Naboo vise 1 milliard de dollars de volume en 2027 [15], soit environ 850 millions d'euros.
   Avec 15 % de commission, cela fait environ 127 millions d'euros de chiffre d'affaires, soit ×7,5.
-  Le ×10 arrive donc environ un an plus tard.
+  Notre ×10 en 2027 demande donc environ 43 millions d'euros de plus que l'objectif de Naboo : c'est la part du pari portée par les 405 cibles.
 - Il faut 1,02 milliard d'euros de volume réservé en plus pour créer 153 millions d'euros de chiffre d'affaires.
 
 ## 4. Combien par compte groupe et par pays

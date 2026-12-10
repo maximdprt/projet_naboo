@@ -1,0 +1,355 @@
+{
+  "name": "Scoring des leads Naboo",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "29876612-97d9-4e9c-ac4a-fcb5c34f76f6",
+      "name": "Lancement manuel",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "c5d23d42-0cd1-4f6f-8119-56becd400054",
+      "name": "Chaque jour à 6 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "returnAll": true
+      },
+      "id": "625ae625-14ec-48d1-9ebe-d174766fd320",
+      "name": "Récupérer les leads",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        240,
+        208
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGsaace3rLOgeN9G",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "scoring_rules",
+        "returnAll": true
+      },
+      "id": "20950f7f-1908-4d1e-a9b6-213e58aa8f85",
+      "name": "Lire le barème",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        464,
+        208
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGsaace3rLOgeN9G",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Scoring des leads de Naboo : le calcul utilisé par le workflow n8n (nœuds « Préparer les leads à scorer » et « Calculer le score »).\n//\n// Le barème est celui de la section « Le scoring des leads » du README :\n//   FIT (100)    : poste 35 + taille du groupe 25 + CAC 40 ou S&P 500 15 + secteur 10 + multinational 15 ; pays non couvert moins 20 ;\n//                  email personnel = fit plafonné à 40.\n//   INTENT (100) : source 50 + fraîcheur 25 + comité d'achat 15 + engagement 10.\n//   Cases (seuil 60) : P1 fit et intent ; P2 fit seul ; P3 intent seul ; P4 aucun, ou doublon.\n// Les points des postes, des secteurs et des sources viennent de la table scoring_rules (lue par le workflow).\n// Les autres paliers sont ici. Gemini ne compte aucun point : il classe le poste, le secteur et la source dans les listes de scoring_rules.\n// Si tu changes un palier, change-le aussi dans le README et dans scoring-leads.test.js.\n\nconst SEUIL = 60;\nconst PLAFOND_EMAIL_PERSONNEL = 40;\nconst PAYS_COUVERTS = ['FR', 'GB', 'DE', 'ES', 'IT', 'PT', 'BE', 'NL', 'CH', 'IE', 'US', 'CA'];\nconst DOMAINES_PERSONNELS = ['gmail.com', 'yahoo.fr', 'yahoo.com', 'hotmail.com', 'hotmail.fr', 'outlook.com', 'outlook.fr',\n  'icloud.com', 'orange.fr', 'free.fr', 'laposte.net', 'live.fr', 'live.com', 'wanadoo.fr', 'sfr.fr', 'protonmail.com', 'aol.com', 'gmx.fr'];\nconst CASES = {\n  P1: 'À appeler cette semaine',\n  P2: 'À nurturer',\n  P3: 'Piège : ne pas courir après',\n  P4: 'Ne pas contacter',\n};\n\nconst minuscule = (v) => String(v ?? '').trim().toLowerCase();\nconst nombre = (n) => String(Math.round(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\n\nfunction pointsTaille(employes) {\n  if (employes === null || employes === undefined || employes === '') return 0;\n  const n = Number(employes);\n  if (n >= 150000) return 25;\n  if (n >= 75000) return 20;\n  if (n >= 30000) return 12;\n  return 4;\n}\n\nfunction pointsFraicheur(heures) {\n  if (heures < 24) return 25;\n  if (heures < 72) return 15;\n  if (heures < 168) return 8;\n  return 0;\n}\n\nfunction emailValide(email) {\n  return /^[a-z0-9._%+-]+@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}$/i.test(String(email ?? ''));\n}\n\nfunction emailPersonnel(email) {\n  return emailValide(email) && DOMAINES_PERSONNELS.includes(minuscule(String(email).split('@')[1]));\n}\n\n// Le barème de scoring_rules, rangé par catégorie : { job_title: { 'head of people': { points, label } }, source: {…}, industry: {…} }\nfunction rangerBareme(lignes) {\n  const bareme = { job_title: {}, source: {}, industry: {} };\n  for (const l of lignes) {\n    if (bareme[l.category]) bareme[l.category][minuscule(l.value)] = { points: Number(l.points), label: l.label ?? '' };\n  }\n  return bareme;\n}\n\n// Le contexte d'un lead, calculé sur tous les leads : collègues de la même entreprise, pays du groupe, doublon.\nfunction contexteDuLead(lead, tousLesLeads) {\n  const entreprise = minuscule(lead.company_name);\n  const memeEntreprise = tousLesLeads.filter((o) => entreprise && minuscule(o.company_name) === entreprise);\n  // Un lead marqué « doublon » dans data_issues (au tri) est toujours le doublon ; sinon, le plus ancien est l'original.\n  const marque = (l) => minuscule(l.data_issues).startsWith('doublon');\n  const memeContact = (a, b) => (a.phone && b.phone === a.phone) || (a.email && minuscule(b.email) === minuscule(a.email));\n  const estDoublonDe = (l) => memeEntreprise\n    .filter((o) => Number(o.lead_id) !== Number(l.lead_id) && !marque(o) && memeContact(l, o)\n      && (marque(l) || Number(o.lead_id) < Number(l.lead_id)))\n    .sort((a, b) => Number(a.lead_id) - Number(b.lead_id))[0] ?? null;\n  const original = estDoublonDe(lead);\n  const nonDoublons = memeEntreprise.filter((o) => !marque(o) && !estDoublonDe(o));\n  const collegues = nonDoublons.filter((o) => Number(o.lead_id) !== Number(lead.lead_id)\n    && o.status !== 'perdu'\n    && !(original && Number(o.lead_id) === Number(original.lead_id))\n    && !(lead.phone && o.phone === lead.phone));\n  const pays = new Set(nonDoublons.map((o) => o.subsidiary_country || o.country).filter(Boolean));\n  const region = lead.subsidiary_country || lead.country;\n  if (region) pays.add(region);\n  return {\n    est_doublon: Boolean(original) || marque(lead),\n    doublon_de: original ? Number(original.lead_id) : null,\n    doublon_nom: original ? `${original.first_name ?? ''} ${original.last_name ?? ''}`.trim() : null,\n    collegues: collegues.map((o) => `${o.first_name ?? ''} ${o.last_name ?? ''}`.trim() + (o.job_title ? ` (${o.job_title})` : '')),\n    pays_du_groupe: [...pays].sort(),\n  };\n}\n\n// Quels leads scorer : ceux sans note, plus leurs collègues (le comité d'achat a changé) ; ou tous (passage quotidien).\nfunction leadsAScorer(tousLesLeads, tout) {\n  if (tout) return tousLesLeads;\n  const aScorer = tousLesLeads.filter((l) => l.lead_score === null || l.lead_score === undefined);\n  const entreprises = new Set(aScorer.map((l) => minuscule(l.company_name)).filter(Boolean));\n  return tousLesLeads.filter((l) => aScorer.includes(l) || entreprises.has(minuscule(l.company_name)));\n}\n\n// La requête envoyée à Gemini : il classe, il ne compte pas. Sortie structurée avec des listes fermées.\nfunction requeteGemini(lead, bareme) {\n  const postes = Object.keys(bareme.job_title);\n  const secteurs = Object.keys(bareme.industry);\n  const sources = Object.keys(bareme.source);\n  const consigne = [\n    'Tu qualifies un lead pour Naboo, plateforme qui organise les séminaires et événements des grands groupes.',\n    'Tu ne calcules aucun score. Tu classes seulement ce lead dans les listes fournies.',\n    '1. poste_reference : le poste de la liste qui correspond le mieux au rôle réel de la personne dans l\\'organisation des séminaires (même sens, même niveau, quelle que soit la langue). « aucun » si aucun poste ne correspond ou si le poste est inconnu.',\n    '2. secteur : le secteur de l\\'entreprise, d\\'après son nom et ce que tu sais d\\'elle. « inconnu » si tu n\\'es pas sûr.',\n    '3. source_reference : la source de la liste qui correspond à la source indiquée. « inconnue » si elle est vide ou ne correspond à rien.',\n    '4. email_personnel : vrai si l\\'email est une adresse personnelle (messagerie grand public) et non celle de l\\'entreprise.',\n    '5. analyse : une phrase en français, factuelle, sur ce qui rend ce lead intéressant ou non pour un contrat multinational. N\\'invente aucun chiffre.',\n  ].join('\\n');\n  const fiche = {\n    poste: lead.job_title ?? null,\n    entreprise: lead.company_name ?? null,\n    email: lead.email ?? null,\n    source: lead.source ?? null,\n    pays_du_siege: lead.country ?? null,\n    pays_de_la_filiale: lead.subsidiary_country ?? null,\n    effectif: lead.employees ?? null,\n    indice: lead.stock_index ?? null,\n  };\n  return {\n    systemInstruction: { parts: [{ text: consigne }] },\n    contents: [{ role: 'user', parts: [{ text: 'Lead à classer :\\n' + JSON.stringify(fiche, null, 2) }] }],\n    generationConfig: {\n      temperature: 0,\n      responseMimeType: 'application/json',\n      responseSchema: {\n        type: 'OBJECT',\n        properties: {\n          poste_reference: { type: 'STRING', enum: [...postes, 'aucun'] },\n          secteur: { type: 'STRING', enum: [...secteurs, 'inconnu'] },\n          source_reference: { type: 'STRING', enum: [...sources, 'inconnue'] },\n          email_personnel: { type: 'BOOLEAN' },\n          analyse: { type: 'STRING' },\n        },\n        required: ['poste_reference', 'secteur', 'source_reference', 'email_personnel', 'analyse'],\n        propertyOrdering: ['poste_reference', 'secteur', 'source_reference', 'email_personnel', 'analyse'],\n      },\n    },\n  };\n}\n\n// Lit la réponse de Gemini ; renvoie null si elle est absente ou illisible (le score est alors calculé sans elle).\nfunction lireReponseGemini(reponse) {\n  try {\n    const texte = reponse?.candidates?.[0]?.content?.parts?.[0]?.text;\n    return texte ? JSON.parse(texte) : null;\n  } catch {\n    return null;\n  }\n}\n\n// Le calcul : renvoie ce que le workflow écrit dans leads (lead_score, priority, score_reason).\nfunction calculerScore(lead, contexte, classification, bareme, maintenant = new Date()) {\n  const c = classification ?? {};\n  const detailFit = [];\n  const detailIntent = [];\n  let fit = 0;\n  let intent = 0;\n\n  // Poste (35) : correspondance exacte dans scoring_rules, sinon le poste de référence choisi par Gemini\n  const posteExact = bareme.job_title[minuscule(lead.job_title)];\n  const posteGemini = bareme.job_title[minuscule(c.poste_reference)];\n  const poste = posteExact ?? posteGemini ?? null;\n  const ptsPoste = poste ? poste.points : 0;\n  fit += ptsPoste;\n  detailFit.push(`poste ${lead.job_title ?? 'inconnu'}${!posteExact && posteGemini ? ` (classé « ${c.poste_reference} »)` : ''} +${ptsPoste}`);\n\n  // Taille du groupe (25)\n  const ptsTaille = pointsTaille(lead.employees);\n  fit += ptsTaille;\n  detailFit.push(`taille ${lead.employees ? nombre(lead.employees) + ' salariés' : 'inconnue'} +${ptsTaille}`);\n\n  // CAC 40 ou S&P 500 (15)\n  if (['CAC 40', 'S&P 500'].includes(lead.stock_index)) {\n    fit += 15;\n    detailFit.push(`${lead.stock_index} +15`);\n  }\n\n  // Secteur (10) : classé par Gemini parmi les secteurs de scoring_rules\n  const secteur = bareme.industry[minuscule(c.secteur)] ?? null;\n  const ptsSecteur = secteur ? secteur.points : 0;\n  fit += ptsSecteur;\n  detailFit.push(`secteur ${secteur ? c.secteur : 'inconnu'} +${ptsSecteur}`);\n\n  // Multinational (15) : contact en filiale 10, groupe vu dans plusieurs pays 5\n  let ptsMulti = lead.subsidiary_country ? 10 : 0;\n  if (contexte.pays_du_groupe.length > 1) ptsMulti += 5;\n  fit += ptsMulti;\n  if (ptsMulti > 0) {\n    const morceaux = [];\n    if (lead.subsidiary_country) morceaux.push(`filiale ${lead.subsidiary_country}`);\n    if (contexte.pays_du_groupe.length > 1) morceaux.push(`groupe vu en ${contexte.pays_du_groupe.join(', ')}`);\n    detailFit.push(`multinational (${morceaux.join(', ')}) +${ptsMulti}`);\n  }\n\n  // Pays non couvert (moins 20)\n  const region = lead.subsidiary_country || lead.country;\n  if (region && !PAYS_COUVERTS.includes(String(region).toUpperCase())) {\n    fit -= 20;\n    detailFit.push(`pays ${region} non couvert -20`);\n  }\n\n  fit = Math.max(0, Math.min(fit, 100));\n\n  // Email personnel : fit plafonné à 40\n  const personnel = emailPersonnel(lead.email) || c.email_personnel === true;\n  if (personnel && fit > PLAFOND_EMAIL_PERSONNEL) {\n    detailFit.push(`email personnel : plafonné à ${PLAFOND_EMAIL_PERSONNEL} (au lieu de ${fit})`);\n    fit = PLAFOND_EMAIL_PERSONNEL;\n  }\n\n  // Source (50) : correspondance exacte dans scoring_rules, sinon la source de référence choisie par Gemini\n  const sourceExacte = bareme.source[minuscule(lead.source)];\n  const sourceGemini = bareme.source[minuscule(c.source_reference)];\n  const source = sourceExacte ?? sourceGemini ?? null;\n  const ptsSource = source ? source.points : 0;\n  intent += ptsSource;\n  detailIntent.push(`source ${lead.source || 'manquante'} +${ptsSource}`);\n\n  // Fraîcheur (25)\n  const heures = (new Date(maintenant).getTime() - new Date(lead.created_at).getTime()) / 3600000;\n  const ptsFraicheur = pointsFraicheur(heures);\n  const jours = Math.floor(heures / 24);\n  intent += ptsFraicheur;\n  detailIntent.push(`reçu ${jours <= 0 ? 'aujourd\\'hui' : jours === 1 ? 'hier' : `il y a ${jours} jours`} +${ptsFraicheur}`);\n\n  // Comité d'achat (15) : une autre personne 10, deux ou plus 15\n  const nbCollegues = contexte.collegues.length;\n  const ptsComite = nbCollegues >= 2 ? 15 : nbCollegues === 1 ? 10 : 0;\n  intent += ptsComite;\n  if (ptsComite > 0) detailIntent.push(`comité d'achat (${contexte.collegues.join(', ')}) +${ptsComite}`);\n\n  // Engagement (10) : contacté 5, qualifié 10\n  const ptsEngagement = lead.status === 'qualifié' ? 10 : lead.status === 'contacté' ? 5 : 0;\n  intent += ptsEngagement;\n  if (ptsEngagement > 0) detailIntent.push(`${lead.status} +${ptsEngagement}`);\n\n  intent = Math.max(0, Math.min(intent, 100));\n\n  // Case\n  let priority;\n  if (contexte.est_doublon) priority = 'P4';\n  else if (fit >= SEUIL && intent >= SEUIL) priority = 'P1';\n  else if (fit >= SEUIL) priority = 'P2';\n  else if (intent >= SEUIL) priority = 'P3';\n  else priority = 'P4';\n\n  const leadScore = Math.round((fit + intent) / 2);\n\n  let raison;\n  if (contexte.est_doublon) {\n    raison = `${priority}, ${CASES[priority].toLowerCase()} : doublon`\n      + (contexte.doublon_de ? ` du lead ${contexte.doublon_de}${contexte.doublon_nom ? ` (${contexte.doublon_nom})` : ''}, même entreprise et même téléphone ou email` : ' signalé au tri')\n      + '. Traiter la fiche d\\'origine.';\n  } else {\n    raison = `${priority}, ${CASES[priority].toLowerCase()}. Fit ${fit}/100 : ${detailFit.join(' ; ')}. Intent ${intent}/100 : ${detailIntent.join(' ; ')}.`;\n    if (priority === 'P3' && personnel) raison += ' Identité à vérifier : demander une adresse professionnelle.';\n    if (c.analyse) raison += ` Analyse : ${String(c.analyse).trim().slice(0, 240)}`;\n    if (!classification) raison += ' (Classement Gemini indisponible : poste, secteur et source comptés sur correspondance exacte seulement.)';\n  }\n\n  return { lead_id: Number(lead.lead_id), lead_score: leadScore, priority, score_reason: raison };\n}\n\nif (typeof module !== 'undefined') {\n  module.exports = {\n    SEUIL, PLAFOND_EMAIL_PERSONNEL, PAYS_COUVERTS, DOMAINES_PERSONNELS, CASES,\n    pointsTaille, pointsFraicheur, emailValide, emailPersonnel, rangerBareme, contexteDuLead, leadsAScorer,\n    requeteGemini, lireReponseGemini, calculerScore,\n  };\n}\n\n// ---- Lignes du guide (9.6), avec les noms de ce workflow ----\n\nconst tousLesLeads = $('Récupérer les leads').all().map((i) => i.json);\nconst bareme = rangerBareme($('Lire le barème').all().map((i) => i.json));\n\n// Passage quotidien ou lancement à la main : tous les leads. Sinon : les leads sans note et leurs collègues.\nlet tout = false;\ntry { tout = $('Chaque jour à 6 h').isExecuted || $('Lancement manuel').isExecuted; } catch (e) { tout = false; }\n\nconst LIMITE = 150; // garde-fou sur le nombre d'appels à Gemini par passage\nreturn leadsAScorer(tousLesLeads, tout).slice(0, LIMITE).map((lead) => ({\n  json: { lead, contexte: contexteDuLead(lead, tousLesLeads), requete_gemini: requeteGemini(lead, bareme) },\n}));\n"
+      },
+      "id": "73872546-57cf-404f-8172-ef22b0b40024",
+      "name": "Préparer les leads à scorer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.requete_gemini.systemInstruction.parts[0].text }}\n\nRéponds uniquement avec des valeurs de ces listes fermées, recopiées à l'identique (minuscules et accents compris) :\n- poste_reference : {{ $json.requete_gemini.generationConfig.responseSchema.properties.poste_reference.enum.join(' | ') }}\n- secteur : {{ $json.requete_gemini.generationConfig.responseSchema.properties.secteur.enum.join(' | ') }}\n- source_reference : {{ $json.requete_gemini.generationConfig.responseSchema.properties.source_reference.enum.join(' | ') }}\n- email_personnel : true ou false\n- analyse : une phrase en français\n\n{{ $json.requete_gemini.contents[0].parts[0].text }}",
+        "hasOutputParser": true,
+        "batching": {
+          "batchSize": 8,
+          "delayBetweenBatches": 60000
+        }
+      },
+      "id": "f7cf00c6-a1ed-4e54-a606-82ffe51b3eae",
+      "name": "Analyser le lead (IA)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        928,
+        208
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "id": "8398199f-d5e8-49ff-b1cd-cbd83b51a7e3",
+      "name": "Google Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        864,
+        416
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "xfW9jS5spHCUdRZk",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"poste_reference\": {\n      \"type\": \"string\"\n    },\n    \"secteur\": {\n      \"type\": \"string\"\n    },\n    \"source_reference\": {\n      \"type\": \"string\"\n    },\n    \"email_personnel\": {\n      \"type\": \"boolean\"\n    },\n    \"analyse\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"poste_reference\",\n    \"secteur\",\n    \"source_reference\",\n    \"email_personnel\",\n    \"analyse\"\n  ]\n}"
+      },
+      "id": "657b28e1-d358-4402-a328-65bee607d02e",
+      "name": "Format de réponse",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        1056,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Scoring des leads de Naboo : le calcul utilisé par le workflow n8n (nœuds « Préparer les leads à scorer » et « Calculer le score »).\n//\n// Le barème est celui de la section « Le scoring des leads » du README :\n//   FIT (100)    : poste 35 + taille du groupe 25 + CAC 40 ou S&P 500 15 + secteur 10 + multinational 15 ; pays non couvert moins 20 ;\n//                  email personnel = fit plafonné à 40.\n//   INTENT (100) : source 50 + fraîcheur 25 + comité d'achat 15 + engagement 10.\n//   Cases (seuil 60) : P1 fit et intent ; P2 fit seul ; P3 intent seul ; P4 aucun, ou doublon.\n// Les points des postes, des secteurs et des sources viennent de la table scoring_rules (lue par le workflow).\n// Les autres paliers sont ici. Gemini ne compte aucun point : il classe le poste, le secteur et la source dans les listes de scoring_rules.\n// Si tu changes un palier, change-le aussi dans le README et dans scoring-leads.test.js.\n\nconst SEUIL = 60;\nconst PLAFOND_EMAIL_PERSONNEL = 40;\nconst PAYS_COUVERTS = ['FR', 'GB', 'DE', 'ES', 'IT', 'PT', 'BE', 'NL', 'CH', 'IE', 'US', 'CA'];\nconst DOMAINES_PERSONNELS = ['gmail.com', 'yahoo.fr', 'yahoo.com', 'hotmail.com', 'hotmail.fr', 'outlook.com', 'outlook.fr',\n  'icloud.com', 'orange.fr', 'free.fr', 'laposte.net', 'live.fr', 'live.com', 'wanadoo.fr', 'sfr.fr', 'protonmail.com', 'aol.com', 'gmx.fr'];\nconst CASES = {\n  P1: 'À appeler cette semaine',\n  P2: 'À nurturer',\n  P3: 'Piège : ne pas courir après',\n  P4: 'Ne pas contacter',\n};\n\nconst minuscule = (v) => String(v ?? '').trim().toLowerCase();\nconst nombre = (n) => String(Math.round(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ' ');\n\nfunction pointsTaille(employes) {\n  if (employes === null || employes === undefined || employes === '') return 0;\n  const n = Number(employes);\n  if (n >= 150000) return 25;\n  if (n >= 75000) return 20;\n  if (n >= 30000) return 12;\n  return 4;\n}\n\nfunction pointsFraicheur(heures) {\n  if (heures < 24) return 25;\n  if (heures < 72) return 15;\n  if (heures < 168) return 8;\n  return 0;\n}\n\nfunction emailValide(email) {\n  return /^[a-z0-9._%+-]+@[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}$/i.test(String(email ?? ''));\n}\n\nfunction emailPersonnel(email) {\n  return emailValide(email) && DOMAINES_PERSONNELS.includes(minuscule(String(email).split('@')[1]));\n}\n\n// Le barème de scoring_rules, rangé par catégorie : { job_title: { 'head of people': { points, label } }, source: {…}, industry: {…} }\nfunction rangerBareme(lignes) {\n  const bareme = { job_title: {}, source: {}, industry: {} };\n  for (const l of lignes) {\n    if (bareme[l.category]) bareme[l.category][minuscule(l.value)] = { points: Number(l.points), label: l.label ?? '' };\n  }\n  return bareme;\n}\n\n// Le contexte d'un lead, calculé sur tous les leads : collègues de la même entreprise, pays du groupe, doublon.\nfunction contexteDuLead(lead, tousLesLeads) {\n  const entreprise = minuscule(lead.company_name);\n  const memeEntreprise = tousLesLeads.filter((o) => entreprise && minuscule(o.company_name) === entreprise);\n  // Un lead marqué « doublon » dans data_issues (au tri) est toujours le doublon ; sinon, le plus ancien est l'original.\n  const marque = (l) => minuscule(l.data_issues).startsWith('doublon');\n  const memeContact = (a, b) => (a.phone && b.phone === a.phone) || (a.email && minuscule(b.email) === minuscule(a.email));\n  const estDoublonDe = (l) => memeEntreprise\n    .filter((o) => Number(o.lead_id) !== Number(l.lead_id) && !marque(o) && memeContact(l, o)\n      && (marque(l) || Number(o.lead_id) < Number(l.lead_id)))\n    .sort((a, b) => Number(a.lead_id) - Number(b.lead_id))[0] ?? null;\n  const original = estDoublonDe(lead);\n  const nonDoublons = memeEntreprise.filter((o) => !marque(o) && !estDoublonDe(o));\n  const collegues = nonDoublons.filter((o) => Number(o.lead_id) !== Number(lead.lead_id)\n    && o.status !== 'perdu'\n    && !(original && Number(o.lead_id) === Number(original.lead_id))\n    && !(lead.phone && o.phone === lead.phone));\n  const pays = new Set(nonDoublons.map((o) => o.subsidiary_country || o.country).filter(Boolean));\n  const region = lead.subsidiary_country || lead.country;\n  if (region) pays.add(region);\n  return {\n    est_doublon: Boolean(original) || marque(lead),\n    doublon_de: original ? Number(original.lead_id) : null,\n    doublon_nom: original ? `${original.first_name ?? ''} ${original.last_name ?? ''}`.trim() : null,\n    collegues: collegues.map((o) => `${o.first_name ?? ''} ${o.last_name ?? ''}`.trim() + (o.job_title ? ` (${o.job_title})` : '')),\n    pays_du_groupe: [...pays].sort(),\n  };\n}\n\n// Quels leads scorer : ceux sans note, plus leurs collègues (le comité d'achat a changé) ; ou tous (passage quotidien).\nfunction leadsAScorer(tousLesLeads, tout) {\n  if (tout) return tousLesLeads;\n  const aScorer = tousLesLeads.filter((l) => l.lead_score === null || l.lead_score === undefined);\n  const entreprises = new Set(aScorer.map((l) => minuscule(l.company_name)).filter(Boolean));\n  return tousLesLeads.filter((l) => aScorer.includes(l) || entreprises.has(minuscule(l.company_name)));\n}\n\n// La requête envoyée à Gemini : il classe, il ne compte pas. Sortie structurée avec des listes fermées.\nfunction requeteGemini(lead, bareme) {\n  const postes = Object.keys(bareme.job_title);\n  const secteurs = Object.keys(bareme.industry);\n  const sources = Object.keys(bareme.source);\n  const consigne = [\n    'Tu qualifies un lead pour Naboo, plateforme qui organise les séminaires et événements des grands groupes.',\n    'Tu ne calcules aucun score. Tu classes seulement ce lead dans les listes fournies.',\n    '1. poste_reference : le poste de la liste qui correspond le mieux au rôle réel de la personne dans l\\'organisation des séminaires (même sens, même niveau, quelle que soit la langue). « aucun » si aucun poste ne correspond ou si le poste est inconnu.',\n    '2. secteur : le secteur de l\\'entreprise, d\\'après son nom et ce que tu sais d\\'elle. « inconnu » si tu n\\'es pas sûr.',\n    '3. source_reference : la source de la liste qui correspond à la source indiquée. « inconnue » si elle est vide ou ne correspond à rien.',\n    '4. email_personnel : vrai si l\\'email est une adresse personnelle (messagerie grand public) et non celle de l\\'entreprise.',\n    '5. analyse : une phrase en français, factuelle, sur ce qui rend ce lead intéressant ou non pour un contrat multinational. N\\'invente aucun chiffre.',\n  ].join('\\n');\n  const fiche = {\n    poste: lead.job_title ?? null,\n    entreprise: lead.company_name ?? null,\n    email: lead.email ?? null,\n    source: lead.source ?? null,\n    pays_du_siege: lead.country ?? null,\n    pays_de_la_filiale: lead.subsidiary_country ?? null,\n    effectif: lead.employees ?? null,\n    indice: lead.stock_index ?? null,\n  };\n  return {\n    systemInstruction: { parts: [{ text: consigne }] },\n    contents: [{ role: 'user', parts: [{ text: 'Lead à classer :\\n' + JSON.stringify(fiche, null, 2) }] }],\n    generationConfig: {\n      temperature: 0,\n      responseMimeType: 'application/json',\n      responseSchema: {\n        type: 'OBJECT',\n        properties: {\n          poste_reference: { type: 'STRING', enum: [...postes, 'aucun'] },\n          secteur: { type: 'STRING', enum: [...secteurs, 'inconnu'] },\n          source_reference: { type: 'STRING', enum: [...sources, 'inconnue'] },\n          email_personnel: { type: 'BOOLEAN' },\n          analyse: { type: 'STRING' },\n        },\n        required: ['poste_reference', 'secteur', 'source_reference', 'email_personnel', 'analyse'],\n        propertyOrdering: ['poste_reference', 'secteur', 'source_reference', 'email_personnel', 'analyse'],\n      },\n    },\n  };\n}\n\n// Lit la réponse de Gemini ; renvoie null si elle est absente ou illisible (le score est alors calculé sans elle).\nfunction lireReponseGemini(reponse) {\n  try {\n    const texte = reponse?.candidates?.[0]?.content?.parts?.[0]?.text;\n    return texte ? JSON.parse(texte) : null;\n  } catch {\n    return null;\n  }\n}\n\n// Le calcul : renvoie ce que le workflow écrit dans leads (lead_score, priority, score_reason).\nfunction calculerScore(lead, contexte, classification, bareme, maintenant = new Date()) {\n  const c = classification ?? {};\n  const detailFit = [];\n  const detailIntent = [];\n  let fit = 0;\n  let intent = 0;\n\n  // Poste (35) : correspondance exacte dans scoring_rules, sinon le poste de référence choisi par Gemini\n  const posteExact = bareme.job_title[minuscule(lead.job_title)];\n  const posteGemini = bareme.job_title[minuscule(c.poste_reference)];\n  const poste = posteExact ?? posteGemini ?? null;\n  const ptsPoste = poste ? poste.points : 0;\n  fit += ptsPoste;\n  detailFit.push(`poste ${lead.job_title ?? 'inconnu'}${!posteExact && posteGemini ? ` (classé « ${c.poste_reference} »)` : ''} +${ptsPoste}`);\n\n  // Taille du groupe (25)\n  const ptsTaille = pointsTaille(lead.employees);\n  fit += ptsTaille;\n  detailFit.push(`taille ${lead.employees ? nombre(lead.employees) + ' salariés' : 'inconnue'} +${ptsTaille}`);\n\n  // CAC 40 ou S&P 500 (15)\n  if (['CAC 40', 'S&P 500'].includes(lead.stock_index)) {\n    fit += 15;\n    detailFit.push(`${lead.stock_index} +15`);\n  }\n\n  // Secteur (10) : classé par Gemini parmi les secteurs de scoring_rules\n  const secteur = bareme.industry[minuscule(c.secteur)] ?? null;\n  const ptsSecteur = secteur ? secteur.points : 0;\n  fit += ptsSecteur;\n  detailFit.push(`secteur ${secteur ? c.secteur : 'inconnu'} +${ptsSecteur}`);\n\n  // Multinational (15) : contact en filiale 10, groupe vu dans plusieurs pays 5\n  let ptsMulti = lead.subsidiary_country ? 10 : 0;\n  if (contexte.pays_du_groupe.length > 1) ptsMulti += 5;\n  fit += ptsMulti;\n  if (ptsMulti > 0) {\n    const morceaux = [];\n    if (lead.subsidiary_country) morceaux.push(`filiale ${lead.subsidiary_country}`);\n    if (contexte.pays_du_groupe.length > 1) morceaux.push(`groupe vu en ${contexte.pays_du_groupe.join(', ')}`);\n    detailFit.push(`multinational (${morceaux.join(', ')}) +${ptsMulti}`);\n  }\n\n  // Pays non couvert (moins 20)\n  const region = lead.subsidiary_country || lead.country;\n  if (region && !PAYS_COUVERTS.includes(String(region).toUpperCase())) {\n    fit -= 20;\n    detailFit.push(`pays ${region} non couvert -20`);\n  }\n\n  fit = Math.max(0, Math.min(fit, 100));\n\n  // Email personnel : fit plafonné à 40\n  const personnel = emailPersonnel(lead.email) || c.email_personnel === true;\n  if (personnel && fit > PLAFOND_EMAIL_PERSONNEL) {\n    detailFit.push(`email personnel : plafonné à ${PLAFOND_EMAIL_PERSONNEL} (au lieu de ${fit})`);\n    fit = PLAFOND_EMAIL_PERSONNEL;\n  }\n\n  // Source (50) : correspondance exacte dans scoring_rules, sinon la source de référence choisie par Gemini\n  const sourceExacte = bareme.source[minuscule(lead.source)];\n  const sourceGemini = bareme.source[minuscule(c.source_reference)];\n  const source = sourceExacte ?? sourceGemini ?? null;\n  const ptsSource = source ? source.points : 0;\n  intent += ptsSource;\n  detailIntent.push(`source ${lead.source || 'manquante'} +${ptsSource}`);\n\n  // Fraîcheur (25)\n  const heures = (new Date(maintenant).getTime() - new Date(lead.created_at).getTime()) / 3600000;\n  const ptsFraicheur = pointsFraicheur(heures);\n  const jours = Math.floor(heures / 24);\n  intent += ptsFraicheur;\n  detailIntent.push(`reçu ${jours <= 0 ? 'aujourd\\'hui' : jours === 1 ? 'hier' : `il y a ${jours} jours`} +${ptsFraicheur}`);\n\n  // Comité d'achat (15) : une autre personne 10, deux ou plus 15\n  const nbCollegues = contexte.collegues.length;\n  const ptsComite = nbCollegues >= 2 ? 15 : nbCollegues === 1 ? 10 : 0;\n  intent += ptsComite;\n  if (ptsComite > 0) detailIntent.push(`comité d'achat (${contexte.collegues.join(', ')}) +${ptsComite}`);\n\n  // Engagement (10) : contacté 5, qualifié 10\n  const ptsEngagement = lead.status === 'qualifié' ? 10 : lead.status === 'contacté' ? 5 : 0;\n  intent += ptsEngagement;\n  if (ptsEngagement > 0) detailIntent.push(`${lead.status} +${ptsEngagement}`);\n\n  intent = Math.max(0, Math.min(intent, 100));\n\n  // Case\n  let priority;\n  if (contexte.est_doublon) priority = 'P4';\n  else if (fit >= SEUIL && intent >= SEUIL) priority = 'P1';\n  else if (fit >= SEUIL) priority = 'P2';\n  else if (intent >= SEUIL) priority = 'P3';\n  else priority = 'P4';\n\n  const leadScore = Math.round((fit + intent) / 2);\n\n  let raison;\n  if (contexte.est_doublon) {\n    raison = `${priority}, ${CASES[priority].toLowerCase()} : doublon`\n      + (contexte.doublon_de ? ` du lead ${contexte.doublon_de}${contexte.doublon_nom ? ` (${contexte.doublon_nom})` : ''}, même entreprise et même téléphone ou email` : ' signalé au tri')\n      + '. Traiter la fiche d\\'origine.';\n  } else {\n    raison = `${priority}, ${CASES[priority].toLowerCase()}. Fit ${fit}/100 : ${detailFit.join(' ; ')}. Intent ${intent}/100 : ${detailIntent.join(' ; ')}.`;\n    if (priority === 'P3' && personnel) raison += ' Identité à vérifier : demander une adresse professionnelle.';\n    if (c.analyse) raison += ` Analyse : ${String(c.analyse).trim().slice(0, 240)}`;\n    if (!classification) raison += ' (Classement Gemini indisponible : poste, secteur et source comptés sur correspondance exacte seulement.)';\n  }\n\n  return { lead_id: Number(lead.lead_id), lead_score: leadScore, priority, score_reason: raison };\n}\n\nif (typeof module !== 'undefined') {\n  module.exports = {\n    SEUIL, PLAFOND_EMAIL_PERSONNEL, PAYS_COUVERTS, DOMAINES_PERSONNELS, CASES,\n    pointsTaille, pointsFraicheur, emailValide, emailPersonnel, rangerBareme, contexteDuLead, leadsAScorer,\n    requeteGemini, lireReponseGemini, calculerScore,\n  };\n}\n\n// ---- Lignes du guide (9.8), adaptées à la Basic LLM Chain ----\n\nconst prep = $('Préparer les leads à scorer').item.json;          // le lead et son contexte, appariés à cette réponse\nconst bareme = rangerBareme($('Lire le barème').all().map((i) => i.json));\n// La Basic LLM Chain met la réponse structurée dans $json.output (absente si Gemini n'a pas répondu).\nconst brut = $json.output?.output ?? $json.output;\nconst classification = brut && typeof brut === 'object' ? brut : null;\nreturn { json: calculerScore(prep.lead, prep.contexte, classification, bareme, new Date()) };\n"
+      },
+      "id": "567d4203-7598-438a-90e8-bb4efea0be35",
+      "name": "Calculer le score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1216,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "lead_score",
+              "fieldValue": "={{ $json.lead_score }}"
+            },
+            {
+              "fieldId": "priority",
+              "fieldValue": "={{ $json.priority }}"
+            },
+            {
+              "fieldId": "score_reason",
+              "fieldValue": "={{ $json.score_reason }}"
+            }
+          ]
+        }
+      },
+      "id": "1b7ed52c-8150-4535-b733-77198e85a6c6",
+      "name": "Mettre à jour le lead",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        208
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGsaace3rLOgeN9G",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "32df41bb-cc15-43d0-9e0e-7cc7432d1c58",
+      "name": "Toutes les heures",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        208
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Lancement manuel": {
+      "main": [
+        [
+          {
+            "node": "Récupérer les leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chaque jour à 6 h": {
+      "main": [
+        [
+          {
+            "node": "Récupérer les leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Récupérer les leads": {
+      "main": [
+        [
+          {
+            "node": "Lire le barème",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le barème": {
+      "main": [
+        [
+          {
+            "node": "Préparer les leads à scorer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer les leads à scorer": {
+      "main": [
+        [
+          {
+            "node": "Analyser le lead (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyser le lead (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format de réponse": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analyser le lead (IA)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyser le lead (IA)": {
+      "main": [
+        [
+          {
+            "node": "Calculer le score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculer le score": {
+      "main": [
+        [
+          {
+            "node": "Mettre à jour le lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Toutes les heures": {
+      "main": [
+        [
+          {
+            "node": "Récupérer les leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "5fed6204-3bcd-4107-bfc1-d65ad35dbca3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d1cba0a85d68eb62743a7ac48e94844194973c0d4659cfc9c37f62cc39bfd340"
+  },
+  "nodeGroups": [],
+  "id": "swPO9fXaJNm32jBl",
+  "tags": []
+}
