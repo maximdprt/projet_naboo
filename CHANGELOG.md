@@ -2,6 +2,20 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (20 h 30) : les quatre agents sont terminés (Maxim Duprat, avec Claude)
+
+- Fusion de la branche `fix-gemini-parts` (agent 3 : réponse de Gemini recollée, entrée ci-dessous).
+- `agents/workflows/agent-2-conquete-Naboo.json` (travail de Corentin), corrigé par `agents/scripts/corriger_agent2.py` : nœud manquant « Filtrer les leads entrants » ajouté (le nœud « Préparer les emails » plantait) ; seuls les leads entrants récents avec un email sont traités ; accusé de réception vers l'adresse de test tant que `MODE_TEST` vaut `true` ; colonnes `nb_employee` et `type` lues ; cas 9 (alerte au manager) et cas 10 (email personnel) construits ; journal `agent_actions` sur les trois branches.
+- `agents/scripts/agent2-conquete.test.mjs` : 12 tests qui exécutent les nœuds de code du workflow. Résultat : 12 sur 12. Cas couverts dans le code : 9 sur 10 (pas le cas 2). Résultat dans n8n : à mesurer.
+- Contrôle statique des quatre workflows : chaque nœud cité existe, aucune clé API, les workflows 1, 3 et 4 se régénèrent à l'identique depuis le code testé. Tests : 105 sur 105 (Node), garde-fous de l'agent 3 à 10 sur 10, routeur à 10 sur 10.
+- `README.md`, `docs/registre-agents.md`, `docs/reponses-jeudi.md`, `agents/agent-2-conquete-internationale.md`, `agents/agent-3-reclamations.md`, `agents/workflows/README.md` : les quatre agents sont marqués terminés, avec leur vrai niveau de preuve.
+- Île des agents (`crm/src/app/(crm)/iles/page.tsx`) : les agents 2 et 3, livrés dans n8n hors studio, s'affichent « en veille » avec « workflow livré » au lieu de « en construction ». Le studio garde ses vrais statuts.
+
+## 10 décembre 2026 (19 h 50) : agent 3, réponse de Gemini lue en entier (Alexandre, avec Claude)
+
+- `agents/scripts/gen_n8n_reclamations.py` et les deux workflows `n8n-reclamations-24-7*.json` : le nœud « Oui humain ? » recolle tous les morceaux (`parts`) de la réponse de Gemini, sans les pensées, et enlève un éventuel bloc ```json. Avant, seul le premier morceau était lu : les modèles récents coupent la réponse, la lecture échouait et l'agent envoyait toujours la réponse de secours.
+- Nœud Gemini : modèle `gemini-flash-lite-latest` (moins de surcharges 503) et 3 essais espacés de 2 secondes.
+
 ## 10 décembre 2026 (19 h 40) : îles des agents toujours vivantes et interactives (Maxim Duprat, avec Claude)
 
 - Les données circulent en permanence entre chaque île et la tour (plus vite quand l'agent agit ou attend une décision) ; la balise de la tour pulse.

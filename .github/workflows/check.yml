@@ -38,3 +38,5 @@ jobs:
           PGPORT: "5432"
           PGUSER: postgres
           PGPASSWORD: postgres
+      - name: Tester les agents (code des nœuds n8n, scoring, workflows à jour)
+        run: node --test agents/activation/activation-contrats.test.js agents/compte-rendu/compte-rendu.test.js agents/scoring/scoring-leads.test.js agents/scripts/*.test.mjs

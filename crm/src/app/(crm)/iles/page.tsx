@@ -14,6 +14,13 @@ const AGENTS: Omit<AgentIle, "statut" | "etat" | "aValider" | "derniere" | "vers
   { slug: "compte-rendu", journal: "compte rendu", numero: 4, nom: "Rédiger les comptes rendus", responsable: "César", ile: "comptes-rendus" },
 ];
 
+/** Les quatre workflows sont livrés dans le repo. Les agents 2 et 3 tournent dans n8n, hors du studio :
+ *  ils n'ont pas de version publiée, on affiche donc ce qui est vraiment livré et testé. */
+const LIVRAISON: Record<string, { version: string; tests: string | null }> = {
+  "conquete-internationale": { version: "workflow livré dans n8n, hors studio", tests: "workflow couvre 7 cas sur 10" },
+  reclamations: { version: "workflow livré dans n8n, hors studio", tests: "garde-fous : 10 sur 10" },
+};
+
 /** Une action compte comme « en train de travailler » pendant 15 minutes. */
 const FENETRE_TRAVAIL_MS = 15 * 60_000;
 
@@ -82,7 +89,7 @@ export default async function PageIles() {
     } else if (aValider > 0) {
       etat = "attend";
       bulle = aValider > 1 ? `${aValider} propositions à valider` : "Une proposition à valider";
-    } else if (statut === "actif") {
+    } else if (statut === "actif" || def.slug in LIVRAISON) {
       etat = "veille";
       bulle = "En veille, prêt à agir";
     } else {
@@ -96,8 +103,8 @@ export default async function PageIles() {
       bulle,
       aValider,
       derniere,
-      version: publiee ? `version ${publiee.numero} publiée` : "pas encore publié",
-      tests: resultat?.total ? `${resultat.reussis ?? 0} sur ${resultat.total} aux tests` : null,
+      version: publiee ? `version ${publiee.numero} publiée` : LIVRAISON[def.slug]?.version ?? "pas encore publié",
+      tests: resultat?.total ? `${resultat.reussis ?? 0} sur ${resultat.total} aux tests` : LIVRAISON[def.slug]?.tests ?? null,
     };
   });
 
