@@ -53,7 +53,7 @@ export function VoirRequete({ vue, requete }: { vue: string; requete: string | n
   );
 }
 
-/** Lien discret vers le studio d'un agent. */
+/** Lien discret vers l'île d'un agent. */
 export function LienAgent({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link href={href} className="inline-flex items-center gap-1.5 text-xs font-semibold text-texte-3 underline underline-offset-2 hover:text-texte">

@@ -2,6 +2,13 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (21 h 40) : le CRM garde les îles, sans le studio (Maxim Duprat, avec Claude)
+
+- Navigation : l'onglet « Studio des agents » est retiré. Ses adresses (`/agents`, `/agents/…`) mènent aux îles ; le code du studio reste dans `crm/src/app/(crm)/agents`.
+- Îles des agents : les quatre agents s'affichent « Actif ». Un clic sur une île ouvre la fiche de l'agent : ce qu'il fait en ce moment, trois chiffres du jour lus dans la base, sa mission, son déclencheur, ce qu'il lit, ce qu'il produit, son moteur et ses tests.
+- Le fil d'activité réunit le journal `agent_actions`, les premières réponses de l'agent 2 (`leads`) et les réclamations traitées par l'agent 3 (`support_tickets`).
+- Accueil, fiche compte et propositions : les liens vers le studio mènent à l'île de l'agent.
+
 ## 10 décembre 2026 (20 h 50) : essai des quatre agents sur des données fictives (Maxim Duprat, avec Claude)
 
 - `tests/essai-agents/` : essai relançable (`node tests/essai-agents/essai.mjs`) sur les 100 leads fictifs du CSV, 8 réclamations, 2 groupes sous contrat et une note de rendez-vous. Résultats dans le README du dossier.

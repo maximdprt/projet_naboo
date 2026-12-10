@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, BellRing, ChevronRight, LifeBuoy, Building2, CalendarRange, Columns3, Globe2, House, Inbox, SlidersHorizontal, Target, TreePalm, Users } from "lucide-react";
+import { BellRing, ChevronRight, LifeBuoy, Building2, CalendarRange, Columns3, Globe2, House, Inbox, SlidersHorizontal, Target, TreePalm, Users } from "lucide-react";
 
 // Les onglets essentiels d'un commercial de Naboo. Les vues secondaires restent dans « Plus ».
 const sections = [
@@ -21,7 +21,6 @@ const sections = [
     titre: "Agents",
     liens: [
       { href: "/iles", libelle: "Îles des agents", icone: TreePalm },
-      { href: "/agents", libelle: "Studio des agents", icone: Bot },
     ],
   },
 ] as const;
@@ -39,7 +38,7 @@ type Lien = { href: string; libelle: string; icone: typeof Inbox };
 /** Les compteurs de la navigation : une fuite (lead P1 qui attend) en rouge, une décision à prendre (agents) en violet « en cours ». */
 const COMPTEURS: Record<string, { titre: string; classe: string }> = {
   "/leads": { titre: "Leads P1 sans réponse depuis plus d'une heure", classe: "bg-alerte-clair text-alerte" },
-  "/agents": { titre: "Propositions des agents à valider", classe: "bg-cours-clair text-cours" },
+  "/iles": { titre: "Propositions des agents à valider", classe: "bg-cours-clair text-cours" },
 };
 
 function LienNav({ lien, n }: { lien: Lien; n?: number }) {

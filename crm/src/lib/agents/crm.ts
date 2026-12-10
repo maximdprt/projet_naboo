@@ -55,10 +55,10 @@ function texteDe(details: Json | null): string | null {
   return typeof t === "string" ? t : null;
 }
 
-/** Lien vers la ligne du journal, dans le studio de l'agent. */
+/** Lien vers l'île de l'agent (le studio n'est plus dans le CRM ; la décision se prend dans Slack). */
 export function lienProposition(p: Pick<Proposition, "id" | "agent">): string {
   const slug = SLUG_PAR_JOURNAL[p.agent] ?? "";
-  return `/agents/${slug}?onglet=journal&periode=tout&action=${p.id}`;
+  return slug ? `/iles?agent=${slug}` : "/iles";
 }
 
 /** Les propositions des agents, les plus récentes d'abord. */

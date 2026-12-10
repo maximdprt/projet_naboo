@@ -41,7 +41,7 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
           <p className="text-lg font-semibold leading-none tracking-[-0.01em]">naboo</p>
           <p className="text-xs text-texte-2">CRM</p>
         </div>
-        <Navigation compteurs={{ "/leads": p1EnAttente ?? 0, "/agents": agentsAValider ?? 0 }} />
+        <Navigation compteurs={{ "/leads": p1EnAttente ?? 0, "/iles": agentsAValider ?? 0 }} />
         <div className="mt-auto pt-4">
           <Navigation bas />
           <div className="mt-3 border-t border-filet px-2.5 pt-4">
