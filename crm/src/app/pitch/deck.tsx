@@ -14,6 +14,7 @@ export function Deck() {
   const [echelle, setEchelle] = useState(1);
   const [notes, setNotes] = useState(false);
   const [sources, setSources] = useState(false);
+  const [zoom, setZoom] = useState(false);
   const total = SLIDES.length;
 
   const aller = useCallback(
@@ -40,12 +41,13 @@ export function Deck() {
     const touche = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (["arrowright", "pagedown", " ", "enter"].includes(k)) aller(i + 1);
-      else if (["arrowleft", "pageup", "backspace"].includes(k)) aller(i - 1);
+      if (["arrowright", "pagedown", " ", "enter"].includes(k)) { setZoom(false); aller(i + 1); }
+      else if (["arrowleft", "pageup", "backspace"].includes(k)) { setZoom(false); aller(i - 1); }
       else if (k === "home") aller(0);
       else if (k === "end") aller(total - 1);
       else if (k === "n") setNotes((v) => !v);
       else if (k === "s") setSources((v) => !v);
+      else if (k === "z" || (k === "escape" && zoom)) setZoom((v) => (k === "escape" ? false : !v));
       else if (k === "f") {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void document.documentElement.requestFullscreen();
@@ -54,9 +56,11 @@ export function Deck() {
     };
     window.addEventListener("keydown", touche);
     return () => window.removeEventListener("keydown", touche);
-  }, [i, aller, total]);
+  }, [i, aller, total, zoom]);
 
   const slide = SLIDES[i];
+  // La capture du workflow de la slide, affichée en grand avec Z.
+  const capture = slide.agent?.workflow ?? (slide.type === "workflow-scoring" ? "/pitch/scoring.jpg" : null);
 
   return (
     <>
@@ -66,6 +70,13 @@ export function Deck() {
             <Rendu slide={slide} n={i + 1} total={total} />
           </div>
         </div>
+
+        {zoom && capture ? (
+          <div className="absolute inset-0 flex items-center justify-center" style={{ zIndex: 58, background: "#121214", padding: 24 }} onClick={(e) => { e.stopPropagation(); setZoom(false); }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- capture du workflow en plein écran */}
+            <img src={capture} alt="Workflow en grand" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+          </div>
+        ) : null}
 
         {notes ? (
           <aside className="panneau" aria-label="Script" onClick={(e) => e.stopPropagation()}>
@@ -89,6 +100,7 @@ export function Deck() {
           <button type="button" onClick={() => aller(i + 1)} aria-label="Slide suivante">→</button>
           <button type="button" onClick={() => setNotes((v) => !v)}>Script (N)</button>
           <button type="button" onClick={() => setSources((v) => !v)}>Sources (S)</button>
+          {capture ? <button type="button" onClick={() => setZoom((v) => !v)}>Workflow en grand (Z)</button> : null}
         </div>
       </div>
 
@@ -111,8 +123,8 @@ export function Deck() {
 const PARCOURS = [
   { libelle: "Naboo", ids: ["naboo", "modele"] },
   { libelle: "Objectif", ids: ["objectif", "moteur"] },
-  { libelle: "Quatre questions", ids: ["metrique", "agent-2", "agent-1", "agent-3", "agent-4"] },
-  { libelle: "Notre outil", ids: ["scoring", "outil", "securite"] },
+  { libelle: "Quatre questions", ids: ["metrique", "agent-2", "scoring-workflow", "scoring", "agent-1", "agent-3", "agent-4"] },
+  { libelle: "Notre outil", ids: ["outil", "securite"] },
   { libelle: "Démo", ids: ["demo", "fin"] },
 ];
 
@@ -180,6 +192,7 @@ function Rendu({ slide, n, total }: { slide: Slide; n: number; total: number }) 
       case "moteur": return <SlideMoteur />;
       case "metrique": return <SlideMetrique />;
       case "agent": return <SlideAgent agent={slide.agent as Agent} />;
+      case "workflow-scoring": return <SlideWorkflowScoring />;
       case "scoring": return <SlideScoring />;
       case "outil": return <SlideOutil />;
       case "securite": return <SlideSecurite />;
@@ -401,45 +414,116 @@ function SlideMetrique() {
   );
 }
 
-function SlideAgent({ agent }: { agent: Agent }) {
+function Capture({ src, alt }: { src: string; alt: string }) {
+  return (
+    <figure className="flex items-center justify-center overflow-hidden" style={{ background: "#1c1c1f", borderRadius: 16, padding: 14, minHeight: 0, height: "100%" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- capture du workflow dans n8n */}
+      <img src={src} alt={alt} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", display: "block" }} />
+    </figure>
+  );
+}
+
+function BandeAgent({ agent }: { agent: Agent }) {
   const colonnes = [
     { titre: "Lit dans Supabase", items: agent.entree },
     { titre: "Ce que fait l'agent", items: agent.action },
     { titre: "Ce qu'il produit", items: agent.sortie },
   ];
   return (
-    <div className="flex h-full flex-col" style={{ paddingBottom: 92 }}>
-      <div className="grid" style={{ gridTemplateColumns: "560px 1fr", gap: 48, flex: "1 1 auto", minHeight: 0 }}>
+    <div className="grid" style={{ gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 24 }}>
+      {colonnes.map((c) => (
+        <div key={c.titre}>
+          <p style={{ fontSize: 16, fontWeight: 700, color: "var(--pin)" }}>{c.titre}</p>
+          <ul style={{ marginTop: 6 }}>
+            {c.items.slice(0, 3).map((t) => (
+              <li key={t} style={{ fontSize: 16, lineHeight: 1.3, marginTop: 4 }}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <div style={{ background: "var(--ambre-doux)", borderRadius: 12, padding: "12px 16px" }}>
+        <p style={{ fontSize: 16, fontWeight: 700, color: "var(--ambre-texte)" }}>Oui humain</p>
+        <p style={{ fontSize: 16, lineHeight: 1.3, marginTop: 6 }}>{agent.ouiHumain}</p>
+      </div>
+    </div>
+  );
+}
+
+function SlideAgent({ agent }: { agent: Agent }) {
+  const entete = (
+    <>
+      <p style={{ fontSize: 20, fontWeight: 700, color: "var(--pin)" }}>Agent {agent.numero}, {agent.responsable}</p>
+      <p className="secondaire" style={{ fontSize: 19, marginTop: 4 }}>{agent.nom}</p>
+    </>
+  );
+  const kpi = <Kpi libelle={agent.kpi.libelle} valeur={agent.kpi.valeur} note={agent.kpi.note} taille={agent.kpi.valeur.length > 8 ? 48 : 64} />;
+
+  if (agent.format === "large") {
+    // Capture très large : la question et le chiffre en haut, le workflow sur toute la largeur.
+    return (
+      <div className="flex h-full flex-col" style={{ paddingBottom: 90, gap: 22 }}>
+        <div className="grid items-end" style={{ gridTemplateColumns: "1fr 440px", gap: 56 }}>
+          <div>
+            {entete}
+            <h1 className="titre" style={{ fontSize: 44, marginTop: 12 }}>{agent.question}</h1>
+            <p className="secondaire" style={{ fontSize: 19, marginTop: 10 }}>{agent.probleme}</p>
+          </div>
+          {kpi}
+        </div>
+        <div style={{ flex: "1 1 auto", minHeight: 0 }}>
+          <Capture src={agent.workflow} alt={`Workflow n8n de l'agent ${agent.numero}`} />
+        </div>
+        <BandeAgent agent={agent} />
+      </div>
+    );
+  }
+
+  // Capture presque carrée : la question à gauche, le workflow à droite.
+  return (
+    <div className="flex h-full flex-col" style={{ paddingBottom: 90, gap: 22 }}>
+      <div className="grid" style={{ gridTemplateColumns: "520px 1fr", gap: 44, flex: "1 1 auto", minHeight: 0 }}>
         <div className="flex flex-col">
-          <p style={{ fontSize: 20, fontWeight: 700, color: "var(--pin)" }}>Agent {agent.numero}, {agent.responsable}</p>
-          <p className="secondaire" style={{ fontSize: 19, marginTop: 4 }}>{agent.nom}</p>
-          <h1 className="titre" style={{ fontSize: 48, marginTop: 18 }}>{agent.question}</h1>
-          <p className="secondaire" style={{ fontSize: 20, marginTop: 16, lineHeight: 1.35 }}>{agent.probleme}</p>
-          <div style={{ marginTop: "auto" }}>
-            <Kpi libelle={agent.kpi.libelle} valeur={agent.kpi.valeur} note={agent.kpi.note} taille={agent.kpi.valeur.length > 8 ? 52 : 72} />
-          </div>
+          {entete}
+          <h1 className="titre" style={{ fontSize: 46, marginTop: 16 }}>{agent.question}</h1>
+          <p className="secondaire" style={{ fontSize: 19, marginTop: 14, lineHeight: 1.35 }}>{agent.probleme}</p>
+          <div style={{ marginTop: "auto" }}>{kpi}</div>
         </div>
-        <figure className="carte flex items-center justify-center overflow-hidden" style={{ padding: 18, minHeight: 0 }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- capture du workflow, remplaçable par une image PNG du même nom */}
-          <img src={agent.workflow} alt={`Workflow n8n de l'agent ${agent.numero}`} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
-        </figure>
+        <Capture src={agent.workflow} alt={`Workflow n8n de l'agent ${agent.numero}`} />
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 24, marginTop: 24 }}>
-        {colonnes.map((c) => (
-          <div key={c.titre}>
-            <p style={{ fontSize: 16, fontWeight: 700, color: "var(--pin)" }}>{c.titre}</p>
-            <ul style={{ marginTop: 6 }}>
-              {c.items.slice(0, 3).map((t) => (
-                <li key={t} style={{ fontSize: 16, lineHeight: 1.3, marginTop: 4 }}>{t}</li>
-              ))}
-            </ul>
-          </div>
+      <BandeAgent agent={agent} />
+    </div>
+  );
+}
+
+function SlideWorkflowScoring() {
+  const etapes = [
+    { titre: "Se déclenche", texte: "toutes les heures : les nouveaux leads ; chaque jour à 6 h : tous" },
+    { titre: "Lit Supabase", texte: "les leads et le barème (scoring_rules)" },
+    { titre: "Prépare", texte: "collègues de la même entreprise, doublons, pays du groupe" },
+    { titre: "Gemini classe", texte: "poste, secteur, source, email personnel ; aucun point" },
+    { titre: "Le code compte", texte: "fit, intent, P1 à P4, et la raison du score" },
+    { titre: "Écrit la fiche", texte: "lead_score, priority, score_reason" },
+  ];
+  return (
+    <div className="flex h-full flex-col" style={{ paddingBottom: 90, gap: 24 }}>
+      <header>
+        <p style={{ fontSize: 20, fontWeight: 700, color: "var(--pin)" }}>Agent 2, Corentin : le second workflow</p>
+        <h1 className="titre" style={{ fontSize: 52, marginTop: 8 }}>Chaque lead noté, sans personne</h1>
+      </header>
+      <div style={{ flex: "1 1 auto", minHeight: 0 }}>
+        <Capture src="/pitch/scoring.jpg" alt="Workflow n8n du scoring des leads" />
+      </div>
+      <ol className="grid" style={{ gridTemplateColumns: "repeat(6, 1fr)", gap: 14 }}>
+        {etapes.map((e, k) => (
+          <li key={e.titre} style={{ borderTop: `4px solid ${k === 3 ? "var(--ambre)" : "var(--pin)"}`, paddingTop: 10 }}>
+            <p style={{ fontSize: 18, fontWeight: 700 }}>
+              <span className="chiffre" style={{ color: k === 3 ? "var(--ambre-texte)" : "var(--pin)", marginRight: 8 }}>{k + 1}</span>
+              {e.titre}
+            </p>
+            <p style={{ fontSize: 15, lineHeight: 1.3, marginTop: 6 }} className="secondaire">{e.texte}</p>
+          </li>
         ))}
-        <div style={{ background: "var(--ambre-doux)", borderRadius: 12, padding: "12px 16px" }}>
-          <p style={{ fontSize: 16, fontWeight: 700, color: "var(--ambre-texte)" }}>Oui humain</p>
-          <p style={{ fontSize: 16, lineHeight: 1.3, marginTop: 6 }}>{agent.ouiHumain}</p>
-        </div>
-      </div>
+      </ol>
     </div>
   );
 }
@@ -474,7 +558,7 @@ function SlideScoring() {
   ];
   return (
     <div className="flex h-full flex-col" style={{ paddingBottom: 100 }}>
-      <Titre sur="Notre outil">Chaque lead noté automatiquement</Titre>
+      <Titre sur="Agent 2 : le barème">Fit et intent, sur 100 points chacun</Titre>
       <div className="grid flex-1 items-center" style={{ gridTemplateColumns: "1fr 640px", gap: 72 }}>
         <div className="flex flex-col gap-10">
           <Barre titre="Fit : la bonne personne, dans la bonne entreprise" blocs={[["Poste", 35], ["Taille du groupe", 25], ["CAC 40 ou S&P 500", 15], ["Multinational", 15], ["Secteur", 10]]} />

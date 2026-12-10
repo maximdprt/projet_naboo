@@ -13,12 +13,14 @@ export type Agent = {
   action: string[];
   sortie: string[];
   ouiHumain: string;
+  /** Capture du workflow dans n8n (crm/public/pitch). « large » : capture très large, posée sur toute la largeur ; « cote » : à côté de la question. */
   workflow: string;
+  format: "large" | "cote";
 };
 
 export type Slide = {
   id: string;
-  type: "couverture" | "naboo" | "modele" | "objectif" | "moteur" | "metrique" | "agent" | "scoring" | "outil" | "securite" | "demo" | "fin";
+  type: "couverture" | "naboo" | "modele" | "objectif" | "moteur" | "metrique" | "agent" | "workflow-scoring" | "scoring" | "outil" | "securite" | "demo" | "fin";
   titre: string;
   orateur: string;
   duree: string;
@@ -37,16 +39,17 @@ export const EQUIPE = [
 export const AGENTS: Record<1 | 2 | 3 | 4, Agent> = {
   2: {
     numero: 2,
-    nom: "Conquérir de nouveaux groupes",
+    nom: "Conquérir de nouveaux groupes : récupérer et répondre",
     responsable: "Corentin",
     question: "Un lead arrive. Qui lui répond, et quand ?",
     probleme: "Les demandes attendent, le lead refroidit, un concurrent répond avant nous.",
     kpi: { libelle: "Demandes traitées après 48 heures", valeur: "30 %", note: "306 000 euros perdus par an (exemple du cours)" },
-    entree: ["Groupes prospects du CAC 40 et du S&P 500", "Leads sans réponse, leur score et leur priorité", "Actualités Google News (flux RSS)"],
+    entree: ["Groupes prospects du CAC 40 et du S&P 500", "Leads sans réponse, avec leur score", "Actualités Google News (flux RSS)"],
     action: ["Repère un signal d'achat : nomination, nouveau bureau, levée de fonds, appel d'offres", "Accuse réception en moins de 10 minutes", "Rédige un brouillon de réponse personnalisé"],
     sortie: ["Lead créé et noté", "Alerte Slack au commercial", "Alerte au manager si un P1 attend depuis une heure"],
     ouiHumain: "L'email personnalisé reste un brouillon : le commercial le relit et l'envoie.",
-    workflow: "/pitch/agent-2.svg",
+    workflow: "/pitch/agent-2.jpg",
+    format: "large",
   },
   1: {
     numero: 1,
@@ -59,7 +62,8 @@ export const AGENTS: Record<1 | 2 | 3 | 4, Agent> = {
     action: ["Calcule la capture du budget, pays par pays", "Trouve ce qui bloque : pas de premier événement, un pays muet, une équipe qui ne réserve plus", "Choisit l'action et rédige l'email dans la langue du contact"],
     sortie: ["Proposition au KAM dans Slack", "Email envoyé après son oui", "Journal dans le CRM"],
     ouiHumain: "Le KAM valide, modifie ou refuse. Aucun email ne part sans lui.",
-    workflow: "/pitch/agent-1.svg",
+    workflow: "/pitch/agent-1.png",
+    format: "large",
   },
   3: {
     numero: 3,
@@ -72,7 +76,8 @@ export const AGENTS: Record<1 | 2 | 3 | 4, Agent> = {
     action: ["Comprend la demande et sa gravité", "Répond au client tout de suite", "Réveille l'astreinte si c'est urgent"],
     sortie: ["Réponse au client", "Alerte à l'astreinte et au KAM", "Ticket dans la page Support"],
     ouiHumain: "Remboursement, avoir ou geste commercial : jamais sans un humain.",
-    workflow: "/pitch/agent-3.svg",
+    workflow: "/pitch/agent-3.jpg",
+    format: "cote",
   },
   4: {
     numero: 4,
@@ -85,7 +90,8 @@ export const AGENTS: Record<1 | 2 | 3 | 4, Agent> = {
     action: ["Rédige le compte rendu", "Propose l'étape du deal et la prochaine action datée", "Prépare l'email de suivi"],
     sortie: ["Activité écrite dans le CRM", "Deal mis à jour", "Rappel des deals qui dorment"],
     ouiHumain: "Le commercial valide l'email et l'étape. « Gagné » sans signature est refusé.",
-    workflow: "/pitch/agent-4.svg",
+    workflow: "/pitch/agent-4.png",
+    format: "large",
   },
 };
 
@@ -190,12 +196,42 @@ export const SLIDES: Slide[] = [
     script: [
       "Premier problème : un lead arrive, et personne ne lui répond à temps.",
       "Dans l'exemple du cours, 30 % des demandes attendent plus de 48 heures.",
-      "Mon agent a deux branches.",
+      "Mon agent a deux workflows. Le premier récupère les leads et leur répond, en deux branches.",
       "Chaque matin, il lit l'actualité des groupes cibles dans Google News et repère les signaux d'achat.",
       "Toutes les 10 minutes, il accuse réception des leads entrants et prépare un brouillon de réponse.",
       "Le commercial est prévenu dans Slack. Si un P1 attend depuis une heure, le manager aussi.",
     ],
     sources: ["30 % après 48 heures et 306 000 euros par an : exemple du cours (200 demandes par mois)."],
+  },
+  {
+    id: "scoring-workflow",
+    type: "workflow-scoring",
+    titre: "Agent 2 : noter les leads",
+    orateur: "Corentin",
+    duree: "45 secondes",
+    script: [
+      "Mon deuxième workflow note chaque lead.",
+      "Toutes les heures, il prend les nouveaux leads. Chaque matin à 6 heures, il les reprend tous, car un lead refroidit.",
+      "Il lit les leads et le barème dans Supabase, et regarde le contexte : les collègues, les doublons, les pays.",
+      "Gemini classe le poste, le secteur et la source. Il ne compte aucun point.",
+      "Le code calcule le score et la priorité, puis les écrit dans la fiche du lead, avec la raison.",
+    ],
+    sources: ["Workflow n8n « Scoring des leads Naboo » (agents/workflows/scoring-des-leads.json) ; code identique à agents/scoring/scoring-leads.js, 15 tests."],
+  },
+  {
+    id: "scoring",
+    type: "scoring",
+    titre: "Le scoring des leads",
+    orateur: "Corentin",
+    duree: "1 minute",
+    script: [
+      "Le barème, maintenant. Deux notes sur 100.",
+      "Le fit : est-ce la bonne personne, dans la bonne entreprise ? Le poste compte le plus : 35 points.",
+      "L'intent : est-ce le bon moment ? La source compte le plus : une demande entrante vaut 50 points.",
+      "Au-dessus de 60 sur les deux : P1, on appelle dans l'heure.",
+      "Gemini classe le poste et le secteur. Le code compte les points.",
+    ],
+    sources: ["Barème : README du projet, table scoring_rules.", "Répartition sur 100 leads fictifs : essai du 10 décembre (tests/essai-agents)."],
   },
   {
     id: "agent-1",
@@ -249,22 +285,6 @@ export const SLIDES: Slide[] = [
       "Et il rappelle les deals qui dorment depuis 45 jours.",
     ],
     sources: ["20 % de deals dormants : données d'exemple du CRM.", "Tests : 9 sur 10."],
-  },
-  {
-    id: "scoring",
-    type: "scoring",
-    titre: "Le scoring des leads",
-    orateur: "Maxim",
-    duree: "1 minute",
-    script: [
-      "Chaque lead est noté automatiquement par un workflow n8n, avant que l'agent 2 ne réponde.",
-      "Deux notes sur 100.",
-      "Le fit : est-ce la bonne personne, dans la bonne entreprise ? Le poste compte le plus : 35 points.",
-      "L'intent : est-ce le bon moment ? La source compte le plus : une demande entrante vaut 50 points.",
-      "Au-dessus de 60 sur les deux : P1, on appelle dans l'heure.",
-      "Gemini classe le poste et le secteur. Le code compte les points.",
-    ],
-    sources: ["Barème : README du projet, table scoring_rules.", "Répartition sur 100 leads fictifs : essai du 10 décembre (tests/essai-agents)."],
   },
   {
     id: "outil",
