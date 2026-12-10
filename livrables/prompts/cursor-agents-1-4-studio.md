@@ -1,6 +1,6 @@
 # Prompt Cursor : construire les agents 1 et 4, et le studio des agents
 
-Version du 9 décembre 2026. Owner des deux agents : Maxim Duprat (mduprat@eugeniaschool.com).
+Version du 9 décembre 2026. Owners : Maxim Duprat (agent 1) et César (agent 4).
 À coller tel quel dans Cursor, en mode Agent, à la racine du dépôt `projet_naboo`.
 
 ---
