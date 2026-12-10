@@ -14,7 +14,7 @@ const BLOCS = [
 export default async function PageReglagesScoring() {
   const supabase = await createClient();
   const regles = verifier(await supabase.from("scoring_rules").select("*").order("points", { ascending: false }).order("value"), "règles de scoring");
-  // Plafond de points de chaque critère, fixé par le barème du README (livrables/n8n/scoring-leads.js).
+  // Plafond de points de chaque critère, fixé par le barème du README (agents/scoring/scoring-leads.js).
   const PLAFONDS: Record<string, number> = { poste: 35, source: 50, secteur: 10 };
   const plafond = (critere: string) => PLAFONDS[critere] ?? null;
 

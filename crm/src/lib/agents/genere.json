@@ -1,5 +1,5 @@
 {
-  "_": "FICHIER GÉNÉRÉ par crm/scripts/agents/generer-seed.mjs depuis le code des agents : ne pas modifier à la main.",
+  "_": "FICHIER GÉNÉRÉ par agents/scripts/generer-seed.mjs depuis le code des agents : ne pas modifier à la main.",
   "activation-des-contrats": {
     "schema": {
       "type": "OBJECT",

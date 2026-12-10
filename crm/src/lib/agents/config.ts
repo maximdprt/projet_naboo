@@ -1,8 +1,8 @@
 /**
  * La configuration versionnée des agents (colonne agent_versions.config).
  * Mêmes bornes et mêmes verrous que le code des agents dans n8n :
- *   - agent 1 : livrables/n8n/agent-activation/activation-contrats.js (appliquerConfig) ;
- *   - agent 4 : livrables/n8n/agent-compte-rendu/compte-rendu.js (appliquerConfig).
+ *   - agent 1 : agents/activation/activation-contrats.js (appliquerConfig) ;
+ *   - agent 4 : agents/compte-rendu/compte-rendu.js (appliquerConfig).
  * Ici, une valeur hors bornes est REFUSÉE (validerConfig renvoie l'erreur) ; dans n8n, elle est ramenée dans les bornes et signalée.
  */
 

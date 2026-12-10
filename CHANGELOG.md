@@ -11,6 +11,23 @@ Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source
 - Nouvel onglet `/iles` : une île en 2,5D par agent, avec son personnage, animé selon le journal `agent_actions` en temps réel.
 - Police servie par `@fontsource/schibsted-grotesk` : le build ne dépend plus de Google Fonts.
 - `crm/DESIGN.md` réécrit pour cette direction.
+## 10 décembre 2026 (soir) : le workflow de l'agent 2 dans le dépôt (Corentin, avec Claude)
+
+- `agents/workflows/agent-2-conquete-Naboo.json` : le workflow construit dans n8n. Veille quotidienne par Google News et Claude, réponse aux leads entrants toutes les 10 minutes.
+- `agents/agent-2-conquete-internationale.md` : parties 3 à 8 réécrites d'après le workflow (structure, nœuds, prompts, garde-fous, couverture des 10 cas, ce qui reste à faire). Les 10 cas de test ne changent pas.
+- Nouveaux : `agents/prompts/agent-conquete-v1.md` (les prompts des nœuds), `agents/workflows/agent-2-conquete.svg` (le schéma).
+- `agents/scripts/dessiner_workflow.py` : dessine aussi les nœuds IA de n8n et le lancement à la main ; la légende dit « Modèle IA ».
+- `README.md`, `agents/README.md`, `agents/workflows/README.md`, `agents/fiches-une-page.md`, `docs/README.md`, `docs/registre-agents.md` : l'agent 2 tel qu'il est construit.
+- `README.md` : Claude ajouté comme moteur de l'agent 2 (présentation, schéma général, section de l'agent 2, credentials Anthropic).
+- À trancher : le workflow utilise Claude, alors que la règle du dépôt (`CLAUDE.md`) dit Gemini ou Mistral. À corriger avant la mise en service : un nœud cité mais absent, le filtre des leads entrants, les colonnes `nb_employee` et `type` de `companies`.
+- Aucun chiffre ni hypothèse modifié.
+
+## 10 décembre 2026 (20 h) : rangement du dépôt (Maxim Duprat, avec Claude)
+
+- Nouveaux dossiers : `crm/` (front-end seul), `supabase/` (migrations, scripts 01 à 13, requêtes des agents, tests SQL, import des leads), `agents/` (fiches, code testé, prompts, workflows n8n, scripts de génération), `tests/` (contrôles du repo et jeux de test écrits), `docs/` (livrables écrits de vendredi). `livrables/` et `tools/` disparaissent. `schema.sql` reste à la racine.
+- Supprimés : les prompts Cursor déjà utilisés (`cursor-*.md`), `noeuds-supabase.md` de la racine et `prompt-workflow.md`.
+- `tests/check_skill.py` : contrôle des liens sur les nouveaux dossiers ; la recherche de clés API ne lit plus que les fichiers du dépôt (ni `node_modules`, ni `.env.local`).
+- Aucun chiffre ni hypothèse modifié.
 
 ## 10 décembre 2026 (19 h 15) : README recentré, César responsable de l'agent 4 (Maxim Duprat, avec Claude)
 

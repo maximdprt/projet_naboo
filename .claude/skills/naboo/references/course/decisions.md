@@ -6,12 +6,12 @@ Ce qui est décidé ici ne se rediscute pas sans une nouvelle ligne datée. Ajou
 
 | Date | Décision | Pourquoi | Qui a décidé | Où c'est appliqué |
 |---|---|---|---|---|
-| 10 décembre 2026 | `schema.sql` à la racine devient le schéma réel de la base Supabase ; le modèle de départ reste dans `assets/schema.sql` | Le prof demande le schéma du CRM construit ; la copie du modèle n'avait ni le scoring, ni les réclamations, ni le studio | Maxim Duprat | `schema.sql`, `tools/check_skill.py` |
+| 10 décembre 2026 | `schema.sql` à la racine devient le schéma réel de la base Supabase ; le modèle de départ reste dans `assets/schema.sql` | Le prof demande le schéma du CRM construit ; la copie du modèle n'avait ni le scoring, ni les réclamations, ni le studio | Maxim Duprat | `schema.sql`, `tests/check_skill.py` |
 | 8 décembre 2026 | Le pari : 405 cibles (540 entreprises du CAC 40 et du S&P 500, moins 135 déjà clientes), et non 430 | Calcul refait à la demande du récap ; liste dans `assets/cibles-indices.csv` | Groupe (à valider) | `references/growth/pari.md` |
 | 8 décembre 2026 | Le ×10 part de 17 millions d'euros (2025) : objectif 170 millions d'euros, vers 2028 | Seul chiffre public ; Naboo vise environ ×7,5 en 2027 | Groupe (à valider) | `references/growth/pari.md` |
 | 8 décembre 2026 | On garde 15 % de commission malgré le conflit des sources (17 % contre 6 %) | Hypothèse fixée avec l'encadrant ; 6 % est sans doute la seule part client | Groupe | partout |
 | 8 décembre 2026 | Outils de la semaine : CRM sur Google Sheet puis Supabase ; agents dans n8n avec Gemini ou Mistral ; Claude reste l'assistant du repo | Récap du lundi | Encadrant | `references/crm/build-guide.md`, `references/agents/architecture.md` |
-| 8 décembre 2026 | Deux agents livrés : l'agent revenue (brief 1, speed to lead) et l'agent ops (brief 8, réclamation client à 2 heures du matin) | Programme de mercredi ; questions du CEO de mercredi et jeudi | Groupe (à valider) | `livrables/` |
+| 8 décembre 2026 | Deux agents livrés : l'agent revenue (brief 1, speed to lead) et l'agent ops (brief 8, réclamation client à 2 heures du matin) | Programme de mercredi ; questions du CEO de mercredi et jeudi | Groupe (à valider) | `docs/` |
 | 7 décembre 2026 | Un seul skill `naboo` pour tout le groupe, dans le dépôt GitHub `projet_naboo` | Que tout le monde travaille avec le même contexte | Groupe | tout le dépôt |
 | 7 décembre 2026 | Rien ne se construit sans one-page brief signé | Méthode du cours : « je signe, puis tu construis » | Encadrant | `references/briefs/one-page-briefs.md` |
 | 7 décembre 2026 | Le brief 1 (demandes traitées trop tard) est le premier à construire | Le plus rapide à prouver ; sujet des agents de mercredi ; exemple de la slide du cours | Groupe | CRM, agent speed to lead |

@@ -3,8 +3,8 @@
 
 Le modèle (Gemini ou Mistral) choisit la catégorie et rédige la réponse. Ces règles, elles, ne dépendent pas du modèle :
 elles sont appliquées par le nœud n8n « Oui humain ? » (assets/n8n-reclamations-24-7.json), par la base Supabase
-(livrables/supabase/11-reclamations-24-7.sql), et ce script les rejoue sur les 10 réclamations de test.
-Si tu changes une règle, change-la aux trois endroits : tools/check_skill.py vérifie que Python et n8n donnent le même résultat.
+(supabase/scripts/11-reclamations-24-7.sql), et ce script les rejoue sur les 10 réclamations de test.
+Si tu changes une règle, change-la aux trois endroits : tests/check_skill.py vérifie que Python et n8n donnent le même résultat.
 
   python3 ops_guard.py test [test-reclamations.json]   # rejoue les 10 cas et les réponses à contrôler ; seuil : tout juste
 """

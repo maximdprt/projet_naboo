@@ -197,12 +197,12 @@ Chaque agent écrit ses propositions dans `agent_actions` (statut « à valider 
 - **Sortie** : réponse immédiate au client ; une ligne dans `support_tickets` (catégorie, gravité urgent, important ou normal) ; Slack et SMS à l'event manager d'astreinte si c'est urgent ;
   le KAM prévenu des problèmes de ses comptes ; une proposition dans `agent_actions` avec `requires_human_yes = true` dès qu'il y a de l'argent ou un engagement.
 - **KPI** : résultat, satisfaction après résolution (`csat` sur 10, cible : au moins 8) ; levier, délai médian de première réponse et part sous 15 minutes (cible : 100 %) ;
-  qualité, urgences escaladées en moins de 15 minutes (cible : 100 %, aucune promesse d'argent sans humain). Vue `v_support_kpi` de `livrables/supabase/11-reclamations-24-7.sql`, page « Support » du CRM.
-- **Livré** : workflow `assets/n8n-reclamations-24-7.json`, base `livrables/supabase/11-reclamations-24-7.sql`, tests `livrables/supabase/tests-reclamations.sql`.
+  qualité, urgences escaladées en moins de 15 minutes (cible : 100 %, aucune promesse d'argent sans humain). Vue `v_support_kpi` de `supabase/scripts/11-reclamations-24-7.sql`, page « Support » du CRM.
+- **Livré** : workflow `assets/n8n-reclamations-24-7.json`, base `supabase/scripts/11-reclamations-24-7.sql`, tests `supabase/tests/tests-reclamations.sql`.
 - **Garde-fous (où c'est écrit)** :
-  - dans le **prompt** : liste des actions interdites sans oui humain (`livrables/prompts/agent-ops.md`) ;
+  - dans le **prompt** : liste des actions interdites sans oui humain (`agents/prompts/agent-ops.md`) ;
   - dans un **nœud n8n** « Oui humain ? » : toute action de type remboursement, geste commercial, annulation ou engagement prestataire part en validation Slack ;
   - dans la **base** : `agent_actions.status` reste « à valider » tant qu'un humain n'a pas validé (`validated_by`).
 - **Moteur** : Gemini ou Mistral dans n8n. Claude n'est que l'assistant du repo.
-- **Responsable, coût, critère d'arrêt** : `livrables/registre-agents.md`.
+- **Responsable, coût, critère d'arrêt** : `docs/registre-agents.md`.
 

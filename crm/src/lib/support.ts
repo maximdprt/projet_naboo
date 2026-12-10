@@ -1,6 +1,6 @@
 import type { Tables } from "./database.types";
 
-/** Agent 3, réclamations 24 heures sur 24 (brief 8). Les règles vivent dans la base (livrables/supabase/11-reclamations-24-7.sql). */
+/** Agent 3, réclamations 24 heures sur 24 (brief 8). Les règles vivent dans la base (supabase/scripts/11-reclamations-24-7.sql). */
 export type KpiSupport = Tables<"v_support_kpi">;
 export type TicketATraiter = Tables<"v_support_a_traiter">;
 export type ActionAgent = Tables<"agent_actions">;

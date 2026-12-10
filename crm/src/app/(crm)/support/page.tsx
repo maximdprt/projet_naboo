@@ -207,7 +207,7 @@ export default async function PageSupport() {
 
       <p className="col-span-12 text-xs text-texte-3">
         Les réclamations arrivent par l&apos;agent (n8n et Gemini). La gravité est calculée par la base, pas par le modèle. Détail des règles et des tests :{" "}
-        <Link href="https://github.com/maximdprt/projet_naboo/blob/main/livrables/prompts/agent-ops.md" className="underline">
+        <Link href="https://github.com/maximdprt/projet_naboo/blob/main/agents/prompts/agent-ops.md" className="underline">
           prompt de l&apos;agent
         </Link>
         .

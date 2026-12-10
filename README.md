@@ -26,7 +26,7 @@ Le moteur : signer des contrats multinationaux avec les 405 grands groupes du CA
 **Ce qu'on a construit :**
 - un **CRM** dans Supabase, avec une interface Next.js (`crm/`) ;
 - un **scoring des leads** automatique dans n8n ;
-- **quatre agents IA** dans n8n avec Gemini, chacun avec un responsable, une métrique et 10 cas de test ;
+- **quatre agents IA** dans n8n avec Gemini ou Claude (Claude pour l'agent 2), chacun avec un responsable, une métrique et 10 cas de test ;
 - un **studio des agents** dans le CRM, pour modifier un agent, le tester sur ses 10 cas et publier une version.
 
 Les chiffres de Naboo viennent de sources publiques datées ou sont nos hypothèses. Les données du CRM sont fictives.
@@ -46,7 +46,7 @@ Il écrit trois colonnes dans la table `leads` de Supabase :
 - `priority` : P1, P2, P3 ou P4 ;
 - `score_reason` : pourquoi ce score, avec le fit, l'intent et le détail des points.
 
-Le guide pour construire ce workflow : `livrables/n8n/README.md`.
+Le guide pour construire ce workflow : `agents/scoring/README.md`.
 
 Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucoup de séminaires dans plusieurs pays.
 
@@ -108,7 +108,7 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 ### Qui fait quoi
 
 - **Gemini classe, il ne compte pas.** Il range le poste écrit librement dans la bonne case (« Chief People Officer » = Head of People), devine le secteur et repère une adresse personnelle. Il répond en sortie structurée, avec des listes fermées.
-- **Le code compte.** Il applique les points ci-dessus, toujours de la même façon : chaque note s'explique point par point. Ce code est dans `livrables/n8n/scoring-leads.js`, testé par 15 tests.
+- **Le code compte.** Il applique les points ci-dessus, toujours de la même façon : chaque note s'explique point par point. Ce code est dans `agents/scoring/scoring-leads.js`, testé par 15 tests.
 - **La base trie.** La vue `v_leads_tries` classe les leads par priorité (P1, P2, P3, P4), puis par note de la plus haute à la plus basse. Les leads pas encore notés sont à la fin.
 - **Le barème est modifiable sans code** pour les postes, les sources et les secteurs : table `scoring_rules`, lue par le workflow à chaque passage.
 
@@ -121,8 +121,8 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 
 ### Vérifier que tout est cohérent
 
-- **Le calcul :** `node --test livrables/n8n/scoring-leads.test.js` (15 tests qui reprennent ce barème).
-- **La base :** `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Il vérifie les colonnes, l'absence d'ancien calcul, le barème, le tri et la remise à zéro. Résultat attendu : « 7 tests réussis ».
+- **Le calcul :** `node --test agents/scoring/scoring-leads.test.js` (15 tests qui reprennent ce barème).
+- **La base :** `supabase/tests/tests-scoring.sql` dans le SQL Editor de Supabase. Il vérifie les colonnes, l'absence d'ancien calcul, le barème, le tri et la remise à zéro. Résultat attendu : « 7 tests réussis ».
 - Si vous changez un point, changez-le aussi dans ce README, dans `scoring-leads.js` (ou `scoring_rules`) et dans `scoring-leads.test.js`.
 
 ## Les quatre agents
@@ -142,7 +142,7 @@ Dans les schémas ci-dessous, chaque couleur dit qui fait quoi :
 
 ```mermaid
 flowchart LR
-  A["Déclencheur"]:::declencheur --> B["Supabase : lire ou écrire"]:::base --> C["Code : calculer, vérifier"]:::code --> D["Gemini : classer, rédiger"]:::modele --> E["Humain : dire oui dans Slack"]:::humain --> F["Envoi : email"]:::email
+  A["Déclencheur"]:::declencheur --> B["Supabase : lire ou écrire"]:::base --> C["Code : calculer, vérifier"]:::code --> D["Gemini ou Claude : classer, rédiger"]:::modele --> E["Humain : dire oui dans Slack"]:::humain --> F["Envoi : email"]:::email
   classDef declencheur fill:#334155,color:#fff,stroke:#334155
   classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
   classDef code fill:#C46A12,color:#fff,stroke:#C46A12
@@ -206,49 +206,47 @@ flowchart LR
 
 Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
 
-[![Workflow n8n de l'agent 1](docs/workflows/agent-1-activation-des-contrats.svg)](docs/workflows/agent-1-activation-des-contrats.svg)
+[![Workflow n8n de l'agent 1](agents/workflows/agent-1-activation-des-contrats.svg)](agents/workflows/agent-1-activation-des-contrats.svg)
 
-Fichiers : `livrables/agents/agent-1-activation-contrats.md` (fiche complète), `livrables/prompts/agent-activation-v1.md` (prompt publié), `livrables/n8n/agent-activation/` (code, tests, cas de test), `crm/n8n/agent-activation-des-contrats.json` (workflow à importer).
+Fichiers : `agents/agent-1-activation-contrats.md` (fiche complète), `agents/prompts/agent-activation-v1.md` (prompt publié), `agents/activation/` (code, tests, cas de test), `agents/workflows/agent-activation-des-contrats.json` (workflow à importer).
 
 ### Agent 2 : Conquérir de nouveaux groupes
 
-Conception du 9 décembre (`livrables/agents/agent-2-conquete-internationale.md`). Le workflow n'est pas encore dans le repo.
+Workflow construit dans n8n le 10 décembre (`agents/workflows/agent-2-conquete-Naboo.json`). Moteur : Claude (`claude-haiku-5-5` pour classer le signal, `claude-sonnet-5-5` pour rédiger la réponse). Pas encore testé sur ses 10 cas.
 
 | | |
 |---|---|
 | **Le problème** | Pour le pari ×10, Naboo doit signer de nouveaux grands groupes dans de nouveaux pays. La prospection se fait à la main, et des leads entrants attendent plus de 48 heures |
-| **Ce qu'il fait** | Branche A : chaque jour, il cherche des signaux d'achat chez 20 des 405 groupes cibles, crée les leads et propose une approche au KAM. Branche B : il répond en moins d'une heure aux leads entrants chauds et prévient le commercial |
+| **Ce qu'il fait** | Branche A : chaque jour ouvré, il lit les actualités des groupes cibles dans Google News, garde les signaux d'achat sourcés (nomination, nouveau bureau, levée de fonds, appel d'offres), crée le lead et prévient le commercial avec une accroche. Branche B : toutes les 10 minutes, il accuse réception des leads entrants et prépare un brouillon de réponse personnalisé |
 | **Responsable** | Corentin |
 | **Bénéficiaires** | Les commerciaux, le marketing, le CEO |
-| **Métriques** | Résultat : CAC par pays (LTV ÷ CAC au-dessus de 3). Levier : conversion lead → rendez-vous. Qualité : au moins 60 % des leads créés notés P1 ou P2. Engagement : leads P1 rappelés en moins d'une heure |
-| **Déclencheurs** | Branche A : chaque jour ouvré à 7 h. Branche B : dès qu'un lead est noté par le workflow de scoring (toutes les 15 minutes) |
-| **Oui humain** | Le KAM valide chaque approche. Seule exception : l'accusé de réception neutre d'un lead P1, un modèle fixe validé une fois, sans prix ni promesse |
-| **Comment on sait que ça marche** | Dans 3 mois, les P1 convertissent au moins 2 fois mieux que les P3 et P4, et 95 % des P1 sont rappelés en moins d'une heure |
+| **Métriques** | Résultat : CAC par pays (LTV ÷ CAC au-dessus de 3). Levier : conversion lead → rendez-vous. Qualité : au moins 60 % des leads créés notés P1 ou P2 |
+| **Déclencheurs** | Branche A : chaque jour ouvré à 7 h. Branche B : toutes les 10 minutes. « Lancer à la main » : les deux, avec 5 groupes au plus |
+| **Oui humain** | L'email personnalisé reste un brouillon : un commercial le relit et l'envoie. Seul envoi automatique : l'accusé de réception, un texte fixe sans IA, sans prix ni promesse |
+| **Garde-fous (dans le code)** | Pas de lead sans URL de source ; seuls les quatre signaux de la liste passent ; aucun nom inventé ; pas de nouveau lead sur un groupe vu depuis moins de 30 jours ; seuls les groupes « prospect » sont lus |
+| **Comment on sait que ça marche** | Dans 3 mois, les leads de la veille sont au moins à 60 % notés P1 ou P2, et la conversion des leads traités dépasse celle d'avant |
 | **Critère d'arrêt** | Moins de 40 % de P1 ou P2 parmi les leads créés sur un mois, ou pas de meilleure conversion en 3 mois |
 
 **Les données d'entrée, lues dans Supabase :**
 
 | Table | Colonnes utilisées | Pour quoi faire |
 |---|---|---|
-| `leads` | `company_name`, `country`, `subsidiary_country`, `stock_index`, `employees`, `job_title`, `email`, `phone`, `source`, `created_at`, `status`, `owner_id`, `first_response_at` | Le lead, son entreprise, son poste, et s'il a déjà eu une réponse |
-| `leads` (écrit par le scoring) | `lead_score`, `priority` (P1 à P4), `score_reason` | La priorité, calculée par le workflow de scoring |
-| `scoring_rules` | points par poste, source et secteur | Le barème, modifiable sans code |
-| `companies` | groupes du CAC 40 et du S&P 500 en statut « prospect » | Les 20 cibles du jour |
-| `couts_acquisition` | `pays`, `mois`, `montant` | Le CAC par pays |
-| `agent_actions`, `activities` | dernière veille par groupe, appels passés | Ne pas revoir une cible avant 30 jours ; vérifier le rappel à une heure |
+| `companies` | `nom`, `pays`, `statut` = prospect | Les groupes à surveiller |
+| `leads` (source « Agent conquête ») | `company_name`, `created_at` | Ne pas revoir un groupe avant 30 jours |
+| `leads` (sans réponse) | `first_name`, `last_name`, `email`, `job_title`, `company_name`, `country`, `subsidiary_country`, `source`, `priority`, `first_response_at` | Les leads entrants à qui répondre |
+| Google News (RSS public) | titre, date, média, URL des 14 derniers jours | Les signaux d'achat |
 
-**Le workflow prévu :**
+Il écrit dans `leads` : un nouveau lead (source « Agent conquête », sans email), et `first_response_at` pour chaque lead entrant traité. Le workflow de scoring note ensuite les leads créés.
+
+**Le workflow :**
 
 ```mermaid
 flowchart LR
-  subgraph B["Branche B : leads entrants"]
-    T2["Toutes les 15 min"]:::declencheur --> L["Lire les leads notés<br/>sans réponse"]:::base --> P{"Priorité ?"}
-    P -- P1 --> E1["Accusé de réception<br/>neutre"]:::email --> K1["Slack au commercial<br/>de la région"]:::humain --> W["1 heure plus tard :<br/>rappelé ?"]:::code --> M1["Sinon : alerte<br/>au manager"]:::humain
-    P -- P2 --> N["Séquence de nurture"]:::email
-    P -- "P3, P4" --> J["Journal"]:::base
-  end
   subgraph A["Branche A : veille"]
-    T1["Chaque jour à 7 h"]:::declencheur --> C["Choisir 20 cibles"]:::base --> S["Gemini + recherche :<br/>signaux d'achat"]:::modele --> V["Vérifier les sources"]:::code --> CL["Créer le lead"]:::base --> KA["Slack : le KAM valide<br/>l'approche"]:::humain
+    T1["Chaque jour ouvré<br/>à 7 h"]:::declencheur --> C["Lire les cibles<br/>et les leads de l'agent"]:::base --> P["Choisir les cibles :<br/>30 jours, rotation"]:::code --> N["Google News :<br/>titres sur 14 jours"]:::code --> M["Claude : classer<br/>le signal"]:::modele --> V["Garder les signaux<br/>avec une source"]:::code --> CL["Créer le lead"]:::base --> KA["Slack : signal<br/>et accroche"]:::humain
+  end
+  subgraph B["Branche B : leads entrants"]
+    T2["Toutes les 10 min"]:::declencheur --> L["Lire les leads<br/>sans réponse"]:::base --> R["Claude : rédiger<br/>la réponse"]:::modele --> AR["Accusé de réception<br/>(texte fixe)"]:::email --> F["first_response_at"]:::base --> BR["Brouillon Gmail"]:::email --> K["Slack au commercial"]:::humain
   end
   classDef declencheur fill:#334155,color:#fff,stroke:#334155
   classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
@@ -258,7 +256,19 @@ flowchart LR
   classDef email fill:#C2410C,color:#fff,stroke:#C2410C
 ```
 
-Capture du workflow n8n : à ajouter par Corentin dans `docs/workflows/`.
+1. Le code choisit les cibles : groupes « prospect », sans lead de l'agent depuis 30 jours, 100 au plus par jour.
+2. Google News donne les titres datés des 14 derniers jours. S'il n'y a rien, le modèle n'a rien à classer.
+3. Claude classe le signal dans une liste fermée. Le code ne garde que les signaux avec une URL de source.
+4. Le lead est créé sans email ; le scoring le note ; le commercial reçoit le signal et l'accroche dans Slack.
+5. Pour un lead entrant : l'accusé de réception part, `first_response_at` est rempli, le brouillon attend le commercial.
+
+Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
+
+[![Workflow n8n de l'agent 2](agents/workflows/agent-2-conquete.svg)](agents/workflows/agent-2-conquete.svg)
+
+Avant de lancer la branche B pour de vrai, trois corrections sont à faire (fiche, partie 8) : un nœud cité mais absent (« Filtrer les leads entrants »), le filtre des leads entrants, et l'adresse de test de l'accusé de réception.
+
+Fichiers : `agents/agent-2-conquete-internationale.md` (fiche complète), `agents/prompts/agent-conquete-v1.md` (prompts), `agents/workflows/agent-2-conquete-Naboo.json` (workflow à importer).
 
 ### Agent 3 : Répondre aux réclamations clients
 
@@ -304,8 +314,8 @@ flowchart LR
   classDef email fill:#C2410C,color:#fff,stroke:#C2410C
 ```
 
-Capture du workflow n8n : à ajouter par Alexandre dans `docs/workflows/`. Le workflow à importer : `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json`.
-Fichiers : `livrables/agents/agent-3-reclamations.md`, `livrables/prompts/agent-ops.md`, `livrables/tests/agent-ops.md`, `livrables/supabase/12-reclamations-api-n8n.sql`.
+Capture du workflow n8n : à ajouter par Alexandre dans `agents/workflows/`. Le workflow à importer : `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json`.
+Fichiers : `agents/agent-3-reclamations.md`, `agents/prompts/agent-ops.md`, `tests/agents/agent-ops.md`, `supabase/scripts/12-reclamations-api-n8n.sql`.
 
 ### Agent 4 : Rédiger les comptes rendus
 
@@ -360,17 +370,17 @@ flowchart LR
 
 Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
 
-[![Workflow n8n de l'agent 4](docs/workflows/agent-4-compte-rendu.svg)](docs/workflows/agent-4-compte-rendu.svg)
+[![Workflow n8n de l'agent 4](agents/workflows/agent-4-compte-rendu.svg)](agents/workflows/agent-4-compte-rendu.svg)
 
-Fichiers : `livrables/agents/agent-4-compte-rendu.md`, `livrables/prompts/agent-compte-rendu-v1.md`, `livrables/n8n/agent-compte-rendu/`, `crm/n8n/agent-compte-rendu.json`.
+Fichiers : `agents/agent-4-compte-rendu.md`, `agents/prompts/agent-compte-rendu-v1.md`, `agents/compte-rendu/`, `agents/workflows/agent-compte-rendu.json`.
 
 ### Ajouter la capture d'un workflow
 
 Deux façons :
-- une capture d'écran de n8n, enregistrée dans `docs/workflows/` (par exemple `agent-3-reclamations.png`) ;
-- ou le schéma dessiné depuis l'export du workflow : `python3 tools/dessiner_workflow.py mon-workflow.json docs/workflows/agent-3-reclamations.svg`.
+- une capture d'écran de n8n, enregistrée dans `agents/workflows/` (par exemple `agent-3-reclamations.png`) ;
+- ou le schéma dessiné depuis l'export du workflow : `python3 agents/scripts/dessiner_workflow.py mon-workflow.json agents/workflows/agent-3-reclamations.svg`.
 
-Puis on ajoute l'image dans la section de l'agent : `![Workflow n8n de l'agent 3](docs/workflows/agent-3-reclamations.png)`.
+Puis on ajoute l'image dans la section de l'agent : `![Workflow n8n de l'agent 3](agents/workflows/agent-3-reclamations.png)`.
 
 ---
 
@@ -390,8 +400,8 @@ npm run dev      # http://localhost:3100
 
 Les variables d'environnement vont dans `crm/.env.local`, jamais dans le repo : liste dans `crm/README.md`.
 
-**Les workflows n8n** : importer les fichiers de `crm/n8n/`, puis créer les credentials (Gemini, Supabase, Slack, Gmail, secret du studio).
-Le guide : `crm/n8n/README.md`. Les clés vivent seulement dans les credentials de n8n.
+**Les workflows n8n** : importer les fichiers de `agents/workflows/`, puis créer les credentials (Gemini, Anthropic pour Claude dans l'agent 2, Supabase, Slack, Gmail, secret du studio).
+Le guide : `agents/workflows/README.md`. Les clés vivent seulement dans les credentials de n8n.
 
 **Le studio des agents** (page `/agents` du CRM) : modifier le prompt et les réglages d'un agent, l'essayer, le lancer sur ses 10 cas, puis publier une version.
 La publication est refusée sous 9 cas réussis sur 10, ou si un cas critique échoue. n8n lit la version publiée à chaque exécution.
@@ -399,10 +409,11 @@ La publication est refusée sous 9 cas réussis sur 10, ou si un cas critique é
 **Les tests** :
 
 ```bash
-python3 tools/check_skill.py                                   # contrôles du repo, dont aucune clé API
-node --test livrables/n8n/agent-activation/activation-contrats.test.js
-node --test livrables/n8n/agent-compte-rendu/compte-rendu.test.js
-node --test livrables/n8n/scoring-leads.test.js
+python3 tests/check_skill.py                                   # contrôles du repo, dont aucune clé API
+node --test agents/activation/activation-contrats.test.js
+node --test agents/compte-rendu/compte-rendu.test.js
+node --test agents/scoring/scoring-leads.test.js
+node --test agents/scripts/construire-workflows.test.mjs agents/scripts/seed.test.mjs   # workflows et seed à jour
 python3 .claude/skills/naboo/scripts/lead_router.py test       # agent revenue : règles
 python3 .claude/skills/naboo/scripts/ops_guard.py test         # agent ops : règles
 ```
@@ -413,12 +424,13 @@ python3 .claude/skills/naboo/scripts/ops_guard.py test         # agent ops : rè
 
 ```
 .github/workflows/check.yml   contrôles automatiques à chaque push
-tools/                       check_skill.py, run_sql_tests.py, check_output.py
-tests/                       demandes de test du skill et réponses à vérifier
-schema.sql                   le schéma réel du CRM dans Supabase
-crm/                         le CRM (Next.js et Supabase), le studio des agents, les workflows n8n des agents 1 et 4
-livrables/                   les briefs, les fiches des agents, les prompts, les jeux de test,
-                             la fiche d'évaluation et le registre des agents
+crm/                         le front-end du CRM (Next.js), dont le studio des agents
+supabase/                    tout le SQL : migrations, scripts 01 à 13, requêtes des agents, tests SQL, import des leads
+schema.sql                   le schéma réel du CRM dans Supabase (demandé à la racine pour vendredi)
+agents/                      les 4 agents : fiches, code testé, prompts, workflows n8n, scripts de génération
+tests/                       contrôles du repo (check_skill.py, run_sql_tests.py, check_output.py), demandes de test du skill,
+                             jeux de test écrits des agents
+docs/                        les livrables écrits : briefs signés, fiche d'évaluation, registre des agents, réponses de jeudi
 .claude/skills/naboo/
 ├── SKILL.md            la page d'entrée : hypothèses, chiffres clés, méthode, que lire selon la tâche
 ├── references/         le détail par sujet (business, croissance, briefs, CRM, agents, entretiens, pitch, notes de cours)
@@ -468,17 +480,17 @@ Python 3 suffit, sans aucune bibliothèque. Le schéma et les requêtes ont ét�
 
 À chaque push, la GitHub Action (`.github/workflows/check.yml`) lance :
 
-- `tools/check_skill.py` : liens entre fichiers, montants en toutes lettres, chiffres clés présents, fichiers JSON, scripts,
+- `tests/check_skill.py` : liens entre fichiers, montants en toutes lettres, chiffres clés présents, fichiers JSON, scripts,
   tests des briefs 1 et 8, même résultat entre le routeur Python et le workflow n8n, `schema.sql` de la racine complet (CRM, scoring, réclamations, studio),
   liste des 540 cibles du pari, et **aucune clé API dans le dépôt** ;
-- `tools/run_sql_tests.py` : le schéma du CRM, les données d'exemple (2025 doit donner 4 000 clients et 17 millions d'euros) et les 22 requêtes, sur un vrai Postgres.
+- `tests/run_sql_tests.py` : le schéma du CRM, les données d'exemple (2025 doit donner 4 000 clients et 17 millions d'euros) et les 22 requêtes, sur un vrai Postgres.
 
-En local : `python3 tools/check_skill.py` (et `python3 tools/run_sql_tests.py` si tu as Postgres).
+En local : `python3 tests/check_skill.py` (et `python3 tests/run_sql_tests.py` si tu as Postgres).
 
 ## Tester le skill avec Claude
 
 `tests/cases.json` contient 8 demandes typiques du groupe (pitch, vue CEO, agent speed to lead, chiffre 2026, entretien, nouveau brief, le pari, la question du CEO de mardi).
-Lance-les avec Claude, colle chaque réponse dans `tests/sorties/<id>.md`, puis lance `python3 tools/check_output.py`.
+Lance-les avec Claude, colle chaque réponse dans `tests/sorties/<id>.md`, puis lance `python3 tests/check_output.py`.
 Le script vérifie les chiffres attendus et le style. Un exemple de réponse conforme est déjà dans `tests/sorties/chiffre-2026.md`.
 
 ## Règles pour le groupe
