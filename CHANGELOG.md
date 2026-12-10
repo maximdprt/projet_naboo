@@ -2,6 +2,10 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (23 h 55) : nouvelle question sur la slide 1 (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : slide 1, « Comment étendre Naboo dans le monde et gagner des clients, pour multiplier son chiffre d'affaires par 10 ? ».
+
 ## 10 décembre 2026 (23 h 50) : l'hypothèse posée en question (Maxim Duprat, avec Claude)
 
 - `crm/src/app/pitch/` : slide 1, « Comment faire ×10 en signant 405 grands groupes, quand le chiffre d'affaires fuit à quatre endroits ? ».
