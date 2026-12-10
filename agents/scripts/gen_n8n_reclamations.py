@@ -137,10 +137,11 @@ link("Contexte client", "Préparer la demande Gemini")
 
 node("Comprendre et répondre (Gemini)", "n8n-nodes-base.httpRequest", {
     "method": "POST",
-    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
     "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
     "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.body) }}",
-    "options": {"timeout": 30000}}, [500, 100], 4.2, GEMINI, onError="continueRegularOutput")
+    "options": {"timeout": 30000}}, [500, 100], 4.2, GEMINI, onError="continueRegularOutput",
+    retryOnFail=True, maxTries=3, waitBetweenTries=2000)
 link("Préparer la demande Gemini", "Comprendre et répondre (Gemini)")
 
 # ---------------------------------------------------------------- 4. Oui humain ? (règles fixes)
@@ -181,8 +182,9 @@ const ctx = $('Contexte client').first().json || {};
 const entree = $('Préparer la demande Gemini').first().json.entree || {};
 let sortie = null;
 try {
-  const brut = $json.candidates[0].content.parts[0].text;
-  sortie = JSON.parse(brut);
+  // Les modèles récents découpent la réponse en plusieurs morceaux (parts) : on les recolle, sans les pensées.
+  const brut = $json.candidates[0].content.parts.filter((p) => !p.thought).map((p) => p.text || '').join('');
+  sortie = JSON.parse(brut.replace(/^```(?:json)?\\s*|\\s*```$/g, '').trim());
 } catch (e) {
   sortie = null;
 }

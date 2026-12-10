@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (19 h 50) : agent 3, réponse de Gemini lue en entier (Alexandre, avec Claude)
+
+- `agents/scripts/gen_n8n_reclamations.py` et les deux workflows `n8n-reclamations-24-7*.json` : le nœud « Oui humain ? » recolle tous les morceaux (`parts`) de la réponse de Gemini, sans les pensées, et enlève un éventuel bloc ```json. Avant, seul le premier morceau était lu : les modèles récents coupent la réponse, la lecture échouait et l'agent envoyait toujours la réponse de secours.
+- Nœud Gemini : modèle `gemini-flash-lite-latest` (moins de surcharges 503) et 3 essais espacés de 2 secondes.
+
 ## 10 décembre 2026 (19 h 40) : îles des agents toujours vivantes et interactives (Maxim Duprat, avec Claude)
 
 - Les données circulent en permanence entre chaque île et la tour (plus vite quand l'agent agit ou attend une décision) ; la balise de la tour pulse.
