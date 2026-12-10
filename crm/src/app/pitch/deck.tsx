@@ -179,10 +179,10 @@ function SlideIntro() {
       <div>
         <h1 className="titre" style={{ fontSize: 190, fontStretch: "112%" }}>Projet Naboo</h1>
         <p className="secondaire" style={{ fontSize: 26, fontWeight: 600, marginTop: 22 }}>Alexandre, César, Corentin, Maxim</p>
-        <p className="titre" style={{ fontSize: 40, fontWeight: 700, marginTop: 56, maxWidth: 1300 }}>
-          <span style={{ color: "var(--pin)" }}>Comment faire ×10 en signant 405 grands groupes,</span>
+        <p className="titre" style={{ fontSize: 40, fontWeight: 700, marginTop: 56, maxWidth: 1400 }}>
+          <span style={{ color: "var(--pin)" }}>Comment étendre Naboo dans le monde et gagner des clients,</span>
           <br />
-          quand le chiffre d&apos;affaires fuit à quatre endroits{"\u00a0"}?
+          pour multiplier son chiffre d&apos;affaires par{"\u00a0"}10{"\u00a0"}?
         </p>
       </div>
       <div className="grid" style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: 56 }}>
