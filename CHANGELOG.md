@@ -2,6 +2,12 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (22 h 40) : captures des workflows dans les slides (Maxim Duprat, avec Claude)
+
+- `crm/public/pitch/` : les captures de n8n des agents 1, 2, 3 et 4 et du scoring remplacent les schémas.
+- Slides : l'agent 2 a deux workflows (récupérer et répondre, puis noter les leads), suivis du barème. 16 slides. Mise en page adaptée à la forme de chaque capture ; touche Z pour voir le workflow en grand.
+- `agents/workflows/scoring-des-leads.json` : export du workflow de scoring. Son code est identique à `agents/scoring/scoring-leads.js` (15 tests).
+
 ## 10 décembre 2026 (22 h 10) : slides du pitch en Next.js, ×10 en 2027 (Maxim Duprat, avec Claude)
 
 - `crm/src/app/pitch/` : le deck de vendredi dans le CRM, à l'adresse `/pitch`. 15 slides 16:9, flèches pour avancer, N pour le script, S pour les sources, F pour le plein écran, Ctrl+P pour le PDF (une slide par page). Tout le texte est dans `contenu.ts`. Polices Archivo et Hanken Grotesk en fichiers locaux (licence OFL).

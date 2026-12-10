@@ -278,7 +278,7 @@ Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
 Corrigé le 10 décembre au soir (fiche, partie 8) : le nœud manquant « Filtrer les leads entrants », le filtre des leads entrants, l'adresse de l'accusé (`MODE_TEST`), les colonnes `nb_employee` et `type`, les cas 9 et 10, et le journal `agent_actions`.
 Reste : le cas 2 (signal de plus de 14 jours, email en espagnol), et le moteur (Claude, alors que `CLAUDE.md` dit Gemini ou Mistral : on garde le travail de Corentin pour vendredi).
 
-Fichiers : `agents/agent-2-conquete-internationale.md` (fiche complète), `agents/prompts/agent-conquete-v1.md` (prompts), `agents/workflows/agent-2-conquete-Naboo.json` (workflow à importer), `agents/scripts/agent2-conquete.test.mjs` (tests), `agents/scripts/corriger_agent2.py` (corrections).
+Fichiers : `agents/agent-2-conquete-internationale.md` (fiche complète), `agents/prompts/agent-conquete-v1.md` (prompts), `agents/workflows/agent-2-conquete-Naboo.json` (workflow à importer), `agents/workflows/scoring-des-leads.json` (le workflow qui note les leads), `agents/scripts/agent2-conquete.test.mjs` (tests), `agents/scripts/corriger_agent2.py` (corrections).
 
 ### Agent 3 : Répondre aux réclamations clients
 
@@ -410,7 +410,7 @@ npm run dev      # http://localhost:3100
 
 Les variables d'environnement vont dans `crm/.env.local`, jamais dans le repo : liste dans `crm/README.md`.
 
-**Les slides du pitch** : http://localhost:3100/pitch (flèches pour avancer, N pour le script, S pour les sources, F pour le plein écran, Ctrl+P pour le PDF). Le texte est dans `crm/src/app/pitch/contenu.ts` ; les captures des workflows vont dans `crm/public/pitch/` (`agent-1.svg` à `agent-4.svg`, ou une image PNG du même nom à déclarer dans `contenu.ts`).
+**Les slides du pitch** : http://localhost:3100/pitch (flèches pour avancer, N pour le script, S pour les sources, Z pour voir le workflow en grand, F pour le plein écran, Ctrl+P pour le PDF). Le texte est dans `crm/src/app/pitch/contenu.ts` ; les captures des workflows sont dans `crm/public/pitch/`.
 
 **Les workflows n8n** : importer les fichiers de `agents/workflows/`, puis créer les credentials (Gemini, Anthropic pour Claude dans l'agent 2, Supabase, Slack, Gmail, secret du studio).
 Le guide : `agents/workflows/README.md`. Les clés vivent seulement dans les credentials de n8n.
