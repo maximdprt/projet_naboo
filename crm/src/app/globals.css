@@ -6,44 +6,51 @@
   --color-white: #ffffff;
   --color-transparent: transparent;
 
-  --color-fond: #f7f8f4;
-  --color-surface: #ffffff;
-  --color-filet: #e1e2dc;
-  /* Encre : texte principal et contrat signé (pastille pleine). */
-  --color-texte: #030302;
-  --color-texte-2: #71726e;
-  --color-texte-3: #3e3f3c;
-  --color-contrat: #030302;
+  /* Bureau en verre (10 décembre 2026) : le fond est la scène du lac au crépuscule (public/fond-naboo.svg),
+     les panneaux sont du verre fumé encre. Les jetons gardent leur sens ; seules leurs valeurs passent en sombre. */
+  --color-fond: rgb(255 255 255 / 0.05);
+  --color-surface: rgb(20 21 30 / 0.44);
+  /* Surface pleine : ce qui flotte ou reste collé au-dessus d'un contenu qui défile (en-têtes collants, dialogues, bulles). */
+  --color-surface-pleine: #17181f;
+  --color-filet: rgb(255 255 255 / 0.11);
+  --color-texte: #f2f2ec;
+  --color-texte-2: #a8a9a2;
+  --color-texte-3: #d2d3cb;
+  /* Contrat signé : pastille pleine claire, texte encre. */
+  --color-contrat: #ecede6;
+  --color-sur-contrat: #0b0c10;
+  /* Encre : le texte posé sur une couleur pleine claire (bouton lime, pastille contrat). */
+  --color-encre: #0b0c10;
 
-  /* Élan (lime) : ce qui fait avancer le ×10. Jamais en texte : utiliser elan-texte. */
+  /* Élan (lime Naboo) : ce qui fait avancer le ×10. Rare. */
   --color-elan: #a2de1e;
-  --color-elan-texte: #4b7a0f;
-  --color-elan-clair: #f1f9e0;
+  --color-elan-texte: #bfea63;
+  --color-elan-clair: rgb(162 222 30 / 0.14);
 
   /* En cours (violet) : deal ouvert, pays en négociation, lead contacté. */
-  --color-cours: #7f2fff;
-  --color-cours-clair: #f1eaff;
+  --color-cours: #a98bff;
+  --color-cours-clair: rgb(127 47 255 / 0.2);
 
-  /* Opportunité (pêche) : jamais seul, toujours avec ouvrir-texte. */
+  /* Opportunité (pêche). */
   --color-ouvrir: #f3bc77;
-  --color-ouvrir-texte: #8a5410;
-  --color-ouvrir-clair: #fceedb;
+  --color-ouvrir-texte: #f5c88e;
+  --color-ouvrir-clair: rgb(243 188 119 / 0.14);
 
   /* Déjà acquis, historique (sauge). */
   --color-realise: #aabba5;
-  --color-realise-texte: #4e6148;
-  --color-realise-clair: #eef2ec;
+  --color-realise-texte: #c6d4c1;
+  --color-realise-clair: rgb(170 187 165 / 0.14);
 
-  /* Écarté (lavande) : leads P3 piège, leads rejetés. */
+  /* Écarté (lavande). */
   --color-ecarte: #96a1bd;
-  --color-ecarte-texte: #5a6585;
-  --color-ecarte-clair: #eef0f5;
+  --color-ecarte-texte: #b9c1d8;
+  --color-ecarte-clair: rgb(150 161 189 / 0.14);
 
   /* Fuite seulement. */
-  --color-alerte: #b42318;
-  --color-alerte-clair: #fbeae8;
+  --color-alerte: #ff8f80;
+  --color-alerte-clair: rgb(255 98 77 / 0.15);
 
-  --font-sans: var(--font-schibsted), sans-serif;
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, sans-serif;
 
   --text-xs: 12px;
   --text-xs--line-height: 1.4;
@@ -58,8 +65,8 @@
   --text-2xl: 40px;
   --text-2xl--line-height: 1.15;
 
-  --radius-ctl: 6px;
-  --radius-panel: 10px;
+  --radius-ctl: 8px;
+  --radius-panel: 16px;
 
   --animate-apparition: apparition 160ms ease-out;
   @keyframes apparition {
@@ -73,10 +80,10 @@
 }
 
 html {
-  background: var(--color-fond);
+  background: #0a0b12 url("/fond-naboo.svg") center 62% / cover fixed no-repeat;
   color: var(--color-texte);
-  color-scheme: light;
-  scrollbar-color: var(--color-filet) transparent;
+  color-scheme: dark;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -101,7 +108,7 @@ body {
 
   /* Surfaces du navigateur : sélection et curseur dans la palette. */
   ::selection {
-    background: var(--color-elan-clair);
+    background: rgb(162 222 30 / 0.35);
     color: var(--color-texte);
   }
   input,
@@ -134,6 +141,42 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-texte);
   outline-offset: 2px;
+}
+
+/*
+ * avoid-ai-design-ignore: K3 (le verre est demandé par le brief du 10 décembre : un bureau en verre devant la scène du lac).
+ * Verre fumé : panneaux, barre latérale, menus. Un voile encre translucide, un flou du fond,
+ * un liseré clair d'un pixel et un reflet en haut du bord. Le relief vient du verre, jamais d'une lueur colorée.
+ */
+@layer components {
+.verre {
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(125deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0) 34%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.01) 40%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--color-filet);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    inset 0 0 0 1px rgb(255 255 255 / 0.02),
+    0 24px 48px -28px rgb(0 0 0 / 0.7);
+}
+/* Verre plus dense pour la barre latérale et les menus qui flottent sur une zone claire du fond. */
+.verre-dense {
+  background-color: rgb(14 15 22 / 0.62);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .verre {
+    background-color: rgb(16 17 25 / 0.92);
+  }
+}
+}
+
+/* Les champs et les listes déroulantes du système restent lisibles en sombre. */
+select option {
+  background: #16171f;
+  color: var(--color-texte);
 }
 
 /* Pastille « en négociation » : contour en pointillés violet. */
@@ -169,6 +212,7 @@ body {
 @media print {
   html {
     background: #ffffff;
+    color: #030302;
   }
   .fiche-a4 {
     max-width: none;

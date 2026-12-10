@@ -24,7 +24,7 @@ export function BoutonStatut({ slug, statut }: { slug: string; statut: string })
           {pause ? "Mettre en pause" : enCours ? "Réactivation…" : "Réactiver"}
         </button>
       ) : (
-        <div role="alertdialog" aria-labelledby="pause-texte" className="max-w-[320px] rounded-panel border border-filet bg-surface p-3">
+        <div role="alertdialog" aria-labelledby="pause-texte" className="max-w-[320px] rounded-panel border border-filet bg-surface-pleine p-3">
           <p id="pause-texte" className="text-sm">L&apos;agent ne fera plus aucune proposition tant qu&apos;il est en pause.</p>
           <div className="mt-3 flex justify-end gap-2">
             <button type="button" className={classeBoutonPetit} onClick={() => setConfirmer(false)} autoFocus>

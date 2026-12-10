@@ -36,7 +36,7 @@ export function TableauKpis({
   requetes: Record<string, string>;
 }) {
   return (
-    <section aria-labelledby="titre-kpis" className="rounded-panel border border-filet bg-surface">
+    <section aria-labelledby="titre-kpis" className="verre rounded-panel">
       <h2 id="titre-kpis" className="sr-only">Les trois KPIs de l&apos;agent</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">

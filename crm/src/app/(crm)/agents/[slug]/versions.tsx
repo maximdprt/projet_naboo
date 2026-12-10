@@ -29,7 +29,7 @@ export function OngletVersions({ slug, versions, peutModifier, sp }: { slug: str
 
   return (
     <div className="space-y-6">
-      <div className="overflow-x-auto rounded-panel border border-filet bg-surface">
+      <div className="overflow-x-auto verre rounded-panel">
         <table className="w-full min-w-[820px] text-sm">
           <caption className="sr-only">Les versions de la configuration</caption>
           <thead>
@@ -78,7 +78,7 @@ export function OngletVersions({ slug, versions, peutModifier, sp }: { slug: str
       </div>
 
       {versions.length >= 2 ? (
-        <section aria-labelledby="titre-diff" className="rounded-panel border border-filet bg-surface">
+        <section aria-labelledby="titre-diff" className="verre rounded-panel">
           <form method="get" className="flex flex-wrap items-end gap-3 border-b border-filet px-4 py-4">
             <h2 id="titre-diff" className="mr-auto self-center text-base font-semibold">Comparer deux versions</h2>
             <input type="hidden" name="onglet" value="versions" />
@@ -99,7 +99,7 @@ export function OngletVersions({ slug, versions, peutModifier, sp }: { slug: str
           {va && vb ? <Difference avant={va} apres={vb} /> : null}
         </section>
       ) : (
-        <p className="rounded-panel border border-filet bg-surface px-4 py-6 text-center text-sm text-texte-2">Une seule version pour l&apos;instant : la comparaison apparaîtra avec la version 2.</p>
+        <p className="verre rounded-panel px-4 py-6 text-center text-sm text-texte-2">Une seule version pour l&apos;instant : la comparaison apparaîtra avec la version 2.</p>
       )}
     </div>
   );

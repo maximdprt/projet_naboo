@@ -2,6 +2,16 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (20 h) : le CRM en bureau de verre, onglets essentiels, îles des agents (Maxim Duprat, avec Claude)
+
+- Fond : un lieu de séminaire au bord d'un lac de montagne, au crépuscule, dessiné en code (`crm/public/fond-naboo.svg`).
+- Verre fumé sur toute l'interface (`.verre` dans `globals.css`) : jetons passés en sombre, même sens ; surface pleine pour ce qui flotte ou colle.
+- Navigation réduite aux onglets essentiels : Accueil, Prospection, Pipeline, Relances, Comptes, Pays ; Îles des agents, Studio des agents ; le reste dans « Plus ».
+- Accueil : quatre chiffres, le pipeline par étape (brut, pondéré, signé) et les leads par priorité, avec survol (`src/components/graphiques.tsx`).
+- Nouvel onglet `/iles` : une île en 2,5D par agent, avec son personnage, animé selon le journal `agent_actions` en temps réel.
+- Police servie par `@fontsource/schibsted-grotesk` : le build ne dépend plus de Google Fonts.
+- `crm/DESIGN.md` réécrit pour cette direction.
+
 ## 10 décembre 2026 (19 h 15) : README recentré, César responsable de l'agent 4 (Maxim Duprat, avec Claude)
 
 - `README.md` : dans l'ordre, nos rôles, le contexte du projet, le scoring des leads, les quatre agents ; puis la partie pour lancer le projet. Retiré : la liste des attendus du cours et ce qui reste à faire.

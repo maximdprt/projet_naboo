@@ -234,11 +234,12 @@ export function SalleDeTri({
         </Panneau>
       </section>
 
+      {/* avoid-ai-design-ignore: K3 (flou du fond derrière le dialogue, voulu par le bureau en verre) */}
       <dialog
         ref={dialogue}
         aria-labelledby="titre-conversion"
         onClose={() => setAConvertir(null)}
-        className="m-auto w-[520px] rounded-panel border border-filet bg-surface p-0 text-texte backdrop:bg-texte/30"
+        className="m-auto w-[520px] rounded-panel border border-filet bg-surface-pleine p-0 text-texte backdrop:bg-black/50 backdrop:backdrop-blur-sm"
       >
         {aConvertir ? (
           <Conversion
@@ -621,7 +622,7 @@ function Quadrant({
         ))}
       </svg>
       {leads.length === 0 ? (
-        <div className="pointer-events-none absolute inset-x-[12%] top-[34%] rounded-ctl border border-filet bg-surface px-3 py-2.5 text-center">
+        <div className="pointer-events-none absolute inset-x-[12%] top-[34%] rounded-ctl border border-filet bg-surface-pleine px-3 py-2.5 text-center">
           <p className="text-sm font-semibold">Aucun lead noté pour l&apos;instant</p>
           <p className="mt-0.5 text-xs text-texte-3">
             {enAttente > 0
@@ -640,7 +641,7 @@ function Infobulle({ lead: l, x, y }: { lead: LigneLead; x: number; y: number })
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-10 w-max max-w-[220px] rounded-ctl border border-filet bg-surface px-2.5 py-1.5 text-xs"
+      className="pointer-events-none absolute z-10 w-max max-w-[220px] rounded-ctl border border-filet bg-surface-pleine px-2.5 py-1.5 text-xs"
       style={{
         left: `${(x / 320) * 100}%`,
         top: `${(y / 320) * 100}%`,

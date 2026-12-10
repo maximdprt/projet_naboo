@@ -100,7 +100,7 @@ export function Tableau({ cartes }: { cartes: CarteDeal[] }) {
                 }}
                 onDragLeave={() => setSurvol((s) => (s === etape ? null : s))}
                 onDrop={(e) => surDepot(e, etape)}
-                className={`flex min-h-[420px] flex-col rounded-panel border bg-surface transition-colors duration-150 ease-out ${survol === etape ? "border-texte bg-fond" : "border-filet"}`}
+                className={`verre flex min-h-[420px] flex-col rounded-panel transition-colors duration-150 ease-out ${survol === etape ? "border-texte bg-fond" : "border-filet"}`}
               >
                 <header className="border-b border-filet px-3 py-3">
                   <h2 id={`col-${etape}`} className="flex items-baseline justify-between text-sm font-semibold">
@@ -137,11 +137,12 @@ export function Tableau({ cartes }: { cartes: CarteDeal[] }) {
         </div>
       </div>
 
+      {/* avoid-ai-design-ignore: K3 (flou du fond derrière le dialogue, voulu par le bureau en verre) */}
       <dialog
         ref={dialogue}
         aria-labelledby="titre-perte"
         onClose={() => setPerte(null)}
-        className="m-auto w-[420px] rounded-panel border border-filet bg-surface p-0 text-texte backdrop:bg-texte/30"
+        className="m-auto w-[420px] rounded-panel border border-filet bg-surface-pleine p-0 text-texte backdrop:bg-black/50 backdrop:backdrop-blur-sm"
       >
         <form
           method="dialog"

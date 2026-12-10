@@ -56,7 +56,7 @@ export function PanneauEssai({ slug, config, versionId, configPubliee, versionPu
   const pret = erreursConfig.length === 0 && (source === "cas" ? Boolean(casChoisi) : slug === "activation-des-contrats" ? groupes.length > 0 : notes.trim().length > 0 && compte.trim().length > 0);
 
   return (
-    <section aria-labelledby="titre-essai" className="rounded-panel border border-filet bg-surface">
+    <section aria-labelledby="titre-essai" className="verre rounded-panel">
       <div className="border-b border-filet px-5 py-4">
         <h2 id="titre-essai" className="text-lg font-semibold">Essayer</h2>
         <p className="mt-1 text-sm text-texte-3">Essai : rien n&apos;est envoyé, rien n&apos;est écrit dans le CRM.</p>

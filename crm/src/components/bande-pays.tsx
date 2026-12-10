@@ -7,7 +7,7 @@ const libelles: Record<EtatPays, string> = {
 };
 
 const styles: Record<EtatPays, string> = {
-  contrat: "border-contrat bg-contrat text-white",
+  contrat: "border-contrat bg-contrat text-sur-contrat",
   nego: "pastille-nego border-cours bg-surface text-cours",
   ouvrir: "border-ouvrir-texte bg-ouvrir-clair text-ouvrir-texte",
 };

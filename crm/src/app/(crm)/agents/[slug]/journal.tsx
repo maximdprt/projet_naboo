@@ -85,7 +85,7 @@ export async function OngletJournal({ slug, nomJournal, sp }: { slug: string; no
           <button type="submit" className={classeBoutonSecondaire}>Filtrer</button>
         </form>
 
-        <div className="rounded-panel border border-filet bg-surface">
+        <div className="verre rounded-panel">
           {lignes.length === 0 ? (
             <EtatVide
               titre="Aucune proposition"
@@ -140,7 +140,7 @@ export async function OngletJournal({ slug, nomJournal, sp }: { slug: string; no
       </div>
 
       {detail ? (
-        <aside aria-label="Détail de la proposition" className="w-full rounded-panel border border-filet bg-surface min-[1180px]:sticky min-[1180px]:top-6 min-[1180px]:w-[420px] min-[1180px]:self-start">
+        <aside aria-label="Détail de la proposition" className="w-full rounded-panel border border-filet bg-surface-pleine min-[1180px]:sticky min-[1180px]:top-6 min-[1180px]:w-[420px] min-[1180px]:self-start">
           <div className="flex items-center justify-between gap-3 border-b border-filet px-4 py-3">
             <h2 className="text-base font-semibold">Proposition du {dateEtHeure(detail.created_at)}</h2>
             <Link href={lien({ action: null })} scroll={false} aria-label="Fermer le détail" className="inline-flex size-8 shrink-0 items-center justify-center rounded-ctl text-texte-3 hover:bg-fond hover:text-texte"><X aria-hidden size={16} /></Link>

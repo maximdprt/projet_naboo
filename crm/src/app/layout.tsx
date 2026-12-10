@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+// Police servie depuis le paquet (aucun appel réseau au build) : Schibsted Grotesk 400 et 600.
+import "@fontsource/schibsted-grotesk/400.css";
+import "@fontsource/schibsted-grotesk/600.css";
 import "./globals.css";
-
-const schibsted = Schibsted_Grotesk({
-  variable: "--font-schibsted",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "600"],
-});
 
 export const metadata: Metadata = {
   title: "Naboo CRM",
@@ -15,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${schibsted.variable} h-full antialiased`}>
-      <body className="min-h-full bg-fond text-texte">{children}</body>
+    <html lang="fr" className="h-full antialiased">
+      <body className="min-h-full text-texte">{children}</body>
     </html>
   );
 }

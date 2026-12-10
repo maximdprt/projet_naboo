@@ -6,7 +6,7 @@ const ROLES: Record<string, string> = { résultat: "Résultat", levier: "Levier"
 /** Onglet « Fiche » : la fiche d'une page de l'encadrant. Imprimable sur une page A4, sans la barre latérale. */
 export function OngletFiche({ agent, kpis, requetes, peutModifier, nomOwner }: { agent: Agent; kpis: Kpi[]; requetes: Record<string, string>; peutModifier: boolean; nomOwner: string | null }) {
   return (
-    <article className="fiche-a4 max-w-[860px] rounded-panel border border-filet bg-surface p-8 print:border-0 print:p-0">
+    <article className="fiche-a4 max-w-[860px] verre rounded-panel p-8 print:border-0 print:p-0">
       <header className="mb-6 border-b border-filet pb-5">
         <h2 className="text-lg font-semibold print:text-xl">{agent.nom}</h2>
         <p className="mt-1 text-sm text-texte-3">

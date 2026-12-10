@@ -6,7 +6,7 @@ import { classeBouton, classeBoutonSecondaire } from "@/components/ui";
 export default function Erreur({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   const session = /JWT|auth|permission|policy/i.test(error.message);
   return (
-    <div role="alert" className="max-w-[560px] rounded-panel border border-filet bg-surface">
+    <div role="alert" className="max-w-[560px] verre rounded-panel">
       <div className="flex items-start gap-3 border-b border-filet px-6 py-4">
         <AlertTriangle aria-hidden size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-alerte" />
         <h1 className="text-lg font-semibold">Cette page n&apos;a pas pu se charger</h1>
