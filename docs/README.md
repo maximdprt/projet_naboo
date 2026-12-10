@@ -15,9 +15,10 @@ Le contexte partagé (faits, hypothèses, CRM, agents, pitch) est dans le skill 
 | Agent 1 : code testé, cas de test, guide n8n, prompt de construction | `agents/activation/README.md` | construit dans n8n ; version 1 publiée le 10 décembre (10 sur 10) |
 | Agent 4 : code testé, cas de test, guide n8n | `agents/compte-rendu/README.md` | construit dans n8n ; version 1 publiée le 10 décembre (9 sur 10) |
 | Les workflows n8n exportés des agents 1 et 4 | `agents/workflows/` (générés par `agents/scripts/construire-workflows.mjs`) | importés, déclencheurs actifs |
+| Le workflow n8n exporté de l'agent 2 | `agents/workflows/agent-2-conquete-Naboo.json` (construit dans n8n), schéma `agents/workflows/agent-2-conquete.svg` | dans le repo le 10 décembre ; trois corrections avant la mise en service, pas encore testé |
 | Les workflows des agents 1 et 4 avec le nœud Supabase : vues SQL et correspondance nœud par nœud | `agents/workflows/noeuds-supabase.md`, `supabase/scripts/13-vues-n8n.sql` | appliquées dans Supabase |
 | Les briefs signés | `docs/briefs-signes.md` | à signer |
-| Les prompts | `agents/prompts/agent-activation-v1.md`, `agents/prompts/agent-compte-rendu-v1.md` (versions publiées), `agents/prompts/agent-ops.md`, `agents/prompts/agent-revenue.md` | agents 1, 3 et 4 prêts ; agent 2 : premier jet |
+| Les prompts | `agents/prompts/agent-activation-v1.md`, `agents/prompts/agent-compte-rendu-v1.md` (versions publiées), `agents/prompts/agent-conquete-v1.md`, `agents/prompts/agent-ops.md`, `agents/prompts/agent-revenue.md` | agents 1, 3 et 4 prêts ; agent 2 : prompts du workflow construit, pas encore testés |
 | Les jeux de test | `agents/activation/cas-de-test.json`, `agents/compte-rendu/cas-de-test.json`, `tests/agents/agent-revenue.md`, `tests/agents/agent-ops.md` | écrits avant le build |
 | La fiche d'évaluation | `docs/fiche-evaluation.md` | agents 1 et 4 mesurés le 10 décembre ; agents 2 et 3 à mesurer |
 | Les réponses aux 3 questions de jeudi | `docs/reponses-jeudi.md` | remplies le 10 décembre |

@@ -26,7 +26,7 @@ Le moteur : signer des contrats multinationaux avec les 405 grands groupes du CA
 **Ce qu'on a construit :**
 - un **CRM** dans Supabase, avec une interface Next.js (`crm/`) ;
 - un **scoring des leads** automatique dans n8n ;
-- **quatre agents IA** dans n8n avec Gemini, chacun avec un responsable, une métrique et 10 cas de test ;
+- **quatre agents IA** dans n8n avec Gemini ou Claude (Claude pour l'agent 2), chacun avec un responsable, une métrique et 10 cas de test ;
 - un **studio des agents** dans le CRM, pour modifier un agent, le tester sur ses 10 cas et publier une version.
 
 Les chiffres de Naboo viennent de sources publiques datées ou sont nos hypothèses. Les données du CRM sont fictives.
@@ -142,7 +142,7 @@ Dans les schémas ci-dessous, chaque couleur dit qui fait quoi :
 
 ```mermaid
 flowchart LR
-  A["Déclencheur"]:::declencheur --> B["Supabase : lire ou écrire"]:::base --> C["Code : calculer, vérifier"]:::code --> D["Gemini : classer, rédiger"]:::modele --> E["Humain : dire oui dans Slack"]:::humain --> F["Envoi : email"]:::email
+  A["Déclencheur"]:::declencheur --> B["Supabase : lire ou écrire"]:::base --> C["Code : calculer, vérifier"]:::code --> D["Gemini ou Claude : classer, rédiger"]:::modele --> E["Humain : dire oui dans Slack"]:::humain --> F["Envoi : email"]:::email
   classDef declencheur fill:#334155,color:#fff,stroke:#334155
   classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
   classDef code fill:#C46A12,color:#fff,stroke:#C46A12
@@ -212,43 +212,41 @@ Fichiers : `agents/agent-1-activation-contrats.md` (fiche complète), `agents/pr
 
 ### Agent 2 : Conquérir de nouveaux groupes
 
-Conception du 9 décembre (`agents/agent-2-conquete-internationale.md`). Le workflow n'est pas encore dans le repo.
+Workflow construit dans n8n le 10 décembre (`agents/workflows/agent-2-conquete-Naboo.json`). Moteur : Claude (`claude-haiku-5-5` pour classer le signal, `claude-sonnet-5-5` pour rédiger la réponse). Pas encore testé sur ses 10 cas.
 
 | | |
 |---|---|
 | **Le problème** | Pour le pari ×10, Naboo doit signer de nouveaux grands groupes dans de nouveaux pays. La prospection se fait à la main, et des leads entrants attendent plus de 48 heures |
-| **Ce qu'il fait** | Branche A : chaque jour, il cherche des signaux d'achat chez 20 des 405 groupes cibles, crée les leads et propose une approche au KAM. Branche B : il répond en moins d'une heure aux leads entrants chauds et prévient le commercial |
+| **Ce qu'il fait** | Branche A : chaque jour ouvré, il lit les actualités des groupes cibles dans Google News, garde les signaux d'achat sourcés (nomination, nouveau bureau, levée de fonds, appel d'offres), crée le lead et prévient le commercial avec une accroche. Branche B : toutes les 10 minutes, il accuse réception des leads entrants et prépare un brouillon de réponse personnalisé |
 | **Responsable** | Corentin |
 | **Bénéficiaires** | Les commerciaux, le marketing, le CEO |
-| **Métriques** | Résultat : CAC par pays (LTV ÷ CAC au-dessus de 3). Levier : conversion lead → rendez-vous. Qualité : au moins 60 % des leads créés notés P1 ou P2. Engagement : leads P1 rappelés en moins d'une heure |
-| **Déclencheurs** | Branche A : chaque jour ouvré à 7 h. Branche B : dès qu'un lead est noté par le workflow de scoring (toutes les 15 minutes) |
-| **Oui humain** | Le KAM valide chaque approche. Seule exception : l'accusé de réception neutre d'un lead P1, un modèle fixe validé une fois, sans prix ni promesse |
-| **Comment on sait que ça marche** | Dans 3 mois, les P1 convertissent au moins 2 fois mieux que les P3 et P4, et 95 % des P1 sont rappelés en moins d'une heure |
+| **Métriques** | Résultat : CAC par pays (LTV ÷ CAC au-dessus de 3). Levier : conversion lead → rendez-vous. Qualité : au moins 60 % des leads créés notés P1 ou P2 |
+| **Déclencheurs** | Branche A : chaque jour ouvré à 7 h. Branche B : toutes les 10 minutes. « Lancer à la main » : les deux, avec 5 groupes au plus |
+| **Oui humain** | L'email personnalisé reste un brouillon : un commercial le relit et l'envoie. Seul envoi automatique : l'accusé de réception, un texte fixe sans IA, sans prix ni promesse |
+| **Garde-fous (dans le code)** | Pas de lead sans URL de source ; seuls les quatre signaux de la liste passent ; aucun nom inventé ; pas de nouveau lead sur un groupe vu depuis moins de 30 jours ; seuls les groupes « prospect » sont lus |
+| **Comment on sait que ça marche** | Dans 3 mois, les leads de la veille sont au moins à 60 % notés P1 ou P2, et la conversion des leads traités dépasse celle d'avant |
 | **Critère d'arrêt** | Moins de 40 % de P1 ou P2 parmi les leads créés sur un mois, ou pas de meilleure conversion en 3 mois |
 
 **Les données d'entrée, lues dans Supabase :**
 
 | Table | Colonnes utilisées | Pour quoi faire |
 |---|---|---|
-| `leads` | `company_name`, `country`, `subsidiary_country`, `stock_index`, `employees`, `job_title`, `email`, `phone`, `source`, `created_at`, `status`, `owner_id`, `first_response_at` | Le lead, son entreprise, son poste, et s'il a déjà eu une réponse |
-| `leads` (écrit par le scoring) | `lead_score`, `priority` (P1 à P4), `score_reason` | La priorité, calculée par le workflow de scoring |
-| `scoring_rules` | points par poste, source et secteur | Le barème, modifiable sans code |
-| `companies` | groupes du CAC 40 et du S&P 500 en statut « prospect » | Les 20 cibles du jour |
-| `couts_acquisition` | `pays`, `mois`, `montant` | Le CAC par pays |
-| `agent_actions`, `activities` | dernière veille par groupe, appels passés | Ne pas revoir une cible avant 30 jours ; vérifier le rappel à une heure |
+| `companies` | `nom`, `pays`, `statut` = prospect | Les groupes à surveiller |
+| `leads` (source « Agent conquête ») | `company_name`, `created_at` | Ne pas revoir un groupe avant 30 jours |
+| `leads` (sans réponse) | `first_name`, `last_name`, `email`, `job_title`, `company_name`, `country`, `subsidiary_country`, `source`, `priority`, `first_response_at` | Les leads entrants à qui répondre |
+| Google News (RSS public) | titre, date, média, URL des 14 derniers jours | Les signaux d'achat |
 
-**Le workflow prévu :**
+Il écrit dans `leads` : un nouveau lead (source « Agent conquête », sans email), et `first_response_at` pour chaque lead entrant traité. Le workflow de scoring note ensuite les leads créés.
+
+**Le workflow :**
 
 ```mermaid
 flowchart LR
-  subgraph B["Branche B : leads entrants"]
-    T2["Toutes les 15 min"]:::declencheur --> L["Lire les leads notés<br/>sans réponse"]:::base --> P{"Priorité ?"}
-    P -- P1 --> E1["Accusé de réception<br/>neutre"]:::email --> K1["Slack au commercial<br/>de la région"]:::humain --> W["1 heure plus tard :<br/>rappelé ?"]:::code --> M1["Sinon : alerte<br/>au manager"]:::humain
-    P -- P2 --> N["Séquence de nurture"]:::email
-    P -- "P3, P4" --> J["Journal"]:::base
-  end
   subgraph A["Branche A : veille"]
-    T1["Chaque jour à 7 h"]:::declencheur --> C["Choisir 20 cibles"]:::base --> S["Gemini + recherche :<br/>signaux d'achat"]:::modele --> V["Vérifier les sources"]:::code --> CL["Créer le lead"]:::base --> KA["Slack : le KAM valide<br/>l'approche"]:::humain
+    T1["Chaque jour ouvré<br/>à 7 h"]:::declencheur --> C["Lire les cibles<br/>et les leads de l'agent"]:::base --> P["Choisir les cibles :<br/>30 jours, rotation"]:::code --> N["Google News :<br/>titres sur 14 jours"]:::code --> M["Claude : classer<br/>le signal"]:::modele --> V["Garder les signaux<br/>avec une source"]:::code --> CL["Créer le lead"]:::base --> KA["Slack : signal<br/>et accroche"]:::humain
+  end
+  subgraph B["Branche B : leads entrants"]
+    T2["Toutes les 10 min"]:::declencheur --> L["Lire les leads<br/>sans réponse"]:::base --> R["Claude : rédiger<br/>la réponse"]:::modele --> AR["Accusé de réception<br/>(texte fixe)"]:::email --> F["first_response_at"]:::base --> BR["Brouillon Gmail"]:::email --> K["Slack au commercial"]:::humain
   end
   classDef declencheur fill:#334155,color:#fff,stroke:#334155
   classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
@@ -258,7 +256,19 @@ flowchart LR
   classDef email fill:#C2410C,color:#fff,stroke:#C2410C
 ```
 
-Capture du workflow n8n : à ajouter par Corentin dans `agents/workflows/`.
+1. Le code choisit les cibles : groupes « prospect », sans lead de l'agent depuis 30 jours, 100 au plus par jour.
+2. Google News donne les titres datés des 14 derniers jours. S'il n'y a rien, le modèle n'a rien à classer.
+3. Claude classe le signal dans une liste fermée. Le code ne garde que les signaux avec une URL de source.
+4. Le lead est créé sans email ; le scoring le note ; le commercial reçoit le signal et l'accroche dans Slack.
+5. Pour un lead entrant : l'accusé de réception part, `first_response_at` est rempli, le brouillon attend le commercial.
+
+Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
+
+[![Workflow n8n de l'agent 2](agents/workflows/agent-2-conquete.svg)](agents/workflows/agent-2-conquete.svg)
+
+Avant de lancer la branche B pour de vrai, trois corrections sont à faire (fiche, partie 8) : un nœud cité mais absent (« Filtrer les leads entrants »), le filtre des leads entrants, et l'adresse de test de l'accusé de réception.
+
+Fichiers : `agents/agent-2-conquete-internationale.md` (fiche complète), `agents/prompts/agent-conquete-v1.md` (prompts), `agents/workflows/agent-2-conquete-Naboo.json` (workflow à importer).
 
 ### Agent 3 : Répondre aux réclamations clients
 
@@ -390,7 +400,7 @@ npm run dev      # http://localhost:3100
 
 Les variables d'environnement vont dans `crm/.env.local`, jamais dans le repo : liste dans `crm/README.md`.
 
-**Les workflows n8n** : importer les fichiers de `agents/workflows/`, puis créer les credentials (Gemini, Supabase, Slack, Gmail, secret du studio).
+**Les workflows n8n** : importer les fichiers de `agents/workflows/`, puis créer les credentials (Gemini, Anthropic pour Claude dans l'agent 2, Supabase, Slack, Gmail, secret du studio).
 Le guide : `agents/workflows/README.md`. Les clés vivent seulement dans les credentials de n8n.
 
 **Le studio des agents** (page `/agents` du CRM) : modifier le prompt et les réglages d'un agent, l'essayer, le lancer sur ses 10 cas, puis publier une version.

@@ -2,6 +2,7 @@
 
 Version du 9 décembre 2026, à discuter en groupe. Un agent par personne : deux agents business, deux agents support.
 Tous dans n8n, avec Gemini Flash comme moteur. Claude reste l'assistant du dépôt.
+Exception à trancher : le workflow construit de l'agent 2 utilise Claude (Haiku et Sonnet) dans n8n (`agent-2-conquete-internationale.md`, partie 8).
 
 ## Le fil rouge
 

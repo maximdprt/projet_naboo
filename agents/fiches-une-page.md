@@ -86,7 +86,7 @@ order by taux_capture_pct nulls first;
    La qualité se mesure à la part de ses leads notés P1 ou P2 (cible : au moins 60 %).
 3. **Les données.**
    - **Du CRM :** `leads` (source, note, priorité, statut, date de première réponse), `companies` (cibles et statut), `deals` (nouveaux clients gagnés), `couts_acquisition` (coûts par pays et par mois), `activities` (appels et rendez-vous), `scoring_rules` (barème).
-   - **De l'externe :** actualités publiques des groupes (recherche Google intégrée à Gemini : nominations, ouvertures de bureaux, levées, appels d'offres), Gemini (classer et rédiger), Slack, Gmail. Clay en option, pour trouver un contact professionnel.
+   - **De l'externe :** les titres d'actualité publics des 14 derniers jours (flux RSS de Google News : nominations, nouveaux bureaux, levées, appels d'offres), Claude dans n8n (classer le signal, rédiger la réponse), Slack, Gmail. Clay en option, pour trouver un contact professionnel.
 4. **Comment on sait que ça marche.**
    - **Dans 3 à 4 mois :**
      - le CAC moyen baisse de 15 à 25 % ;
@@ -110,7 +110,7 @@ select date_trunc('week', created_at)::date as semaine,
 from leads where created_at >= date '2026-01-01' group by 1 order by 1;
 ```
 
-**Le détail :** la fiche complète, avec les trois prompts, le workflow et les tests : `agents/agent-2-conquete-internationale.md`.
+**Le détail :** la fiche complète, avec les prompts, le workflow et les tests : `agents/agent-2-conquete-internationale.md` ; le workflow à importer : `agents/workflows/agent-2-conquete-Naboo.json`.
 
 ---
 

@@ -1,6 +1,8 @@
-# Workflows n8n des agents 1 et 4
+# Workflows n8n des agents
 
-Ces fichiers sont **générés** par `agents/scripts/construire-workflows.mjs` depuis le code des agents
+Agents 1 et 4 : parties 1 à 5. Agent 2 : partie 6.
+
+Les workflows des agents 1 et 4 sont **générés** par `agents/scripts/construire-workflows.mjs` depuis le code des agents
 (`agents/activation/activation-contrats.js`, `agents/compte-rendu/compte-rendu.js`).
 On ne modifie jamais le code dans n8n à la main : on modifie le `.js`, on relance le script, on met à jour le workflow.
 
@@ -65,3 +67,28 @@ Réponse : `{ etapes, prompt_envoye, sortie, verification, comparaison, latence_
 1. Dans le studio, publie une version (après 9 sur 10 aux tests).
 2. Dans n8n, lance le workflow à la main (**Execute workflow**) : « Lire la version publiée » doit renvoyer ce `version_id`.
 3. Dans Supabase : `select action_id, details->>'version_id' from agent_actions order by created_at desc limit 5;`.
+
+## 6. L'agent 2 : construit dans n8n, exporté tel quel
+
+`agent-2-conquete-Naboo.json` n'est **pas généré** : il est construit dans l'éditeur de n8n, puis exporté. Pour le modifier, on le change dans n8n et on le réexporte ici.
+Schéma nœud par nœud : `agent-2-conquete.svg`, redessiné après chaque export :
+
+```bash
+python3 agents/scripts/dessiner_workflow.py agents/workflows/agent-2-conquete-Naboo.json agents/workflows/agent-2-conquete.svg "Agent 2 : conquête internationale (veille et leads entrants)"
+```
+
+Ce qui change par rapport aux agents 1 et 4 :
+- pas de studio : ni `v_config_publiee`, ni horloge, ni webhook de test ; les prompts sont dans les nœuds (copie : `agents/prompts/agent-conquete-v1.md`) ;
+- le modèle passe par les nœuds IA de n8n (Basic LLM Chain, avec un analyseur de sortie structurée), avec Claude ; la règle du dépôt demande Gemini ou Mistral, c'est à trancher ;
+- les actualités viennent du flux RSS public de Google News : aucune clé.
+
+Credentials, par leur nom :
+
+| Credential | Type n8n | Nœuds |
+|---|---|---|
+| Supabase account | Supabase API | Lire les cibles, lire les leads, créer le lead, enregistrer la première réponse |
+| Anthropic account | Anthropic API | Claude (classement), Claude (rédaction) |
+| Slack account | Slack API | Les deux messages, canal `#conquete` |
+| Gmail account | Gmail OAuth2 | Accusé de réception, brouillon personnalisé |
+
+Avant d'activer la branche « leads entrants », lis la partie 8 de `agents/agent-2-conquete-internationale.md` : un nœud cité mais absent, le filtre des leads et l'adresse de test de l'accusé de réception.

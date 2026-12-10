@@ -1,0 +1,842 @@
+{
+  "name": "Agent 2 Naboo",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "f2940031-8cd9-445c-b7ee-014d268e4440",
+      "name": "Chaque jour à 7 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        4848,
+        3312
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4ae5b765-73b5-47f6-b6a8-52a042fd065f",
+      "name": "Lancer à la main",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        4848,
+        3632
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "id": "04f45b24-273e-43a0-8e30-926d048b2f1e",
+      "name": "Toutes les 10 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        4848,
+        3952
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "companies",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "statut",
+              "condition": "eq",
+              "keyValue": "prospect"
+            }
+          ]
+        }
+      },
+      "id": "da0fe73f-2313-4b60-90ff-9877fb5dedb1",
+      "name": "Lire les cibles",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5088,
+        3312
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGsaace3rLOgeN9G",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "source",
+              "condition": "eq",
+              "keyValue": "Agent conquête"
+            }
+          ]
+        }
+      },
+      "id": "e6e804c0-856f-4541-a706-7dff575adb9a",
+      "name": "Lire les leads de l'agent",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5312,
+        3312
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGsaace3rLOgeN9G",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Garde les groupes cibles à surveiller aujourd'hui.\n// 0. Adapte les colonnes de « companies » aux noms utilisés dans le workflow (company_name, country…).\n// 1. Anti-doublon : pas de lead « Agent conquête » sur ce groupe depuis 30 jours (avant d'appeler Claude).\n// 2. Rotation : seulement s'il y a plus de 100 groupes (chaque groupe vu une fois par semaine ouvrée).\n// 3. Lancé à la main : pas de rotation, 5 groupes maximum pour tester.\n\n// Renvoie la première valeur non vide parmi plusieurs noms de colonnes possibles.\nconst premier = (obj, noms) => {\n  for (const n of noms) {\n    const v = obj[n];\n    if (v !== undefined && v !== null && String(v).trim() !== '') return v;\n  }\n  return null;\n};\n\nconst cibles = $('Lire les cibles').all()\n  .map((i) => {\n    const c = i.json;\n    return {\n      ...c,\n      company_name: premier(c, ['company_name', 'name', 'nom', 'company', 'entreprise', 'raison_sociale', 'groupe']),\n      country: premier(c, ['country', 'pays', 'country_code', 'hq_country']),\n      employees: premier(c, ['employees', 'effectif', 'nb_employees', 'employee_count', 'salaries']),\n      stock_index: premier(c, ['stock_index', 'indice', 'index', 'indice_boursier']),\n    };\n  })\n  .filter((c) => c.company_name);\n\nconst leadsAgent = $('Lire les leads de l\\'agent').all().map((i) => i.json).filter((l) => l.lead_id);\n\nconst minuscule = (v) => String(v ?? '').trim().toLowerCase();\nconst TRENTE_JOURS = 30 * 24 * 3600 * 1000;\nconst dejaVus = new Set(leadsAgent\n  .filter((l) => Date.now() - new Date(l.created_at).getTime() < TRENTE_JOURS)\n  .map((l) => minuscule(l.company_name)));\n\n// Lancé à la main ? (si le déclencheur manuel n'a pas tourné, on est en automatique)\nlet aLaMain = false;\ntry { aLaMain = $('Lancer à la main').isExecuted; } catch (e) { aLaMain = false; }\n\nconst nonVus = cibles\n  .filter((c) => !dejaVus.has(minuscule(c.company_name)))\n  .sort((a, b) => minuscule(a.company_name).localeCompare(minuscule(b.company_name)));\n\nconst jour = Math.floor(Date.now() / (24 * 3600 * 1000));\nconst rotation = !aLaMain && nonVus.length > 100;\nconst aSurveiller = nonVus.filter((c, i) => !rotation || i % 5 === jour % 5);\n\nconst LIMITE = aLaMain ? 5 : 100;\nreturn aSurveiller.slice(0, LIMITE).map((c) => ({ json: c }));"
+      },
+      "id": "24eb5f69-5053-4044-ae08-dbe65ea7bd3f",
+      "name": "Préparer les cibles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5536,
+        3312
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://news.google.com/rss/search?q=' + encodeURIComponent('\"' + $json.company_name + '\"') + '+when:14d&hl=fr&gl=FR&ceid=FR:fr' }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 2000
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "id": "6666ab81-2dfa-43f0-8a4d-6d5d4d492a99",
+      "name": "Rechercher les actualités (Google News)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5760,
+        3312
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu classes un signal d'achat pour Naboo, plateforme qui organise les séminaires et événements des grands groupes.\nTu ne calcules rien. Tu choisis seulement dans la liste fermée.\n\nGroupe : {{ $json.company_name }} ({{ $json.country || 'pays inconnu' }})\n\nTitres d'actualités des 14 derniers jours (date | titre | média | URL) :\n{{ $json.actualites }}\n\nRègles :\n- signal : nomination | nouveau_bureau | levee_de_fonds | appel_offres | aucun. Une acquisition ou une fusion compte comme nouveau_bureau. Réponds « aucun » si le texte dit RIEN, si les faits ne sont pas datés ou s'il n'y a pas d'URL.\n- resume : une phrase factuelle sur le signal.\n- source_url : l'URL du fait retenu, recopiée telle quelle. Vide si aucun.\n- date_signal : AAAA-MM-JJ, ou vide.\n- contact_nom et contact_poste : la personne citée dans le titre retenu, ou vide. N'invente personne.\n- accroche : une phrase de 30 mots maximum, en français, pour un premier message d'un commercial Naboo, liée au signal. Vide si aucun.",
+        "hasOutputParser": true,
+        "batching": {
+          "batchSize": 8,
+          "delayBetweenBatches": 30000
+        }
+      },
+      "id": "818de002-67c9-4029-a0f7-ca9f2aefd174",
+      "name": "Classer le signal (IA)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        6224,
+        3312
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-haiku-5-5"
+        },
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "28db2c0c-0382-46ba-a878-aa8e24ad8e07",
+      "name": "Claude (classement)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        6160,
+        3520
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "p98dn6dcgtRGUksq",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"signal\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"nomination\",\n        \"nouveau_bureau\",\n        \"levee_de_fonds\",\n        \"appel_offres\",\n        \"aucun\"\n      ]\n    },\n    \"resume\": {\n      \"type\": \"string\"\n    },\n    \"source_url\": {\n      \"type\": \"string\"\n    },\n    \"date_signal\": {\n      \"type\": \"string\"\n    },\n    \"contact_nom\": {\n      \"type\": \"string\"\n    },\n    \"contact_poste\": {\n      \"type\": \"string\"\n    },\n    \"accroche\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"signal\",\n    \"resume\",\n    \"source_url\",\n    \"date_signal\",\n    \"contact_nom\",\n    \"contact_poste\",\n    \"accroche\"\n  ]\n}"
+      },
+      "id": "8b90b690-d1de-43a2-9367-c25c08fbb4ec",
+      "name": "Format du signal",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        6352,
+        3520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Le code décide : seuls les 4 signaux de la liste, avec une source, créent un lead.\nconst SIGNAUX = ['nomination', 'nouveau_bureau', 'levee_de_fonds', 'appel_offres'];\nconst cibles = $('Préparer les cibles').all().map((i) => i.json);\nconst propre = (v) => (v === null || v === undefined || v === 'null' || v === '') ? null : String(v).trim().slice(0, 300);\nconst sortie = [];\n\n$input.all().forEach((item, i) => {\n  const cible = cibles[i];\n  if (!cible) return;\n  const brut = item.json.output?.output ?? item.json.output;\n  if (!brut || typeof brut !== 'object') return;            // Claude n'a pas répondu\n  const signal = String(brut.signal || '').trim().toLowerCase();\n  if (!SIGNAUX.includes(signal)) return;                    // « aucun » ou hors liste\n  if (!/^https?:\\/\\//.test(brut.source_url || '')) return;  // pas de source : on ignore\n\n  const nom = propre(brut.contact_nom) || '';\n  const [prenom, ...reste] = nom.split(' ');\n  sortie.push({ json: {\n    company_name: cible.company_name,\n    country: cible.country ?? null,\n    employees: cible.employees ?? null,\n    stock_index: cible.stock_index ?? null,\n    first_name: prenom || null,\n    last_name: reste.join(' ') || null,\n    job_title: propre(brut.contact_poste),\n    signal,\n    resume: propre(brut.resume),\n    source_url: propre(brut.source_url),\n    date_signal: propre(brut.date_signal),\n    accroche: propre(brut.accroche),\n  }, pairedItem: { item: i } });\n});\n\nreturn sortie;"
+      },
+      "id": "b7dcc27d-e384-4d9a-9f67-3d89f9509fa7",
+      "name": "Lire le signal",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6512,
+        3312
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "leads",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "company_name",
+              "fieldValue": "={{ $json.company_name }}"
+            },
+            {
+              "fieldId": "country",
+              "fieldValue": "={{ $json.country }}"
+            },
+            {
+              "fieldId": "employees",
+              "fieldValue": "={{ $json.employees }}"
+            },
+            {
+              "fieldId": "stock_index",
+              "fieldValue": "={{ $json.stock_index }}"
+            },
+            {
+              "fieldId": "first_name",
+              "fieldValue": "={{ $json.first_name }}"
+            },
+            {
+              "fieldId": "last_name",
+              "fieldValue": "={{ $json.last_name }}"
+            },
+            {
+              "fieldId": "job_title",
+              "fieldValue": "={{ $json.job_title }}"
+            },
+            {
+              "fieldId": "source",
+              "fieldValue": "Agent conquête"
+            }
+          ]
+        }
+      },
+      "id": "4d04fb8c-9248-4397-936b-d6d8e6215599",
+      "name": "Créer le lead",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6736,
+        3312
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGsaace3rLOgeN9G",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#conquete"
+        },
+        "text": "=🎯 *Signal d'achat : {{ $('Lire le signal').item.json.company_name }}* ({{ $('Lire le signal').item.json.country || '-' }})\nType : {{ $('Lire le signal').item.json.signal }} – {{ $('Lire le signal').item.json.date_signal || 'date inconnue' }}\n{{ $('Lire le signal').item.json.resume }}\nContact cité : {{ ($('Lire le signal').item.json.first_name || '') + ' ' + ($('Lire le signal').item.json.last_name || '') }} ({{ $('Lire le signal').item.json.job_title || 'à trouver' }})\n💬 Accroche proposée : _{{ $('Lire le signal').item.json.accroche }}_\nSource : {{ $('Lire le signal').item.json.source_url }}\nLead n° {{ $json.lead_id }} créé. Le scoring le notera à son prochain passage.",
+        "otherOptions": {}
+      },
+      "id": "04173c67-a5d3-4f37-a9ce-99ddeab86d59",
+      "name": "Prévenir le commercial (signal)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        6960,
+        3312
+      ],
+      "webhookId": "5d216fd9-0b62-45ff-9262-f0910db4139b",
+      "credentials": {
+        "slackApi": {
+          "id": "owLhA8aEbfpqD1bK",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "leads",
+        "returnAll": true,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "first_response_at",
+              "condition": "is",
+              "keyValue": "null"
+            }
+          ]
+        }
+      },
+      "id": "f8f438e4-2184-4b23-ab4b-f8b947385e54",
+      "name": "Lire les leads sans réponse",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5088,
+        3952
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGsaace3rLOgeN9G",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu es commercial chez Naboo, plateforme qui organise les séminaires et événements d'entreprise.\nUn prospect vient de faire une demande. Rédige un email de réponse court (120 mots maximum), en français, avec le vouvoiement.\nPropose un appel de 20 minutes et pose UNE question utile (dates, nombre de participants ou budget).\nNe promets aucun prix, aucune date et aucun lieu.\n\nProspect : {{ $json.first_name || '' }} {{ $json.last_name || '' }}\nPoste : {{ $json.job_title || 'inconnu' }}\nEntreprise : {{ $json.company_name || 'inconnue' }} ({{ $json.subsidiary_country || $json.country || 'pays inconnu' }})\nSource : {{ $json.source || 'inconnue' }}",
+        "hasOutputParser": true,
+        "batching": {
+          "batchSize": 8,
+          "delayBetweenBatches": 10000
+        }
+      },
+      "id": "63c0fafa-8f2c-4c42-a6d7-179235813955",
+      "name": "Rédiger la réponse (IA)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        5536,
+        3952
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "claude-sonnet-5-5"
+        },
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "e8a7ab69-d04a-4371-9213-0abb48a232cf",
+      "name": "Claude (rédaction)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        5472,
+        4160
+      ],
+      "credentials": {
+        "anthropicApi": {
+          "id": "p98dn6dcgtRGUksq",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"objet\": {\n      \"type\": \"string\"\n    },\n    \"corps\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"objet\",\n    \"corps\"\n  ]\n}"
+      },
+      "id": "9ddef843-8133-4366-b5ae-6961a894354f",
+      "name": "Format de l'email",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        5664,
+        4160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Accusé de réception : texte fixe, sans IA. Brouillon : rédigé par Claude, envoyé par un humain.\nconst leads = $('Filtrer les leads entrants').all().map((i) => i.json);\nconst sortie = [];\n\n$input.all().forEach((item, i) => {\n  const lead = leads[i];\n  if (!lead) return;\n  const brut = item.json.output?.output ?? item.json.output;\n  const ok = brut && typeof brut === 'object' && brut.objet && brut.corps;\n  sortie.push({ json: {\n    lead_id: lead.lead_id,\n    email: lead.email,\n    nom: `${lead.first_name ?? ''} ${lead.last_name ?? ''}`.trim(),\n    company_name: lead.company_name ?? null,\n    priority: lead.priority ?? null,\n    accuse_objet: 'Naboo a bien reçu votre demande',\n    accuse_corps: `Bonjour ${lead.first_name ?? ''},\\n\\nMerci pour votre demande. Un conseiller Naboo vous recontacte très rapidement pour en parler.\\n\\nÀ très vite,\\nL'équipe Naboo`,\n    brouillon_objet: ok ? brut.objet : 'Votre projet d\\'événement avec Naboo',\n    brouillon_corps: ok ? brut.corps : '(Claude n\\'a pas rédigé de brouillon : à écrire à la main.)',\n  }, pairedItem: { item: i } });\n});\n\nreturn sortie;"
+      },
+      "id": "b0ebe506-9cad-4589-a3a0-f1d671a191f7",
+      "name": "Préparer les emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5824,
+        3952
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "cballonad@eugeniaschool.com",
+        "subject": "={{ $json.accuse_objet }}",
+        "emailType": "text",
+        "message": "={{ $json.accuse_corps }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d32fa103-2fb5-4a0d-a549-20955cc436d1",
+      "name": "Envoyer l'accusé de réception",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        6048,
+        3952
+      ],
+      "webhookId": "ba74b50e-9a25-4880-9b8b-1fb0ba2de8f7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WKRhzjkZpHlk1aAC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "tableId": "leads",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "lead_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Préparer les emails').item.json.lead_id }}"
+            }
+          ]
+        },
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "first_response_at",
+              "fieldValue": "={{ $now.toISO() }}"
+            }
+          ]
+        }
+      },
+      "id": "4a343f12-0fef-452f-82df-59731a567196",
+      "name": "Enregistrer la première réponse",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6272,
+        3952
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "WGsaace3rLOgeN9G",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $('Préparer les emails').item.json.brouillon_objet }}",
+        "message": "={{ $('Préparer les emails').item.json.brouillon_corps }}",
+        "options": {
+          "sendTo": "={{ $('Préparer les emails').item.json.email }}"
+        }
+      },
+      "id": "1786c608-4750-465f-ac0a-37f8d3cce186",
+      "name": "Créer le brouillon personnalisé",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        6496,
+        3952
+      ],
+      "webhookId": "c3b51429-a702-44d3-b77c-5844f1ecb3c7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WKRhzjkZpHlk1aAC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#conquete"
+        },
+        "text": "=📩 *Lead entrant {{ $('Préparer les emails').item.json.priority || '(pas encore noté)' }}* : {{ $('Préparer les emails').item.json.nom }} – {{ $('Préparer les emails').item.json.company_name || 'entreprise inconnue' }}\nAccusé de réception envoyé. Un brouillon personnalisé vous attend dans Gmail : relisez-le, puis envoyez-le.\nLead n° {{ $('Préparer les emails').item.json.lead_id }}",
+        "otherOptions": {}
+      },
+      "id": "9d6cbac5-3cd3-485a-9270-fdb5854ced51",
+      "name": "Prévenir le commercial (inbound)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        6816,
+        3936
+      ],
+      "webhookId": "1d2312f5-ea40-41bf-b990-37f26e8607ce",
+      "credentials": {
+        "slackApi": {
+          "id": "owLhA8aEbfpqD1bK",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Veille conquête (jours ouvrés à 7 h)\nCibles Supabase → anti-doublon 30 jours et rotation (chaque groupe vu une fois par semaine) → **Google News (RSS, gratuit)** donne les titres des 14 derniers jours → **Basic LLM Chain** classe le signal dans la liste fermée → le **code** ne garde que les 4 signaux avec une source → lead créé (source « Agent conquête ») → Slack.\nLe workflow de scoring note le lead à son prochain passage. « Lancer à la main » : 5 groupes seulement, pour tester.",
+        "height": 240,
+        "width": 2100
+      },
+      "id": "03a77804-5282-4624-945f-2f99de9dbf59",
+      "name": "Note veille",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5056,
+        3024
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Réponse aux leads entrants (toutes les 10 minutes)\nAccusé de réception automatique (texte fixe, sans IA) → `first_response_at` rempli → brouillon Claude dans Gmail, **envoyé par un commercial** → Slack.\n⚠️ Ce circuit envoie de vrais emails : testez d'abord avec un lead dont l'email est le vôtre.",
+        "height": 200,
+        "width": 1860
+      },
+      "id": "a4289d3a-2a15-4f4d-b15e-24eebe532da9",
+      "name": "Note inbound",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5056,
+        4304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Transforme le flux RSS Google News en une liste d'actualités datées, une entrée par groupe.\nconst cibles = $('Préparer les cibles').all().map((i) => i.json);\nconst QUATORZE_JOURS = 14 * 24 * 3600 * 1000;\n\nconst decode = (s) => String(s || '')\n  .replace(/<!\\[CDATA\\[|\\]\\]>/g, '')\n  .replace(/&amp;/g, '&').replace(/&quot;/g, '\"').replace(/&#39;/g, \"'\")\n  .replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n  .trim();\nconst champ = (bloc, balise) => {\n  const m = bloc.match(new RegExp(`<${balise}[^>]*>([\\\\s\\\\S]*?)</${balise}>`));\n  return m ? decode(m[1]) : '';\n};\n\nreturn $input.all().map((item, i) => {\n  const xml = typeof item.json.data === 'string' ? item.json.data : '';\n  const articles = (xml.match(/<item>[\\s\\S]*?<\\/item>/g) || [])\n    .map((b) => ({ titre: champ(b, 'title'), url: champ(b, 'link'), date: champ(b, 'pubDate'), source: champ(b, 'source') }))\n    .filter((a) => a.titre && a.url && Date.now() - new Date(a.date).getTime() < QUATORZE_JOURS)\n    .slice(0, 15);\n\n  const actualites = articles.length\n    ? articles.map((a) => `- ${new Date(a.date).toISOString().slice(0, 10)} | ${a.titre} | ${a.source} | ${a.url}`).join('\\n')\n    : 'RIEN';\n\n  return {\n    json: {\n      ...cibles[i],\n      actualites,\n      nb_articles: articles.length,\n      erreur_recherche: item.json.error ? (item.json.error.message || 'erreur') : null,\n    },\n    pairedItem: { item: i },\n  };\n});"
+      },
+      "id": "0ac2cbb7-b579-4d7b-9808-b104463516bd",
+      "name": "Extraire les actualités",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5984,
+        3312
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chaque jour à 7 h": {
+      "main": [
+        [
+          {
+            "node": "Lire les cibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lancer à la main": {
+      "main": [
+        [
+          {
+            "node": "Lire les cibles",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Lire les leads sans réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Toutes les 10 minutes": {
+      "main": [
+        [
+          {
+            "node": "Lire les leads sans réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les cibles": {
+      "main": [
+        [
+          {
+            "node": "Lire les leads de l'agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les leads de l'agent": {
+      "main": [
+        [
+          {
+            "node": "Préparer les cibles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer les cibles": {
+      "main": [
+        [
+          {
+            "node": "Rechercher les actualités (Google News)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format du signal": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classer le signal (IA)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classer le signal (IA)": {
+      "main": [
+        [
+          {
+            "node": "Lire le signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le signal": {
+      "main": [
+        [
+          {
+            "node": "Créer le lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer le lead": {
+      "main": [
+        [
+          {
+            "node": "Prévenir le commercial (signal)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire les leads sans réponse": {
+      "main": [
+        [
+          {
+            "node": "Rédiger la réponse (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format de l'email": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Rédiger la réponse (IA)",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rédiger la réponse (IA)": {
+      "main": [
+        [
+          {
+            "node": "Préparer les emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer les emails": {
+      "main": [
+        [
+          {
+            "node": "Envoyer l'accusé de réception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer l'accusé de réception": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer la première réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enregistrer la première réponse": {
+      "main": [
+        [
+          {
+            "node": "Créer le brouillon personnalisé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer le brouillon personnalisé": {
+      "main": [
+        [
+          {
+            "node": "Prévenir le commercial (inbound)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rechercher les actualités (Google News)": {
+      "main": [
+        [
+          {
+            "node": "Extraire les actualités",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraire les actualités": {
+      "main": [
+        [
+          {
+            "node": "Classer le signal (IA)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (classement)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classer le signal (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (rédaction)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Rédiger la réponse (IA)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "d22ebfdb-85aa-45cf-b8e7-176715a15d83",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d1cba0a85d68eb62743a7ac48e94844194973c0d4659cfc9c37f62cc39bfd340"
+  },
+  "nodeGroups": [],
+  "id": "20oukl5gtX8xXOTX",
+  "tags": []
+}

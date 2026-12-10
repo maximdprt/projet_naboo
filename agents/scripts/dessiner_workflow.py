@@ -4,7 +4,7 @@
   python3 agents/scripts/dessiner_workflow.py agents/workflows/agent-compte-rendu.json agents/workflows/agent-4-compte-rendu.svg
 
 Chaque nœud est coloré selon son rôle : déclencheur, base Supabase, code (calcul et vérification),
-modèle Gemini, condition, humain (Slack), email (Gmail). Chaque déclencheur a sa bande (production, rappel, test du studio).
+modèle (Gemini, ou nœuds IA de n8n), condition, humain (Slack), email (Gmail). Chaque déclencheur a sa bande (production, rappel, test du studio).
 Aucune bibliothèque à installer.
 """
 import html
@@ -15,7 +15,7 @@ ROLES = {
     "declencheur": ("Déclencheur", "#334155"),
     "base": ("Supabase", "#1F8A5B"),
     "code": ("Code", "#C46A12"),
-    "modele": ("Gemini", "#2563EB"),
+    "modele": ("Modèle IA", "#2563EB"),
     "condition": ("Condition", "#6B7280"),
     "humain": ("Slack (humain)", "#7C3AED"),
     "email": ("Gmail", "#C2410C"),
@@ -26,8 +26,10 @@ ROLES = {
 def role(noeud):
     t = noeud["type"].split(".")[-1]
     nom = noeud["name"].lower()
-    if t in ("scheduleTrigger", "formTrigger", "webhook", "emailReadImap"):
+    if t in ("scheduleTrigger", "formTrigger", "webhook", "emailReadImap", "manualTrigger"):
         return "declencheur"
+    if noeud["type"].startswith("@n8n/n8n-nodes-langchain."):
+        return "modele"
     if t == "supabase" or (t == "httpRequest" and "supabase" in json.dumps(noeud.get("parameters", {})).lower()):
         return "base"
     if t == "httpRequest" and ("gemini" in nom or "generativelanguage" in json.dumps(noeud.get("parameters", {}))):
@@ -84,7 +86,9 @@ def dessiner(chemin_json, chemin_svg, titre=None, bandes=None):
         for i, sortie in enumerate(sorties.get("main", [])):
             for c in sortie or []:
                 suivants.setdefault(src, []).append((i, c["node"]))
-    declencheurs = [n["name"] for n in noeuds if role(n) == "declencheur"]
+    # Le lancement à la main passe en dernier : il ne reçoit une bande que s'il atteint des nœuds à lui.
+    declencheurs = sorted((n for n in noeuds if role(n) == "declencheur"), key=lambda n: n["type"].endswith("manualTrigger"))
+    declencheurs = [n["name"] for n in declencheurs]
     svg = []
     deja = set()
     for d in declencheurs:
@@ -95,6 +99,8 @@ def dessiner(chemin_json, chemin_svg, titre=None, bandes=None):
                     vus.append(s)
                     file.append(s)
         vus = [v for v in vus if v not in deja]
+        if not vus:
+            continue
         deja.update(vus)
         bx = [p(v)[0] for v in vus]
         by = [p(v)[1] for v in vus]
@@ -143,7 +149,7 @@ def dessiner(chemin_json, chemin_svg, titre=None, bandes=None):
         svg.append(f'<text x="{x + L / 2:.0f}" y="{y + 12:.0f}" class="tag">{html.escape(ROLES[r][0])}</text>')
         t = n["type"].split(".")[-1]
         dedans = {"declencheur": {"scheduleTrigger": "planifié", "formTrigger": "formulaire", "webhook": "webhook",
-                                  "emailReadImap": "boîte email"}.get(t, "déclencheur"),
+                                  "emailReadImap": "boîte email", "manualTrigger": "à la main"}.get(t, "déclencheur"),
                   "base": libelle, "code": "calcule ou vérifie", "modele": "classe et rédige", "condition": "si… alors",
                   "humain": "attend le oui" if "attendre" in n["name"].lower() or "oui humain" in n["name"].lower() else "message",
                   "email": "email", "reponse": "réponse au studio"}[r]
