@@ -71,6 +71,8 @@ Réponse : `{ etapes, prompt_envoye, sortie, verification, comparaison, latence_
 ## 6. L'agent 2 : construit dans n8n, exporté tel quel
 
 `agent-2-conquete-Naboo.json` n'est **pas généré** : il est construit dans l'éditeur de n8n, puis exporté. Pour le modifier, on le change dans n8n et on le réexporte ici.
+Le 10 décembre au soir, `agents/scripts/corriger_agent2.py` y a ajouté le filtre des leads entrants, les cas 9 et 10 et le journal `agent_actions` (le script est relançable sur un nouvel export).
+Après chaque export ou correction : `node --test agents/scripts/agent2-conquete.test.mjs`.
 Schéma nœud par nœud : `agent-2-conquete.svg`, redessiné après chaque export :
 
 ```bash
@@ -86,7 +88,7 @@ Credentials, par leur nom :
 
 | Credential | Type n8n | Nœuds |
 |---|---|---|
-| Supabase account | Supabase API | Lire les cibles, lire les leads, créer le lead, enregistrer la première réponse |
+| Supabase account | Supabase API | Lire les cibles, lire les leads, créer le lead, enregistrer la première réponse, lire les P1 sans appel, les trois nœuds « Journaliser » |
 | Anthropic account | Anthropic API | Claude (classement), Claude (rédaction) |
 | Slack account | Slack API | Les deux messages, canal `#conquete` |
 | Gmail account | Gmail OAuth2 | Accusé de réception, brouillon personnalisé |

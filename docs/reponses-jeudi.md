@@ -4,7 +4,7 @@ Rempli le jeudi 10 décembre 2026 avec les vrais résultats, mesurés le jour m�
 
 ## 1. L'agent revenue sur ses 10 cas
 
-L'agent 2 (conquête, l'agent revenue du cours) est arrivé dans le repo le 10 décembre au soir, sans résultats sur ses 10 cas (`agents/agent-2-conquete-internationale.md`, partie 7). On répond avec notre autre agent business,
+L'agent 2 (conquête, l'agent revenue du cours) est arrivé dans le repo le 10 décembre au soir. Son code couvre 9 cas sur 10, mais il n'a pas encore de résultats mesurés dans n8n (`agents/agent-2-conquete-internationale.md`, partie 7). On répond avec notre autre agent business,
 l'agent 1 (activation des contrats), qui sert le même but : faire rentrer du chiffre d'affaires dans les comptes signés.
 Le détail de chaque passage : `agents/prompts/agent-activation-v1.md` et la table `agent_test_runs`.
 

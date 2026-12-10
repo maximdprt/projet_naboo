@@ -35,7 +35,7 @@ from support_tickets where received_at >= now() - interval '30 days';
 
 | Composant | Ce qu'on met |
 |---|---|
-| **Modèle** | Gemini Flash (`gemini-3.8-flash`), température 0 |
+| **Modèle** | Gemini Flash-Lite (`gemini-flash-lite-latest`), température 0, 3 essais si l'appel échoue ; la réponse est recollée depuis toutes ses parties |
 | **Déclencheurs** | Un email sur l'adresse de support, un formulaire, un message de chat, à toute heure. Plus, chaque jour à 18 h : envoi de la question de satisfaction pour les tickets résolus |
 | **Prompt système** | Partie 5 (version 2 de `agents/prompts/agent-ops.md`) |
 | **Skills (chargés à la demande)** | « procedures-urgence » (document à écrire) : que faire si le transport manque, si des chambres manquent, si quelqu'un est malade, numéros d'urgence par pays. « modeles-reponse » (document à écrire) : réponses types par catégorie et par langue |

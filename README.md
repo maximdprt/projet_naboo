@@ -128,15 +128,16 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 ## Les quatre agents
 
 Notre règle : le code calcule, le modèle classe et rédige, le code vérifie, un humain valide.
-Les agents 1, 3 et 4 écrivent chaque action dans la table `agent_actions` de Supabase ; l'agent 2 écrit dans `leads`.
-Moteur : n8n, avec Gemini pour les agents 1, 3 et 4 (`gemini-3.5-flash-lite`) et Claude pour l'agent 2 (`claude-haiku-5-5` et `claude-sonnet-5-5`).
+**Les quatre agents sont terminés.** Leurs workflows sont dans le repo, prêts à importer dans n8n, et leur code passe ses tests.
+Les quatre écrivent chaque action dans la table `agent_actions` de Supabase ; l'agent 2 écrit aussi les leads qu'il crée dans `leads`.
+Moteur : n8n, avec Gemini pour les agents 1 et 4 (`gemini-3.5-flash-lite`) et 3 (`gemini-flash-lite-latest`), et Claude pour l'agent 2 (`claude-haiku-5-5` et `claude-sonnet-5-5`).
 
-| Agent | Nom | Responsable | Métrique | Tests (10 cas) | État |
+| Agent | Nom | Responsable | Métrique | Tests (10 cas) | État : terminé |
 |---|---|---|---|---|---|
-| 1 | **Activer les contrats signés** | Maxim Duprat | Taux de capture du budget signé, donc LTV | 6 sur 10, puis **10 sur 10** | version 1 publiée, en service |
-| 2 | **Conquérir de nouveaux groupes** | Corentin | CAC par pays, conversion lead → rendez-vous | pas encore lancés ; le workflow couvre 7 cas sur 10 (pas les cas 2, 9 et 10) | workflow construit dans n8n : veille Google News et réponse aux leads entrants ; branche B à corriger avant de la lancer |
-| 3 | **Répondre aux réclamations clients** | Alexandre Mc Namara | Délai de première réponse, urgences escaladées | règles : 10 sur 10 ; modèle : à mesurer | en service : 91,7 % des réponses en moins de 15 minutes |
-| 4 | **Rédiger les comptes rendus** | César | Deals sans activité depuis 45 jours | 6 sur 10, puis **9 sur 10** | version 1 publiée, en service |
+| 1 | **Activer les contrats signés** | Maxim Duprat | Taux de capture du budget signé, donc LTV | 6 sur 10, puis **10 sur 10** | version 1 publiée dans le studio, en service |
+| 2 | **Conquérir de nouveaux groupes** | Corentin | CAC par pays, conversion lead → rendez-vous | code : **9 cas sur 10 couverts**, 12 tests automatiques réussis ; dans n8n : à mesurer | workflow livré : veille Google News, réponse aux leads entrants, alerte au manager |
+| 3 | **Répondre aux réclamations clients** | Alexandre Mc Namara | Délai de première réponse, urgences escaladées | règles : **10 sur 10** ; modèle : à mesurer | workflow livré, en service : 91,7 % des réponses en moins de 15 minutes |
+| 4 | **Rédiger les comptes rendus** | César | Deals sans activité depuis 45 jours | 6 sur 10, puis **9 sur 10** | version 1 publiée dans le studio, en service |
 
 Dans les schémas ci-dessous, chaque couleur dit qui fait quoi :
 
@@ -212,18 +213,18 @@ Fichiers : `agents/agent-1-activation-contrats.md` (fiche complète), `agents/pr
 
 ### Agent 2 : Conquérir de nouveaux groupes
 
-Workflow construit dans n8n le 10 décembre (`agents/workflows/agent-2-conquete-Naboo.json`). Moteur : Claude (`claude-haiku-5-5` pour classer le signal, `claude-sonnet-5-5` pour rédiger la réponse). Pas encore testé sur ses 10 cas.
+Workflow construit par Corentin dans n8n le 10 décembre, puis corrigé et complété le soir même (`agents/workflows/agent-2-conquete-Naboo.json`). Moteur : Claude (`claude-haiku-5-5` pour classer le signal, `claude-sonnet-5-5` pour rédiger la réponse). Le code couvre 9 des 10 cas de test.
 
 | | |
 |---|---|
 | **Le problème** | Pour le pari ×10, Naboo doit signer de nouveaux grands groupes dans de nouveaux pays. La prospection se fait à la main, et des leads entrants attendent plus de 48 heures |
-| **Ce qu'il fait** | Branche A : chaque jour ouvré, il lit les actualités des groupes cibles dans Google News, garde les signaux d'achat sourcés (nomination, nouveau bureau, levée de fonds, appel d'offres), crée le lead et prévient le commercial avec une accroche. Branche B : toutes les 10 minutes, il accuse réception des leads entrants et prépare un brouillon de réponse personnalisé |
+| **Ce qu'il fait** | Branche A : chaque jour ouvré, il lit les actualités des groupes cibles dans Google News, garde les signaux d'achat sourcés (nomination, nouveau bureau, levée de fonds, appel d'offres), crée le lead et prévient le commercial avec une accroche. Branche B : toutes les 10 minutes, il accuse réception des leads entrants et prépare un brouillon de réponse personnalisé. Branche C : il alerte le manager quand un P1 attend un appel depuis une heure |
 | **Responsable** | Corentin |
 | **Bénéficiaires** | Les commerciaux, le marketing, le CEO |
 | **Métriques** | Résultat : CAC par pays (LTV ÷ CAC au-dessus de 3). Levier : conversion lead → rendez-vous. Qualité : au moins 60 % des leads créés notés P1 ou P2 |
 | **Déclencheurs** | Branche A : chaque jour ouvré à 7 h. Branche B : toutes les 10 minutes. « Lancer à la main » : les deux, avec 5 groupes au plus |
 | **Oui humain** | L'email personnalisé reste un brouillon : un commercial le relit et l'envoie. Seul envoi automatique : l'accusé de réception, un texte fixe sans IA, sans prix ni promesse |
-| **Garde-fous (dans le code)** | Pas de lead sans URL de source ; seuls les quatre signaux de la liste passent ; aucun nom inventé ; pas de nouveau lead sur un groupe vu depuis moins de 30 jours ; seuls les groupes « prospect » sont lus |
+| **Garde-fous (dans le code)** | Pas de lead sans URL de source ; seuls les quatre signaux de la liste passent ; aucun nom inventé ; pas de nouveau lead sur un groupe vu depuis moins de 30 jours ; seuls les groupes « prospect » sont lus ; accusé de réception vers l'adresse de test tant que `MODE_TEST` vaut `true` ; pas d'alerte au commercial pour un email personnel |
 | **Comment on sait que ça marche** | Dans 3 mois, les leads de la veille sont au moins à 60 % notés P1 ou P2, et la conversion des leads traités dépasse celle d'avant |
 | **Critère d'arrêt** | Moins de 40 % de P1 ou P2 parmi les leads créés sur un mois, ou pas de meilleure conversion en 3 mois |
 
@@ -231,12 +232,14 @@ Workflow construit dans n8n le 10 décembre (`agents/workflows/agent-2-conquete-
 
 | Table | Colonnes utilisées | Pour quoi faire |
 |---|---|---|
-| `companies` | `nom`, `pays`, `statut` = prospect | Les groupes à surveiller |
+| `companies` | `nom`, `pays`, `nb_employee`, `type`, `statut` = prospect | Les groupes à surveiller, leur effectif et leur indice |
 | `leads` (source « Agent conquête ») | `company_name`, `created_at` | Ne pas revoir un groupe avant 30 jours |
 | `leads` (sans réponse) | `first_name`, `last_name`, `email`, `job_title`, `company_name`, `country`, `subsidiary_country`, `source`, `priority`, `first_response_at` | Les leads entrants à qui répondre |
+| `leads` (P1 « nouveau ») | `priority`, `status`, `first_response_at` | L'alerte au manager une heure après |
 | Google News (RSS public) | titre, date, média, URL des 14 derniers jours | Les signaux d'achat |
 
 Il écrit dans `leads` : un nouveau lead (source « Agent conquête », sans email), et `first_response_at` pour chaque lead entrant traité. Le workflow de scoring note ensuite les leads créés.
+Il écrit aussi une ligne dans `agent_actions` pour chaque signal, chaque brouillon à envoyer et chaque alerte au manager.
 
 **Le workflow :**
 
@@ -246,7 +249,12 @@ flowchart LR
     T1["Chaque jour ouvré<br/>à 7 h"]:::declencheur --> C["Lire les cibles<br/>et les leads de l'agent"]:::base --> P["Choisir les cibles :<br/>30 jours, rotation"]:::code --> N["Google News :<br/>titres sur 14 jours"]:::code --> M["Claude : classer<br/>le signal"]:::modele --> V["Garder les signaux<br/>avec une source"]:::code --> CL["Créer le lead"]:::base --> KA["Slack : signal<br/>et accroche"]:::humain
   end
   subgraph B["Branche B : leads entrants"]
-    T2["Toutes les 10 min"]:::declencheur --> L["Lire les leads<br/>sans réponse"]:::base --> R["Claude : rédiger<br/>la réponse"]:::modele --> AR["Accusé de réception<br/>(texte fixe)"]:::email --> F["first_response_at"]:::base --> BR["Brouillon Gmail"]:::email --> K["Slack au commercial"]:::humain
+    T2["Toutes les 10 min"]:::declencheur --> L["Lire les leads<br/>sans réponse"]:::base --> FI["Filtrer : entrants,<br/>moins de 48 h, email"]:::code --> R["Claude : rédiger<br/>la réponse"]:::modele --> AR["Accusé de réception<br/>(texte fixe)"]:::email --> F["first_response_at"]:::base --> BR["Brouillon Gmail"]:::email --> SI{"Email pro ?"}
+    SI -- oui --> K["Slack au commercial"]:::humain --> J["Journal"]:::base
+    SI -- non --> J
+  end
+  subgraph CC["Branche C : alerte"]
+    T3["Toutes les 10 min"]:::declencheur --> P1["Lire les P1<br/>« nouveau »"]:::base --> H["Garder ceux d'il y a<br/>une heure"]:::code --> MG["Slack au manager"]:::humain
   end
   classDef declencheur fill:#334155,color:#fff,stroke:#334155
   classDef base fill:#1F8A5B,color:#fff,stroke:#1F8A5B
@@ -260,18 +268,17 @@ flowchart LR
 2. Google News donne les titres datés des 14 derniers jours. S'il n'y a rien, le modèle n'a rien à classer.
 3. Claude classe le signal dans une liste fermée. Le code ne garde que les signaux avec une URL de source.
 4. Le lead est créé sans email ; le scoring le note ; le commercial reçoit le signal, la source et l'accroche dans le canal Slack `#conquete`.
-5. Pour un lead entrant : l'accusé de réception part, `first_response_at` est rempli, le brouillon attend le commercial.
+5. Pour un lead entrant : l'accusé de réception part, `first_response_at` est rempli, le brouillon attend le commercial. Un email personnel reçoit un brouillon qui demande l'adresse professionnelle, sans alerte.
+6. Un P1 que personne n'a appelé une heure après la première réponse : le manager reçoit une alerte, une seule fois.
 
 Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
 
 [![Workflow n8n de l'agent 2](agents/workflows/agent-2-conquete.svg)](agents/workflows/agent-2-conquete.svg)
 
-Ce que le workflow ne fait pas encore (fiche, partie 8) :
-- **Branche B, avant de la lancer pour de vrai :** le code « Préparer les emails » lit un nœud absent (« Filtrer les leads entrants ») ; « Lire les leads sans réponse » prend tous les leads sans réponse, y compris ceux de la veille et les leads importés ; l'accusé de réception part encore à une adresse de test.
-- **Branche A :** l'effectif (`nb_employee`) et l'indice (`type`) des groupes ne sont pas lus, donc les leads créés sont moins bien notés.
-- **Pas construits :** le routage par priorité (P1 à P4), l'alerte au manager une heure après un P1 sans appel, l'écriture dans `agent_actions`, et un email de prospection à faire valider par le KAM.
+Corrigé le 10 décembre au soir (fiche, partie 8) : le nœud manquant « Filtrer les leads entrants », le filtre des leads entrants, l'adresse de l'accusé (`MODE_TEST`), les colonnes `nb_employee` et `type`, les cas 9 et 10, et le journal `agent_actions`.
+Reste : le cas 2 (signal de plus de 14 jours, email en espagnol), et le moteur (Claude, alors que `CLAUDE.md` dit Gemini ou Mistral : on garde le travail de Corentin pour vendredi).
 
-Fichiers : `agents/agent-2-conquete-internationale.md` (fiche complète), `agents/prompts/agent-conquete-v1.md` (prompts), `agents/workflows/agent-2-conquete-Naboo.json` (workflow à importer).
+Fichiers : `agents/agent-2-conquete-internationale.md` (fiche complète), `agents/prompts/agent-conquete-v1.md` (prompts), `agents/workflows/agent-2-conquete-Naboo.json` (workflow à importer), `agents/scripts/agent2-conquete.test.mjs` (tests), `agents/scripts/corriger_agent2.py` (corrections).
 
 ### Agent 3 : Répondre aux réclamations clients
 
@@ -416,6 +423,7 @@ python3 tests/check_skill.py                                   # contrôles du r
 node --test agents/activation/activation-contrats.test.js
 node --test agents/compte-rendu/compte-rendu.test.js
 node --test agents/scoring/scoring-leads.test.js
+node --test agents/scripts/agent2-conquete.test.mjs              # agent 2 : nœuds de code du workflow
 node --test agents/scripts/construire-workflows.test.mjs agents/scripts/seed.test.mjs   # workflows et seed à jour
 python3 .claude/skills/naboo/scripts/lead_router.py test       # agent revenue : règles
 python3 .claude/skills/naboo/scripts/ops_guard.py test         # agent ops : règles
