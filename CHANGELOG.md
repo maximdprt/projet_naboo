@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (20 h 50) : essai des quatre agents sur des données fictives (Maxim Duprat, avec Claude)
+
+- `tests/essai-agents/` : essai relançable (`node tests/essai-agents/essai.mjs`) sur les 100 leads fictifs du CSV, 8 réclamations, 2 groupes sous contrat et une note de rendez-vous. Résultats dans le README du dossier.
+- Agent 2 (`corriger_agent2.py`, workflow régénéré) : plus d'alerte au commercial pour un P3 ou un P4 ; même règle d'email valide que le scoring (les emails avec accent sont écartés). Tests : 14 sur 14.
+
 ## 10 décembre 2026 (20 h 30) : les quatre agents sont terminés (Maxim Duprat, avec Claude)
 
 - Fusion de la branche `fix-gemini-parts` (agent 3 : réponse de Gemini recollée, entrée ci-dessous).

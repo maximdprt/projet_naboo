@@ -87,6 +87,26 @@ test('cas 10 : email personnel → brouillon qui demande une adresse professionn
   assert.deepEqual(wf.connections['Alerter le commercial ?'].main[1].map((d) => d.node), ['Journaliser la réponse']);
 });
 
+test('un P3 ou un P4 reçoit l’accusé, mais le commercial n’est pas alerté ; un lead pas encore noté, si', () => {
+  const base = { email: 'x@thales.example', source: 'formulaire', created_at: ilYa(5), first_name: 'X' };
+  const filtres = lancer('Filtrer les leads entrants', [
+    { ...base, lead_id: 11, priority: 'P3' }, { ...base, lead_id: 12, priority: 'P4' }, { ...base, lead_id: 13, priority: 'P2' }, { ...base, lead_id: 14 },
+  ]);
+  const emails = lancer('Préparer les emails', filtres.map(() => ({ output: { objet: 'O', corps: 'C' } })), { 'Filtrer les leads entrants': filtres });
+  assert.deepEqual(emails.map((e) => [e.lead_id, e.alerter_kam]), [[11, false], [12, false], [13, true], [14, true]]);
+});
+
+test('un email avec accent ou sans domaine complet est écarté, comme dans le scoring', () => {
+  const base = { source: 'formulaire', created_at: ilYa(5) };
+  const garde = lancer('Filtrer les leads entrants', [
+    { ...base, lead_id: 21, email: 'gaëlle.fournier@cetrelbanque.fr' },
+    { ...base, lead_id: 22, email: 'clement.gautier@ulvanemateriaux' },
+    { ...base, lead_id: 23, email: 'mathis besnard@vantagefoods.com' },
+    { ...base, lead_id: 24, email: 'arthur.hebert@veranepharma.fr' },
+  ]);
+  assert.deepEqual(garde.map((l) => l.lead_id), [24]);
+});
+
 test('cas 9 : P1 sans appel une heure après → une seule alerte au manager', () => {
   const p1 = (id, minutes, status = 'nouveau', priority = 'P1') => ({ lead_id: id, priority, status, first_response_at: ilYa(minutes), first_name: 'P', last_name: String(id) });
   const alertes = lancer("Garder ceux d'il y a une heure", [
