@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/agents", destination: "/iles", permanent: false },
       { source: "/agents/:slug", destination: "/iles?agent=:slug", permanent: false },
+      // La présentation s'écrit aussi avec l'accent (/présentation) : même page.
+      { source: "/pr%C3%A9sentation", destination: "/presentation", permanent: false },
+      { source: "/pr%C3%A9sentation/:reste*", destination: "/presentation", permanent: false },
     ];
   },
   turbopack: {
