@@ -3,7 +3,7 @@ import { createClient, verifier } from "@/lib/supabase/server";
 import { bandePays, perimetre } from "@/lib/bande";
 import { dateIlYa, estReserve } from "@/lib/comptes";
 import { aujourdhui, estOuvert, formatEur, formatNombre, lirePays, valeurPonderee } from "@/lib/naboo";
-import { classeBoutonSecondaire, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { classeBoutonSecondaire, EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { BarreFiltres } from "@/components/barre-filtres";
 import { Pastille } from "@/components/bande-pays";
 import { CartePays } from "@/components/graphiques";
@@ -107,19 +107,16 @@ export default async function PagePays({ searchParams }: PageProps<"/pays">) {
 
   return (
     <>
-      <PhraseReponse
+      <EnTetePage
         className="mb-6"
-        question="Combien chaque pays rapporte-t-il, et où ouvrir ensuite ?"
-        complement={
-          paysAOuvrir ? (
-            <p>
-              {formatNombre(paysAOuvrir)} {paysAOuvrir > 1 ? "pays comptent" : "pays compte"} au moins un groupe à ouvrir.
-            </p>
-          ) : null
-        }
-      >
-        <span className="whitespace-nowrap">{formatEur(caTotal)}</span> de chiffre d&apos;affaires sur 12 mois, dans {formatNombre(paysAvecCa)} pays.
-      </PhraseReponse>
+        titre="Pays"
+        description="Ce que chaque pays rapporte, et où ouvrir ensuite."
+        chiffres={[
+          { libelle: "Chiffre d'affaires sur 12 mois", valeur: formatEur(caTotal) },
+          { libelle: "Pays qui rapportent", valeur: formatNombre(paysAvecCa) },
+          { libelle: "Pays avec un groupe à ouvrir", valeur: formatNombre(paysAOuvrir) },
+        ]}
+      />
       <Panneau
         titre="La carte des pays"
         className="mb-6"

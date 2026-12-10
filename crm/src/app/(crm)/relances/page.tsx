@@ -2,7 +2,7 @@ import { createClient, verifier } from "@/lib/supabase/server";
 import { calculerRelances, REGLES, type Regle } from "@/lib/relances";
 import { formatEur, formatNombre } from "@/lib/naboo";
 import Link from "next/link";
-import { classeBoutonSecondaire, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { classeBoutonSecondaire, EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { BarreFiltres } from "@/components/barre-filtres";
 import { ListeRelances } from "./liste-relances";
 
@@ -45,28 +45,16 @@ export default async function PageRelances({ searchParams }: PageProps<"/relance
 
   return (
     <>
-      <PhraseReponse
+      <EnTetePage
         className="mb-6"
-        question="Qui relancer aujourd'hui, et combien d'argent est en jeu ?"
-        complement={
-          toutes.length ? (
-            <p>
-              {aujourdhuiN
-                ? `Dont ${formatNombre(aujourdhuiN)} à faire aujourd'hui, en tête de liste.`
-                : "Aucune n'est à faire aujourd'hui : les plus urgentes sont en tête de liste."}
-            </p>
-          ) : null
-        }
-      >
-        {toutes.length === 0 ? (
-          "Aucune relance à faire : tout est à jour."
-        ) : (
-          <>
-            {formatNombre(toutes.length)} {toutes.length > 1 ? "relances" : "relance"}, <span className="whitespace-nowrap">{formatEur(enJeu)}</span> de chiffre
-            d&apos;affaires en jeu.
-          </>
-        )}
-      </PhraseReponse>
+        titre="Relances"
+        description="Les clients et prospects à relancer, les plus urgents en premier."
+        chiffres={[
+          { libelle: "Relances à faire", valeur: formatNombre(toutes.length) },
+          { libelle: "À faire aujourd'hui", valeur: formatNombre(aujourdhuiN), alerte: aujourdhuiN > 0 },
+          { libelle: "Chiffre d'affaires en jeu", valeur: formatEur(enJeu) },
+        ]}
+      />
       <nav aria-label="Relances par règle" className="mb-4 flex flex-wrap gap-2">
         {parRegle.map(({ regle: k, n }) => (
           <Link

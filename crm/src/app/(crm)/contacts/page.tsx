@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Star } from "lucide-react";
 import { createClient, verifier } from "@/lib/supabase/server";
 import { formatDate, formatNombre, nomContact } from "@/lib/naboo";
-import { Badge, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { Badge, EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { BarreFiltres } from "@/components/barre-filtres";
 
 /** « A, B et C ». */
@@ -53,22 +53,23 @@ export default async function PageContacts({ searchParams }: PageProps<"/contact
   const decideurs = contacts.filter((c) => c.is_decision_maker).length;
   // Groupes dont aucun contact (siège ou filiale) n'est décideur : là où il faut chercher.
   const groupesSansDecideur = groupes.filter((g) => !contacts.some((c) => c.is_decision_maker && groupeDe(c.company_id)?.id === g.id)).map((g) => g.nom);
-  const reponse =
-    contacts.length === 0
-      ? "Aucun contact pour l'instant."
-      : `${formatNombre(decideurs)} ${decideurs > 1 ? "décideurs connus" : "décideur connu"} sur ${formatNombre(contacts.length)} contacts.`;
-  const complement =
-    groupesSansDecideur.length === 0
-      ? contacts.length
-        ? "Chaque groupe a au moins un décideur connu."
-        : "Convertir un lead depuis la page Leads crée le premier contact."
-      : `${groupesSansDecideur.length > 1 ? `${formatNombre(groupesSansDecideur.length)} groupes n'ont` : "Un groupe n'a"} encore aucun décideur : ${enListe(groupesSansDecideur)}.`;
-
   return (
     <>
-      <PhraseReponse className="mb-6" question="Qui décide, dans quel groupe et dans quel pays ?" complement={complement}>
-        {reponse}
-      </PhraseReponse>
+      <EnTetePage
+        className="mb-6"
+        titre="Contacts"
+        description="Les personnes chez nos clients, et qui décide."
+        chiffres={[
+          { libelle: "Contacts", valeur: formatNombre(contacts.length) },
+          { libelle: "Décideurs connus", valeur: formatNombre(decideurs) },
+          {
+            libelle: "Groupes sans décideur",
+            valeur: formatNombre(groupesSansDecideur.length),
+            detail: groupesSansDecideur.length ? enListe(groupesSansDecideur) : undefined,
+            alerte: groupesSansDecideur.length > 0,
+          },
+        ]}
+      />
       <BarreFiltres
         recherche={{ libelle: "Rechercher", placeholder: "Nom, email, fonction, société" }}
         filtres={[

@@ -3,13 +3,12 @@ import { createClient, verifier } from "@/lib/supabase/server";
 import { bandePays, perimetre } from "@/lib/bande";
 import { formatEur, formatNombre, joursEntre, lirePays, TYPES_DEAL } from "@/lib/naboo";
 import { BarreFiltres } from "@/components/barre-filtres";
-import { EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { LegendeBande } from "@/components/bande-pays";
 import { EnDirect } from "@/components/en-direct";
 import { Tableau, type CarteDeal } from "./tableau";
 
 /** « A, B et C ». */
-const enListe = (noms: string[]) => (noms.length < 2 ? noms.join("") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
 
 export const metadata = { title: "Pipeline | Naboo CRM" };
 
@@ -73,33 +72,29 @@ export default async function PagePipeline({ searchParams }: PageProps<"/pipelin
   const ouverts = cartes.filter((c) => c.etape === "découverte" || c.etape === "proposition" || c.etape === "négociation");
   const pondereOuvert = ouverts.reduce((s, c) => s + c.montant * c.probabilite, 0);
   const inactifs = cartes.filter((c) => c.inactif);
-  const reponse =
-    ouverts.length === 0
-      ? "Aucun deal ouvert pour l'instant."
-      : `${formatEur(pondereOuvert)} pondérés sur ${formatNombre(ouverts.length)} ${ouverts.length > 1 ? "deals ouverts" : "deal ouvert"}.`;
-  const complement =
-    inactifs.length === 0
-      ? ouverts.length
-        ? `Tous les deals ouverts ont eu une activité depuis moins de ${SEUIL_INACTIVITE} jours.`
-        : null
-      : (
-          <>
-            {`${inactifs.length > 1 ? `${formatNombre(inactifs.length)} deals n'avancent plus` : "Un deal n'avance plus"}, faute d'activité depuis ${SEUIL_INACTIVITE} jours : ${enListe(inactifs.map((c) => c.compte))}.`}{" "}
-            <Link href="/agents/compte-rendu" className="text-texte underline decoration-filet hover:decoration-texte">
-              L&apos;agent compte rendu les rappelle chaque jour ouvré à 9 h.
-            </Link>
-          </>
-        );
-
   const responsables = Array.from(new Set(cartes.map((c) => c.responsable).filter((r): r is string => Boolean(r)))).sort();
   const tousPays = Array.from(new Set(cartes.flatMap((c) => c.pays.map((p) => p.pays)))).sort();
 
   return (
     <>
       <EnDirect tables={["deals", "activities"]} />
-      <PhraseReponse className="mb-6" question="Où en est chaque deal, et lesquels n'avancent plus ?" complement={complement} actions={<LegendeBande />}>
-        {reponse}
-      </PhraseReponse>
+      <EnTetePage
+        className="mb-6"
+        titre="Pipeline"
+        description="Où en est chaque deal, étape par étape."
+        actions={<LegendeBande />}
+        chiffres={[
+          { libelle: "Deals ouverts", valeur: formatNombre(ouverts.length) },
+          { libelle: "Montant pondéré", valeur: formatEur(pondereOuvert), detail: "montant × probabilité de signer" },
+          {
+            libelle: "Deals qui n'avancent plus",
+            valeur: formatNombre(inactifs.length),
+            detail: `sans activité depuis ${SEUIL_INACTIVITE} jours`,
+            alerte: inactifs.length > 0,
+            href: inactifs.length > 0 ? "/pipeline?inactif=1" : undefined,
+          },
+        ]}
+      />
       <BarreFiltres
         recherche={{ libelle: "Rechercher", placeholder: "Nom du compte" }}
         filtres={[

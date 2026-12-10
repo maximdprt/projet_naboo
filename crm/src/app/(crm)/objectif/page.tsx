@@ -15,7 +15,7 @@ import {
   PLAN_EXPANSION_CA,
 } from "@/lib/naboo";
 import { calculerObjectif } from "@/lib/objectif";
-import { classeBouton, Panneau, PhraseReponse } from "@/components/ui";
+import { classeBouton, Panneau, EnTetePage } from "@/components/ui";
 
 export const metadata = { title: "Objectif 2027 | Naboo CRM" };
 
@@ -33,11 +33,17 @@ export default async function PageObjectif() {
 
   return (
     <div className="grid grid-cols-12 gap-6">
-      <PhraseReponse className="col-span-12" question="Où en est-on du ×10, et d'où viendra la suite ?">
-        Objectif {ANNEE_OBJECTIF} : {montantEnLettres(OBJECTIF_CA)} de chiffre d&apos;affaires. Le CRM suit aujourd&apos;hui{" "}
-        <span className="whitespace-nowrap">{formatEur(o.signeAnnuel)}</span> de chiffre d&apos;affaires annuel signé et{" "}
-        <span className="whitespace-nowrap">{formatEur(o.pondereNego)}</span> pondérés en négociation.
-      </PhraseReponse>
+      <EnTetePage
+        className="col-span-12"
+        titre={`Objectif ${ANNEE_OBJECTIF}`}
+        description="Où on en est du ×10, et d'où viendra la suite."
+        chiffres={[
+          { libelle: "Objectif de chiffre d'affaires", valeur: formatEur(OBJECTIF_CA) },
+          { libelle: "Signé (annuel)", valeur: formatEur(o.signeAnnuel) },
+          { libelle: "En négociation (pondéré)", valeur: formatEur(o.pondereNego) },
+          { libelle: "Chemin parcouru", valeur: formatPourcentFin(o.part) },
+        ]}
+      />
 
       <Panneau titre="La barre du ×10" className="col-span-12">
         {/* Deux séries : une légende directe, au-dessus des barres, avec les montants. */}

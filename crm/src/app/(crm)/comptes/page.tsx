@@ -1,7 +1,7 @@
 import { createClient, verifier } from "@/lib/supabase/server";
 import { construireComptes } from "@/lib/comptes";
 import { INDICES, STATUTS_COMPANY } from "@/lib/naboo";
-import { EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { LegendeBande } from "@/components/bande-pays";
 import { BarreFiltres } from "@/components/barre-filtres";
 import Link from "next/link";
@@ -59,16 +59,6 @@ export default async function PageComptes({ searchParams }: PageProps<"/comptes"
   const avecPaysAOuvrir = toutes.filter((l) => l.aOuvrir.length > 0);
   const sansDecideur = avecPaysAOuvrir.filter((l) => !l.decideur).map((l) => l.groupe.nom);
   const pluriel = (n: number, un: string, plusieurs: string) => `${formatNombre(n)} ${n > 1 ? plusieurs : un}`;
-  const reponse =
-    totalAOuvrir === 0
-      ? `Aucun pays à ouvrir sur ${pluriel(toutes.length, "groupe", "groupes")} : chaque filiale est couverte ou en négociation.`
-      : `${pluriel(totalAOuvrir, "pays", "pays")} à ouvrir chez ${pluriel(avecPaysAOuvrir.length, "groupe", "groupes")} sur ${formatNombre(toutes.length)}.`;
-  const complement =
-    totalAOuvrir === 0
-      ? null
-      : sansDecideur.length === 0
-        ? "Chacun a un décideur connu : la liste commence par ceux qui ont le plus de pays à ouvrir."
-        : `Aucun décideur connu chez ${enListe(sansDecideur)} : trouver qui décide avant d'ouvrir un pays.`;
   const lienVue = (vue: "liste" | "carte") => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "vue") p.set(k, v);
@@ -79,9 +69,21 @@ export default async function PageComptes({ searchParams }: PageProps<"/comptes"
 
   return (
     <>
-      <PhraseReponse className="mb-6" question="Quel groupe signer en contrat multinational, et dans quels pays ?" complement={complement}>
-        {reponse}
-      </PhraseReponse>
+      <EnTetePage
+        className="mb-6"
+        titre="Comptes"
+        description="Les groupes clients et les pays où les ouvrir en contrat multinational."
+        chiffres={[
+          { libelle: "Groupes suivis", valeur: formatNombre(toutes.length) },
+          { libelle: "Pays à ouvrir", valeur: formatNombre(totalAOuvrir), detail: `chez ${pluriel(avecPaysAOuvrir.length, "groupe", "groupes")}` },
+          {
+            libelle: "Groupes sans décideur connu",
+            valeur: formatNombre(sansDecideur.length),
+            detail: sansDecideur.length ? enListe(sansDecideur) : "chaque groupe a un décideur",
+            alerte: sansDecideur.length > 0,
+          },
+        ]}
+      />
       <BarreFiltres
         recherche={{ libelle: "Rechercher un compte", placeholder: "Nom du groupe ou d'une filiale" }}
         filtres={[

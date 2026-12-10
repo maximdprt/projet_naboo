@@ -2,7 +2,7 @@ import Link from "next/link";
 import { createClient, verifier } from "@/lib/supabase/server";
 import { estReserve } from "@/lib/comptes";
 import { aujourdhui, COMMISSION, formatDate, formatEur, formatNombre, STATUTS_EVENT } from "@/lib/naboo";
-import { Badge, classeChamp, classeLibelle, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { Badge, classeChamp, classeLibelle, EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { BarreFiltres } from "@/components/barre-filtres";
 import { FormulaireAction } from "@/components/formulaire";
 import { ajouterEvenement } from "./actions";
@@ -33,15 +33,6 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
   const totalCa = anneeEnCours.reduce((s, e) => s + (e.revenue ?? 0), 0);
 
   const nb = anneeEnCours.length;
-  const reponse =
-    nb === 0
-      ? `Aucun événement confirmé ou livré en ${annee} pour l'instant.`
-      : `En ${annee}, nos clients ont réservé ${formatEur(totalReserve)} sur ${formatNombre(nb)} ${nb > 1 ? "événements" : "événement"}. Naboo en garde ${formatEur(totalCa)}.`;
-  const complement =
-    nb === 0
-      ? "Le chiffre d'affaires Naboo apparaîtra dès qu'un devis passe en confirmé."
-      : `Événements confirmés et livrés. Le chiffre d'affaires Naboo est la commission, soit ${Math.round(COMMISSION * 100)} % du montant réservé.`;
-
   const evenements = tous
     .filter((e) => !statut || e.status === statut)
     .filter((e) => !pays || e.venue_country === pays)
@@ -52,9 +43,16 @@ export default async function PageEvenements({ searchParams }: PageProps<"/evene
 
   return (
     <>
-      <PhraseReponse className="mb-6" question="Combien nos clients réservent-ils, et combien Naboo gagne-t-il ?" complement={complement}>
-        {reponse}
-      </PhraseReponse>
+      <EnTetePage
+        className="mb-6"
+        titre="Événements"
+        description={`Les événements réservés par nos clients en ${annee}, confirmés et livrés.`}
+        chiffres={[
+          { libelle: `Événements ${annee}`, valeur: formatNombre(nb) },
+          { libelle: "Montant réservé par les clients", valeur: formatEur(totalReserve) },
+          { libelle: "Chiffre d'affaires Naboo", valeur: formatEur(totalCa), detail: `commission de ${Math.round(COMMISSION * 100)} %` },
+        ]}
+      />
 
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 xl:col-span-8">

@@ -12,43 +12,66 @@ export const classeChamp =
   "h-9 w-full rounded-ctl border border-filet bg-surface px-2.5 text-sm text-texte transition-colors duration-150 ease-out placeholder:text-texte-2 hover:border-texte-2 focus-visible:border-texte disabled:cursor-not-allowed disabled:bg-fond disabled:text-texte-2";
 export const classeLibelle = "mb-1 block text-xs font-semibold text-texte-3";
 
-export function EnTete({ titre, question, actions }: { titre: string; question: string; actions?: ReactNode }) {
+export function EnTete({ titre, question, actions }: { titre: string; question?: string; actions?: ReactNode }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-[760px]">
         <h1 className="text-xl font-semibold">{titre}</h1>
-        <p className="mt-1 text-sm text-texte-2">{question}</p>
+        {question ? <p className="mt-1 text-sm text-texte-2">{question}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-end gap-2">{actions}</div> : null}
     </header>
   );
 }
 
+/** Un chiffre clé, affiché en carte sous le titre de la page. */
+export type ChiffreCle = { libelle: string; valeur: string; detail?: string; alerte?: boolean; href?: string };
+
 /**
- * En-tête « phrase-réponse » (DESIGN.md) : la question en petit, puis la réponse chiffrée en 28 px
- * (40 px au-delà de 1280 px). Elle répond avant tout le reste. Pas de .nums sur la phrase.
+ * En-tête de page : le titre, une ligne courte pour dire à quoi sert la page,
+ * puis les chiffres clés en cartes. Pas de longue phrase : les chiffres parlent.
  */
-export function PhraseReponse({
-  question,
-  children,
-  complement,
+export function EnTetePage({
+  titre,
+  description,
+  chiffres = [],
   actions,
+  aide,
   className = "",
 }: {
-  question: string;
-  children: ReactNode;
-  complement?: ReactNode;
+  titre: string;
+  description?: ReactNode;
+  chiffres?: ChiffreCle[];
   actions?: ReactNode;
+  aide?: ReactNode;
   className?: string;
 }) {
   return (
-    <header className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-4 ${className}`}>
-      <div className="max-w-[880px]">
-        <p className="text-sm text-texte-2">{question}</p>
-        <h1 className="mt-2 text-xl font-semibold xl:text-2xl">{children}</h1>
-        {complement ? <div className="mt-3 text-sm text-texte-3">{complement}</div> : null}
+    <header className={className}>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div className="max-w-[880px]">
+          <h1 className="text-xl font-semibold xl:text-2xl">{titre}</h1>
+          {description ? <div className="mt-1 text-sm text-texte-2">{description}</div> : null}
+        </div>
+        {actions ? <div className="flex flex-wrap items-end gap-3">{actions}</div> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-end gap-3">{actions}</div> : null}
+      {chiffres.length ? (
+        // Les cartes restent côte à côte : autant de colonnes que de chiffres, chacune d'au moins 180 px.
+        <div className="mt-5 grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(180px, 100%), 1fr))` }}>
+          {chiffres.map((c) => (
+            <Chiffre key={c.libelle} {...c} />
+          ))}
+        </div>
+      ) : null}
+      {aide ? (
+        <details className="group mt-4 text-sm text-texte-2">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-semibold hover:text-texte [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="inline-block transition-transform duration-150 group-open:rotate-90">›</span>
+            Comment ça marche ?
+          </summary>
+          <div className="mt-2 max-w-[760px]">{aide}</div>
+        </details>
+      ) : null}
     </header>
   );
 }

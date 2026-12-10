@@ -1,6 +1,6 @@
 import { createClient, verifier } from "@/lib/supabase/server";
 import { SEUIL_SCORE } from "@/lib/naboo";
-import { EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { BoutonRecalcul, TableauRegles } from "./tableau-regles";
 
 export const metadata = { title: "Réglages du scoring | Naboo CRM" };
@@ -20,20 +20,24 @@ export default async function PageReglagesScoring() {
 
   return (
     <>
-      <PhraseReponse
+      <EnTetePage
         className="mb-6"
-        question="Combien de points vaut chaque poste et chaque source ?"
-        complement={
-          <p className="max-w-[760px]">
-            Fit et intent à {SEUIL_SCORE} ou plus : le lead est à appeler cette semaine. n8n note chaque lead à son arrivée avec ces règles. Après un
-            changement, « Recalculer les scores » efface les notes : n8n les réécrit dans les 15 minutes. Les valeurs sont comparées en minuscules au
-            poste, à la source ou au secteur du lead.
+        titre="Réglages du scoring"
+        description="Les points donnés à chaque lead selon son poste, sa source et son secteur."
+        actions={<BoutonRecalcul />}
+        chiffres={[
+          { libelle: "Poste", valeur: `${PLAFONDS.poste} pts max` },
+          { libelle: "Source", valeur: `${PLAFONDS.source} pts max` },
+          { libelle: "Secteur", valeur: `${PLAFONDS.secteur} pts max` },
+          { libelle: "Seuil pour appeler", valeur: `${SEUIL_SCORE} pts`, detail: "en fit et en intent" },
+        ]}
+        aide={
+          <p>
+            n8n note chaque lead à son arrivée avec ces règles. Après un changement, « Recalculer les scores » efface les notes : n8n les réécrit dans
+            les 15 minutes. Les valeurs sont comparées en minuscules au poste, à la source ou au secteur du lead.
           </p>
         }
-        actions={<BoutonRecalcul />}
-      >
-        Un poste vaut jusqu&apos;à {PLAFONDS.poste} points, une source jusqu&apos;à {PLAFONDS.source}, un secteur jusqu&apos;à {PLAFONDS.secteur}.
-      </PhraseReponse>
+      />
       <div className="grid grid-cols-12 gap-6">
         {BLOCS.map((b) => {
           const lignes = regles.filter((r) => r.category === b.categorie);

@@ -3,7 +3,7 @@ import { createClient, verifier } from "@/lib/supabase/server";
 import { formatNombre } from "@/lib/naboo";
 import { detailScore, libellesDetails, PRIORITES, raisonPrincipale, REGIONS, regionDe, SEGMENTS, type CleRegion, type Priorite } from "@/lib/leads";
 import { EnDirect } from "@/components/en-direct";
-import { EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { SalleDeTri, type LigneLead } from "./salle-de-tri";
 
 export const metadata = { title: "Leads | Naboo CRM" };
@@ -93,21 +93,6 @@ export default async function PageLeads({ searchParams }: PageProps<"/leads">) {
     .sort((a, b) => b.n - a.n)
     .map((r) => `${formatNombre(r.n)} ${libelleRegion[r.cle]}`)
     .join(", ");
-  const pluriel = (n: number, un: string, plusieurs: string) => `${formatNombre(n)} ${n > 1 ? plusieurs : un}`;
-
-  let reponse: string;
-  if (toutes.length > 0 && notes.length === 0) reponse = `${pluriel(enAttente, "lead attend", "leads attendent")} leur note : n8n ne les a pas encore scorés.`;
-  else if (p1.length === 0) reponse = "Aucun lead à appeler cette semaine.";
-  else reponse = `${pluriel(p1.length, "lead", "leads")} à appeler cette semaine${detailRegions ? ` : ${detailRegions}` : ""}.`;
-
-  const complement =
-    notes.length === 0
-      ? enAttente > 0
-        ? "Dès que n8n écrit le fit et l'intent d'un lead, il se range de P1 à P4. D'ici là, aucun lead n'est écarté."
-        : null
-      : `${formatNombre(parPriorite("P2"))} à nurturer, ${pluriel(parPriorite("P3"), "piège", "pièges")} à ne pas courir, ${formatNombre(parPriorite("P4"))} à ne pas contacter${
-          enAttente > 0 ? `, ${pluriel(enAttente, "pas encore scoré", "pas encore scorés")}` : ""
-        }.`;
 
   const dansRegion = region ? toutes.filter((x) => x.region === region) : toutes;
   const lienRegion = (cle: CleRegion | null) => {
@@ -121,9 +106,21 @@ export default async function PageLeads({ searchParams }: PageProps<"/leads">) {
   return (
     <div className="grid grid-cols-12 gap-6">
       <EnDirect tables={["leads"]} />
-      <PhraseReponse className="col-span-12" question="Qui appeler maintenant, et qui laisser de côté ?" complement={complement}>
-        {reponse}
-      </PhraseReponse>
+      <EnTetePage
+        className="col-span-12"
+        titre="Prospection"
+        description="Les leads entrants, rangés par priorité : qui appeler, qui laisser de côté."
+        chiffres={[
+          { libelle: "À appeler cette semaine (P1)", valeur: formatNombre(p1.length), detail: detailRegions || undefined },
+          { libelle: "À nurturer (P2)", valeur: formatNombre(parPriorite("P2")) },
+          { libelle: "Pièges (P3)", valeur: formatNombre(parPriorite("P3")), detail: "à ne pas courir" },
+          {
+            libelle: "À ne pas contacter (P4)",
+            valeur: formatNombre(parPriorite("P4")),
+            detail: enAttente > 0 ? `${formatNombre(enAttente)} pas encore notés par n8n` : undefined,
+          },
+        ]}
+      />
 
       <nav aria-label="Régions" className="col-span-12 flex flex-wrap items-center gap-2 border-b border-filet">
         {[{ cle: null, libelle: "Toutes", responsable: null, n: p1.length }, ...p1ParRegion].map((r) => {

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { createClient, verifier } from "@/lib/supabase/server";
-import { formatDateHeure, formatEur } from "@/lib/naboo";
-import { formatDelai, lignesKpi, phraseSupport } from "@/lib/support";
+import { formatDateHeure, formatEur, formatNombre } from "@/lib/naboo";
+import { formatDelai, lignesKpi } from "@/lib/support";
 import { EnDirect } from "@/components/en-direct";
-import { Badge, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { Badge, EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { DecisionAction, ResoudreTicket } from "./boutons";
 
 export const metadata = { title: "Support | Naboo CRM" };
@@ -30,18 +30,28 @@ export default async function PageSupport() {
   const lignes = lignesKpi(actuel, avant);
   const ticketParId = new Map(tickets.map((t) => [t.ticket_id, t]));
   const exemples = kpi.some((k) => k.contient_exemples);
+  const sansReponse = tickets.filter((t) => t.minutes_premiere_reponse === null).length;
 
   return (
     <div className="grid grid-cols-12 gap-6">
       <EnDirect tables={["support_tickets", "agent_actions"]} />
-      <PhraseReponse
+      <EnTetePage
         className="col-span-12"
-        question="Un client se plaint la nuit ou pendant son événement : a-t-il eu une réponse, et l'astreinte est-elle réveillée ?"
-        complement={exemples ? "Contient des réclamations d'exemple (fictives), pour la démonstration." : undefined}
-      >
-        {/* Espace insécable avant « ; » et « : » : la ponctuation ne part jamais seule en début de ligne. */}
-        {phraseSupport(actuel).replace(/ ([;:?!])/g, " $1")}
-      </PhraseReponse>
+        titre="Réclamations clients"
+        description="L'agent réclamations répond aux clients 24 h sur 24 et réveille l'astreinte en cas d'urgence."
+        actions={exemples ? <Badge ton="ouvrir">Données d&apos;exemple</Badge> : undefined}
+        chiffres={[
+          { libelle: "Réclamations ouvertes", valeur: formatNombre(tickets.length) },
+          { libelle: "Sans réponse", valeur: formatNombre(sansReponse), alerte: sansReponse > 0 },
+          { libelle: "Argent à valider", valeur: formatNombre(actions.length), detail: "remboursements, avoirs, gestes", alerte: actions.length > 0 },
+          {
+            libelle: "D'astreinte maintenant",
+            valeur: astreinte[0]?.full_name ?? "Personne",
+            detail: astreinte[0] ? `jusqu'au ${formatDateHeure(astreinte[0].ends_at)}` : "remplir le planning",
+            alerte: astreinte.length === 0,
+          },
+        ]}
+      />
 
       <Panneau titre="Les 4 indicateurs de l'agent réclamations" className="col-span-12" sansMarge>
         <div className="overflow-x-auto">

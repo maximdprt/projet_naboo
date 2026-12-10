@@ -5,7 +5,7 @@ import { createClient, verifier } from "@/lib/supabase/server";
 import { aujourdhui, formatDateCourte, formatEur, formatNombre, formatPourcentFin, type Appel } from "@/lib/naboo";
 import { calculerObjectif } from "@/lib/objectif";
 import { EnDirect } from "@/components/en-direct";
-import { Badge, Chiffre, classeBoutonSecondaire, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
+import { Badge, Chiffre, classeBoutonSecondaire, EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { FiltreUrl } from "@/components/filtre-url";
 import { LienAgent, ListePropositions } from "@/components/agents-crm";
 import { BarrePartage, BarresEtapes, type Etape } from "@/components/graphiques";
@@ -105,15 +105,15 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
   return (
     <div className="grid grid-cols-12 gap-6">
       <EnDirect tables={["leads", "activities", "deals", "agent_actions"]} />
-      <PhraseReponse
+      <EnTetePage
         className="col-span-12"
-        question="Qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ?"
-        complement={
+        titre="Accueil"
+        description={
           <>
+            {responsable || raison ? "Liste filtrée. Le montant à signer couvre toute l'équipe. " : "Ta semaine : qui appeler et combien signer d'ici le 31 décembre. "}
             <Link href="/objectif" className="text-texte underline decoration-filet hover:decoration-texte">
-              Objectif 2027 : {formatPourcentFin(objectif.part)} du chemin suivi dans le CRM
+              Objectif 2027 : {formatPourcentFin(objectif.part)} du chemin
             </Link>
-            {responsable || raison ? <p className="mt-1 text-texte-2">Liste filtrée. Le montant à signer couvre toute l&apos;équipe.</p> : null}
           </>
         }
         actions={
@@ -133,10 +133,7 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
             />
           </Suspense>
         }
-      >
-        Cette semaine : {formatNombre(appels.length)} {appels.length > 1 ? "appels" : "appel"}. D&apos;ici le 31 décembre :{" "}
-        <span className="whitespace-nowrap">{formatEur(pondere)}</span> pondérés à signer.
-      </PhraseReponse>
+      />
 
       <section aria-label="Les chiffres de la semaine" className="col-span-12 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Chiffre libelle="Appels cette semaine" valeur={formatNombre(appels.length)} detail={`${formatNombre(groupes.find((g) => g.raison === RAISON_LEAD)?.lignes.length ?? 0)} sur des leads chauds`} />
