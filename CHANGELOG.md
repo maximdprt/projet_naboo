@@ -2,6 +2,10 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (23 h 10) : slide d'introduction reprise du README (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : la slide 1 suit le début du README : titre, équipe, Naboo et ses 15 %, le pari de 17 à 170 millions d'euros avec les 405 groupes, ce qu'on a construit, la métrique et ses quatre fuites, une par agent. Script de la slide aligné.
+
 ## 10 décembre 2026 (22 h 55) : pitch de 6 minutes en 7 slides (Maxim Duprat, avec Claude)
 
 - `crm/src/app/pitch/` : le deck passe à 7 slides : introduction (Naboo, 15 %, ×10 en 2027, 405 groupes, le problème), une slide par agent avec sa capture n8n, le scoring, la démo. Script d'environ 3 minutes, plus la démo.
