@@ -81,7 +81,7 @@
 
 html {
   background:
-    linear-gradient(180deg, rgb(10 11 18 / 0.5), rgb(10 11 18 / 0.58)),
+    linear-gradient(180deg, rgb(10 11 18 / 0.66), rgb(10 11 18 / 0.6)),
     #0a0b12 url("/fond-naboo.jpg") center 40% / cover fixed no-repeat;
   color: var(--color-texte);
   color-scheme: dark;
@@ -173,6 +173,17 @@ body {
     background-color: rgb(16 17 25 / 0.92);
   }
 }
+}
+
+/* Le texte posé directement sur la photo (titres, onglets, fil d'Ariane) garde une ombre douce pour rester lisible ;
+   dans le verre, pas d'ombre. */
+#contenu {
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
+}
+#contenu .verre,
+#contenu .verre-dense,
+#contenu dialog {
+  text-shadow: none;
 }
 
 /* Les champs et les listes déroulantes du système restent lisibles en sombre. */
