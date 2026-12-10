@@ -1,0 +1,189 @@
+/* Charte du deck Naboo (skill naboo-pitch, references/design.md) : fond clair vert-gris, vert pin, ambre pour les chiffres, rouge pour les fuites.
+   Tout est rangé sous .deck : rien ne touche aux pages du CRM. */
+.deck {
+  --fond: #f3f5f2;
+  --encre: #1b2430;
+  --encre-2: #5d6773;
+  --filet: #cfd6cf;
+  --pin: #2f6b4f;
+  --pin-doux: #dbe7df;
+  --ambre: #e8b13a;
+  --ambre-doux: #fbefd2;
+  --ambre-texte: #8a5a00;
+  --fuite: #b8433a;
+  --blanc: #ffffff;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #e6eae5;
+  color: var(--encre);
+  font-family: var(--police-texte), system-ui, sans-serif;
+  color-scheme: light;
+  overflow: hidden;
+  text-shadow: none;
+}
+.deck *,
+.deck *::before,
+.deck *::after {
+  box-sizing: border-box;
+}
+.deck .canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1600px;
+  height: 900px;
+  transform-origin: center;
+  background: var(--fond);
+  box-shadow: 0 24px 80px rgb(27 36 48 / 0.18);
+  overflow: hidden;
+}
+.deck .titre {
+  font-family: var(--police-titre), system-ui, sans-serif;
+  font-weight: 800;
+  font-stretch: 108%;
+  letter-spacing: -0.01em;
+  line-height: 1.02;
+}
+.deck .chiffre {
+  font-family: var(--police-titre), system-ui, sans-serif;
+  font-weight: 800;
+  font-stretch: 96%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.deck .secondaire {
+  color: var(--encre-2);
+}
+/* Bloc KPI : filet ambre en haut, libellé, chiffre très gros, note courte. */
+.deck .kpi {
+  border-top: 4px solid var(--ambre);
+  padding-top: 14px;
+}
+.deck .kpi-libelle {
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--encre-2);
+}
+.deck .kpi-valeur {
+  margin-top: 8px;
+  font-size: 78px;
+}
+.deck .kpi-note {
+  margin-top: 10px;
+  font-size: 18px;
+  color: var(--encre-2);
+}
+.deck .carte {
+  background: var(--blanc);
+  border: 1px solid var(--filet);
+  border-radius: 16px;
+}
+.deck .puce-pin {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--pin-doux);
+  color: var(--pin);
+  font-weight: 700;
+  font-size: 17px;
+}
+.deck .panneau {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  bottom: 18px;
+  width: min(1100px, calc(100vw - 36px));
+  max-height: 46vh;
+  overflow: auto;
+  transform: translateX(-50%);
+  background: rgb(27 36 48 / 0.94);
+  color: #f3f5f2;
+  border-radius: 16px;
+  padding: 18px 22px;
+  font-size: 17px;
+  line-height: 1.5;
+  box-shadow: 0 16px 60px rgb(0 0 0 / 0.35);
+}
+.deck .commandes {
+  position: absolute;
+  z-index: 55;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+.deck:hover .commandes {
+  opacity: 1;
+}
+.deck .commandes button {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #c3cbc3;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--encre);
+  font: 600 13px var(--police-texte), sans-serif;
+  cursor: pointer;
+}
+.deck .commandes button:hover {
+  background: var(--blanc);
+}
+.deck .entree {
+  animation: deck-entree 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes deck-entree {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.deck-impression {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .deck .entree {
+    animation: none;
+  }
+}
+
+/* Export PDF : Ctrl+P, une slide par page de 1600 × 900, sans page blanche à la fin. */
+@media print {
+  @page {
+    size: 1600px 900px;
+    margin: 0;
+  }
+  html,
+  body {
+    background: #f3f5f2 !important;
+  }
+  .deck {
+    display: none !important;
+  }
+  .deck-impression {
+    display: block;
+  }
+  .deck-impression .deck {
+    display: block !important;
+    position: static;
+    background: none;
+  }
+  .deck-impression .canvas {
+    position: relative;
+    left: 0;
+    top: 0;
+    transform: none !important;
+    box-shadow: none;
+    break-after: page;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .deck-impression .canvas:last-child {
+    break-after: auto;
+  }
+}
