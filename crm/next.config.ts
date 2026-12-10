@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // 127.0.0.1 : évite les cookies partagés par toutes les apps sur localhost (erreur HTTP 431).
   allowedDevOrigins: ["127.0.0.1"],
-  // Pas de pastille « N » de Next.js en bas de l'écran : elle s'affiche aussi pendant la présentation (/pitch).
+  // Pas de pastille « N » de Next.js en bas de l'écran : elle s'affiche aussi pendant la présentation (/presentation).
   devIndicators: false,
   // Sous Windows, le processus enfant « static paths worker » de next dev plante au démarrage
   // (code 3221225794) : toutes les pages à identifiant (/comptes/[id], /agents/[slug]) tombaient en erreur 500.

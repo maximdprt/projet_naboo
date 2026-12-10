@@ -2,6 +2,10 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 11 décembre 2026 (0 h 10) : la présentation à l'adresse /presentation (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch` devient `crm/src/app/presentation`, et `crm/public/pitch` devient `crm/public/presentation`. La présentation s'ouvre à l'adresse du site suivie de `/presentation`, sans connexion ; aucun lien du CRM n'y mène.
+
 ## 11 décembre 2026 (0 h 00) : question de la slide 1 raccourcie (Maxim Duprat, avec Claude)
 
 - `crm/src/app/pitch/` : slide 1, « Comment étendre Naboo dans le monde pour multiplier son chiffre d'affaires par 10, grâce à une stratégie commerciale automatisée ? ».

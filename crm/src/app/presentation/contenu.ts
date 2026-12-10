@@ -8,7 +8,7 @@ export type Agent = {
   nom: string;
   responsable: string;
   question: string;
-  /** Capture du workflow dans n8n (crm/public/pitch). */
+  /** Capture du workflow dans n8n (crm/public/presentation). */
   workflow: string;
 };
 
@@ -23,10 +23,10 @@ export type Slide = {
 };
 
 const AGENTS: Agent[] = [
-  { numero: 1, nom: "Activer les contrats signés", responsable: "Maxim", question: "Un contrat est signé. Pourquoi les filiales ne réservent-elles pas ?", workflow: "/pitch/agent-1.png" },
-  { numero: 2, nom: "Conquérir de nouveaux groupes", responsable: "Corentin", question: "Un lead arrive. Qui lui répond, et quand ?", workflow: "/pitch/agent-2.jpg" },
-  { numero: 3, nom: "Répondre aux réclamations clients", responsable: "Alexandre", question: "Un client se plaint à 2 heures du matin. Qui répond ?", workflow: "/pitch/agent-3.jpg" },
-  { numero: 4, nom: "Rédiger les comptes rendus", responsable: "César", question: "Un rendez-vous se termine. Qui met le CRM à jour et relance ?", workflow: "/pitch/agent-4.png" },
+  { numero: 1, nom: "Activer les contrats signés", responsable: "Maxim", question: "Un contrat est signé. Pourquoi les filiales ne réservent-elles pas ?", workflow: "/presentation/agent-1.png" },
+  { numero: 2, nom: "Conquérir de nouveaux groupes", responsable: "Corentin", question: "Un lead arrive. Qui lui répond, et quand ?", workflow: "/presentation/agent-2.jpg" },
+  { numero: 3, nom: "Répondre aux réclamations clients", responsable: "Alexandre", question: "Un client se plaint à 2 heures du matin. Qui répond ?", workflow: "/presentation/agent-3.jpg" },
+  { numero: 4, nom: "Rédiger les comptes rendus", responsable: "César", question: "Un rendez-vous se termine. Qui met le CRM à jour et relance ?", workflow: "/presentation/agent-4.png" },
 ];
 
 export const SLIDES: Slide[] = [
