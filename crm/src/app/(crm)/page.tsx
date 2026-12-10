@@ -149,7 +149,7 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
           libelle="Capture des budgets signés"
           valeur={formatKpi(kpi1?.taux_capture_pct, "pourcentage")}
           detail="agent 1, cible : 5 points de plus en 3 mois"
-          href="/agents/activation-des-contrats"
+          href="/iles?agent=activation-des-contrats"
         />
       </section>
 
@@ -230,14 +230,14 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
         <dl className="mt-5 grid gap-3 border-t border-filet pt-4 text-sm">
           <div className="flex items-baseline justify-between gap-3">
             <dt>
-              <Link href="/agents/activation-des-contrats" className="hover:underline">Capture des budgets signés</Link>
+              <Link href="/iles?agent=activation-des-contrats" className="hover:underline">Capture des budgets signés</Link>
               <p className="text-xs text-texte-3">Agent 1. Cible : 5 points de plus en 3 à 4 mois.</p>
             </dt>
             <dd className={kpi1?.taux_capture_pct == null ? "text-texte-2" : "nums font-semibold"}>{formatKpi(kpi1?.taux_capture_pct, "pourcentage")}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-3">
             <dt>
-              <Link href="/agents/compte-rendu" className="hover:underline">Deals qui dorment</Link>
+              <Link href="/iles?agent=compte-rendu" className="hover:underline">Deals qui dorment</Link>
               <p className="text-xs text-texte-3">Agent 4. Sans activité depuis 45 jours. Cible : moins de 5 %.</p>
             </dt>
             <dd className={kpi4?.deals_dormants_pct == null ? "text-texte-2" : "nums font-semibold"}>{formatKpi(kpi4?.deals_dormants_pct, "pourcentage")}</dd>

@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
   experimental: {
     workerThreads: true,
   },
+  // Le studio des agents n'est plus dans le CRM : ses adresses mènent aux îles (le code reste dans app/(crm)/agents).
+  redirects() {
+    return [
+      { source: "/agents", destination: "/iles", permanent: false },
+      { source: "/agents/:slug", destination: "/iles?agent=:slug", permanent: false },
+    ];
+  },
   turbopack: {
     root: path.resolve(__dirname),
     rules: {
