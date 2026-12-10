@@ -128,13 +128,13 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 ## Les quatre agents
 
 Notre règle : le code calcule, le modèle classe et rédige, le code vérifie, un humain valide.
-Chaque action d'un agent est écrite dans la table `agent_actions` de Supabase.
-Moteur : n8n avec Gemini (`gemini-3.5-flash-lite`).
+Les agents 1, 3 et 4 écrivent chaque action dans la table `agent_actions` de Supabase ; l'agent 2 écrit dans `leads`.
+Moteur : n8n, avec Gemini pour les agents 1, 3 et 4 (`gemini-3.5-flash-lite`) et Claude pour l'agent 2 (`claude-haiku-5-5` et `claude-sonnet-5-5`).
 
 | Agent | Nom | Responsable | Métrique | Tests (10 cas) | État |
 |---|---|---|---|---|---|
 | 1 | **Activer les contrats signés** | Maxim Duprat | Taux de capture du budget signé, donc LTV | 6 sur 10, puis **10 sur 10** | version 1 publiée, en service |
-| 2 | **Conquérir de nouveaux groupes** | Corentin | CAC par pays, délai de première réponse | règles : 10 sur 10 ; modèle : pas encore testé | en construction ; le scoring des leads qui l'alimente tourne : 105 leads notés |
+| 2 | **Conquérir de nouveaux groupes** | Corentin | CAC par pays, conversion lead → rendez-vous | pas encore lancés ; le workflow couvre 7 cas sur 10 (pas les cas 2, 9 et 10) | workflow construit dans n8n : veille Google News et réponse aux leads entrants ; branche B à corriger avant de la lancer |
 | 3 | **Répondre aux réclamations clients** | Alexandre Mc Namara | Délai de première réponse, urgences escaladées | règles : 10 sur 10 ; modèle : à mesurer | en service : 91,7 % des réponses en moins de 15 minutes |
 | 4 | **Rédiger les comptes rendus** | César | Deals sans activité depuis 45 jours | 6 sur 10, puis **9 sur 10** | version 1 publiée, en service |
 
@@ -256,17 +256,20 @@ flowchart LR
   classDef email fill:#C2410C,color:#fff,stroke:#C2410C
 ```
 
-1. Le code choisit les cibles : groupes « prospect », sans lead de l'agent depuis 30 jours, 100 au plus par jour.
+1. Le code choisit les cibles : groupes « prospect », sans lead de l'agent depuis 30 jours, 100 au plus par jour (un cinquième des groupes chaque jour ouvré quand il y en a plus de 100 ; 5 au plus quand on le lance à la main).
 2. Google News donne les titres datés des 14 derniers jours. S'il n'y a rien, le modèle n'a rien à classer.
 3. Claude classe le signal dans une liste fermée. Le code ne garde que les signaux avec une URL de source.
-4. Le lead est créé sans email ; le scoring le note ; le commercial reçoit le signal et l'accroche dans Slack.
+4. Le lead est créé sans email ; le scoring le note ; le commercial reçoit le signal, la source et l'accroche dans le canal Slack `#conquete`.
 5. Pour un lead entrant : l'accusé de réception part, `first_response_at` est rempli, le brouillon attend le commercial.
 
 Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
 
 [![Workflow n8n de l'agent 2](agents/workflows/agent-2-conquete.svg)](agents/workflows/agent-2-conquete.svg)
 
-Avant de lancer la branche B pour de vrai, trois corrections sont à faire (fiche, partie 8) : un nœud cité mais absent (« Filtrer les leads entrants »), le filtre des leads entrants, et l'adresse de test de l'accusé de réception.
+Ce que le workflow ne fait pas encore (fiche, partie 8) :
+- **Branche B, avant de la lancer pour de vrai :** le code « Préparer les emails » lit un nœud absent (« Filtrer les leads entrants ») ; « Lire les leads sans réponse » prend tous les leads sans réponse, y compris ceux de la veille et les leads importés ; l'accusé de réception part encore à une adresse de test.
+- **Branche A :** l'effectif (`nb_employee`) et l'indice (`type`) des groupes ne sont pas lus, donc les leads créés sont moins bien notés.
+- **Pas construits :** le routage par priorité (P1 à P4), l'alerte au manager une heure après un P1 sans appel, l'écriture dans `agent_actions`, et un email de prospection à faire valider par le KAM.
 
 Fichiers : `agents/agent-2-conquete-internationale.md` (fiche complète), `agents/prompts/agent-conquete-v1.md` (prompts), `agents/workflows/agent-2-conquete-Naboo.json` (workflow à importer).
 
