@@ -130,7 +130,7 @@ function Bulle({ agent, place }: { agent: AgentIle; place: Place }) {
 const ETATS: Record<AgentIle["etat"], { libelle: string; classe: string }> = {
   travaille: { libelle: "Au travail", classe: "bg-elan-clair text-elan-texte" },
   attend: { libelle: "Attend ton oui", classe: "bg-cours-clair text-cours" },
-  veille: { libelle: "En veille", classe: "bg-white/[0.06] text-texte-3" },
+  veille: { libelle: "En veille", classe: "bg-texte/[0.06] text-texte-3" },
   atelier: { libelle: "En construction", classe: "bg-ouvrir-clair text-ouvrir-texte" },
 };
 
@@ -290,7 +290,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                   <p className="text-xs text-texte-2">Agent {agentChoisi.numero}, {agentChoisi.responsable}</p>
                   <h3 className="mt-0.5 text-base font-semibold">{agentChoisi.nom}</h3>
                 </div>
-                <button type="button" onClick={() => setChoisi(null)} className="shrink-0 rounded-ctl px-2 py-1 text-xs text-texte-2 hover:bg-white/[0.06] hover:text-texte">
+                <button type="button" onClick={() => setChoisi(null)} className="shrink-0 rounded-ctl px-2 py-1 text-xs text-texte-2 hover:bg-texte/[0.06] hover:text-texte">
                   Fermer
                 </button>
               </div>
@@ -303,7 +303,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                 <div className="flex justify-between gap-3"><dt className="text-texte-2">À valider</dt><dd className="font-semibold">{agentChoisi.aValider}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={`/agents/${agentChoisi.slug}`} className="inline-flex h-8 items-center rounded-ctl border border-elan-texte bg-elan px-3 text-xs font-semibold text-encre hover:bg-[#b3e64a]">
+                <Link href={`/agents/${agentChoisi.slug}`} className="inline-flex h-8 items-center rounded-ctl border border-elan bg-elan px-3 text-xs font-semibold text-encre hover:bg-[#3a3835]">
                   Ouvrir dans le studio
                 </Link>
                 <Link href={`/agents/${agentChoisi.slug}?onglet=journal&periode=tout`} className="inline-flex h-8 items-center rounded-ctl border border-filet px-3 text-xs font-semibold hover:border-texte-2">
@@ -323,7 +323,7 @@ export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIl
                   type="button"
                   onClick={() => setChoisi(choisi === a.slug ? null : a.slug)}
                   aria-pressed={choisi === a.slug}
-                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150 ease-out hover:bg-white/[0.04] ${choisi === a.slug ? "bg-white/[0.06]" : ""}`}
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors duration-150 ease-out hover:bg-texte/[0.04] ${choisi === a.slug ? "bg-texte/[0.06]" : ""}`}
                 >
                   <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: ACCENTS[a.ile] }} />
                   <span className="min-w-0 flex-1">

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Bouton principal : un seul par écran. Fond lime, texte encre, bord 1 px vert foncé (3:1). */
+/** Bouton principal : un seul par écran. Fond noir, texte blanc. */
 const etatsBouton =
   "transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60";
-export const classeBouton = `inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-elan-texte bg-elan px-3 text-sm font-semibold text-encre hover:bg-[#b3e64a] ${etatsBouton}`;
+export const classeBouton = `inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-elan bg-elan px-3 text-sm font-semibold text-encre hover:bg-[#3a3835] ${etatsBouton}`;
 /** Bouton secondaire : contour filet, texte encre. */
 export const classeBoutonSecondaire = `inline-flex h-9 items-center justify-center gap-2 rounded-ctl border border-filet bg-surface px-3 text-sm font-semibold text-texte hover:border-texte-2 ${etatsBouton}`;
 export const classeBoutonPetit = `inline-flex h-8 items-center justify-center gap-1.5 rounded-ctl border border-filet bg-surface px-2.5 text-xs font-semibold text-texte hover:border-texte-2 ${etatsBouton}`;
@@ -128,7 +128,7 @@ export function Chiffre({
   );
   const classe = "verre block rounded-panel px-5 py-4";
   return href ? (
-    <Link href={href} className={`${classe} transition-colors duration-150 ease-out hover:bg-[rgb(28_29_40/0.6)]`}>
+    <Link href={href} className={`${classe} transition-colors duration-150 ease-out hover:bg-fond`}>
       {contenu}
     </Link>
   ) : (

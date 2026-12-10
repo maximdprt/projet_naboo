@@ -71,10 +71,10 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
   });
   const compteP = (p: string) => priorites.filter((l) => (l.priority ?? "P4") === p).length;
   const segmentsPriorite = [
-    { cle: "P1", libelle: "P1, à appeler cette semaine", valeur: compteP("P1"), couleur: "#A2DE1E", href: "/leads?priorite=P1" },
-    { cle: "P2", libelle: "P2, à nurturer", valeur: compteP("P2"), couleur: "#E8894A", href: "/leads?priorite=P2" },
-    { cle: "P3", libelle: "P3, piège", valeur: compteP("P3"), couleur: "#7E8EE0", href: "/leads?priorite=P3" },
-    { cle: "P4", libelle: "P4, ne pas contacter", valeur: compteP("P4"), couleur: "#6B6D76", href: "/leads?priorite=P4" },
+    { cle: "P1", libelle: "P1, à appeler cette semaine", valeur: compteP("P1"), couleur: "#141312", href: "/leads?priorite=P1" },
+    { cle: "P2", libelle: "P2, à nurturer", valeur: compteP("P2"), couleur: "#8B735A", href: "/leads?priorite=P2" },
+    { cle: "P3", libelle: "P3, piège", valeur: compteP("P3"), couleur: "#C9B49A", href: "/leads?priorite=P3" },
+    { cle: "P4", libelle: "P4, ne pas contacter", valeur: compteP("P4"), couleur: "#E2DBD0", href: "/leads?priorite=P4" },
   ];
 
   const idParNom = new Map(companies.map((c) => [c.nom, c.id]));

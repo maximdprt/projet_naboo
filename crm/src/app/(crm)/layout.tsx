@@ -32,7 +32,7 @@ export default async function LayoutCrm({ children }: LayoutProps<"/">) {
     <div className="min-h-dvh">
       <a
         href="#contenu"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-ctl focus:border focus:border-filet focus:bg-[#16171f] focus:px-3 focus:py-2 focus:text-sm focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-ctl focus:border focus:border-filet focus:bg-surface-pleine focus:px-3 focus:py-2 focus:text-sm focus:font-semibold"
       >
         Aller au contenu
       </a>

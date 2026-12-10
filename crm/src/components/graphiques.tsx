@@ -49,9 +49,9 @@ export function BarresEtapes({ etapes }: { etapes: Etape[] }) {
                 <span className="nums text-sm font-semibold">{formatEur(e.brut)}</span>
               </div>
               <div className="relative mt-2 h-3" aria-hidden>
-                <div className="absolute inset-0 rounded-[4px] bg-white/[0.05]" />
+                <div className="absolute inset-0 rounded-[4px] bg-texte/[0.05]" />
                 <div
-                  className={`absolute inset-y-0 left-0 rounded-[4px] bg-white/[0.16] transition-colors duration-150 ease-out ${actif ? "bg-white/[0.24]" : ""}`}
+                  className={`absolute inset-y-0 left-0 rounded-[4px] bg-texte/[0.16] transition-colors duration-150 ease-out ${actif ? "bg-texte/[0.24]" : ""}`}
                   style={{ width: `${largeurBrut}%` }}
                 />
                 {largeurPondere > 0 ? (
@@ -66,7 +66,7 @@ export function BarresEtapes({ etapes }: { etapes: Etape[] }) {
               </div>
             </>
           );
-          const classe = `block rounded-ctl px-3 py-2.5 outline-offset-0 transition-colors duration-150 ease-out ${actif ? "bg-white/[0.05]" : ""}`;
+          const classe = `block rounded-ctl px-3 py-2.5 outline-offset-0 transition-colors duration-150 ease-out ${actif ? "bg-texte/[0.05]" : ""}`;
           return (
             <li
               key={e.etape}
@@ -105,7 +105,7 @@ export function BarresEtapes({ etapes }: { etapes: Etape[] }) {
       <p id={`${id}-legende`} className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-filet px-3 pt-3 text-xs text-texte-2">
         <Pastille classe="bg-elan" /> Signé
         <Pastille classe="bg-cours" /> Pondéré par la probabilité
-        <Pastille classe="bg-white/[0.16]" /> Brut
+        <Pastille classe="bg-texte/[0.16]" /> Brut
       </p>
     </div>
   );
@@ -159,7 +159,7 @@ export function BarrePartage({ segments, unite }: { segments: Segment[]; unite: 
           return (
             <li key={s.cle} onMouseEnter={() => setSurvol(s.cle)} onMouseLeave={() => setSurvol(null)}>
               {s.href ? (
-                <Link href={s.href} className="block rounded-ctl transition-colors duration-150 ease-out hover:bg-white/[0.05]" onFocus={() => setSurvol(s.cle)} onBlur={() => setSurvol(null)}>
+                <Link href={s.href} className="block rounded-ctl transition-colors duration-150 ease-out hover:bg-texte/[0.05]" onFocus={() => setSurvol(s.cle)} onBlur={() => setSurvol(null)}>
                   {ligne}
                 </Link>
               ) : (
@@ -199,7 +199,7 @@ const STYLE_TUILE: Record<TuilePays["etat"], string> = {
   contrat: "bg-contrat text-sur-contrat border-contrat",
   nego: "bg-cours-clair text-texte border-cours border-dashed",
   ouvrir: "bg-ouvrir-clair text-texte border-ouvrir-texte",
-  aucun: "bg-white/[0.04] text-texte-2 border-filet",
+  aucun: "bg-texte/[0.04] text-texte-2 border-filet",
 };
 
 /**

@@ -52,8 +52,8 @@ function LienNav({ lien, n }: { lien: Lien; n?: number }) {
       aria-current={actif ? "page" : undefined}
       className={`flex h-9 items-center gap-2.5 rounded-ctl border px-2.5 text-sm transition-colors duration-150 ease-out ${
         actif
-          ? "border-filet bg-white/[0.09] font-semibold text-texte shadow-[inset_0_1px_0_rgb(255_255_255/0.1)]"
-          : "border-transparent text-texte-3 hover:bg-white/[0.05] hover:text-texte"
+          ? "border-filet bg-texte/[0.09] font-semibold text-texte"
+          : "border-transparent text-texte-3 hover:bg-texte/[0.05] hover:text-texte"
       }`}
     >
       <Icone aria-hidden size={16} strokeWidth={1.75} className="shrink-0" />
@@ -77,7 +77,7 @@ export function Navigation({ compteurs = {}, bas = false }: { compteurs?: Record
     const ouvert = sectionPlus.some((l) => chemin.startsWith(l.href));
     return (
       <details className="group" open={ouvert || undefined}>
-        <summary className="flex h-9 list-none items-center gap-2.5 rounded-ctl px-2.5 text-sm text-texte-3 transition-colors duration-150 ease-out hover:bg-white/[0.05] hover:text-texte [&::-webkit-details-marker]:hidden">
+        <summary className="flex h-9 list-none items-center gap-2.5 rounded-ctl px-2.5 text-sm text-texte-3 transition-colors duration-150 ease-out hover:bg-texte/[0.05] hover:text-texte [&::-webkit-details-marker]:hidden">
           <ChevronRight aria-hidden size={16} strokeWidth={1.75} className="shrink-0 transition-transform duration-150 ease-out group-open:rotate-90" />
           Plus
         </summary>
