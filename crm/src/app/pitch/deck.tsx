@@ -151,16 +151,6 @@ function Gabarit({ slide, n, total, children }: { slide: Slide; n: number; total
   );
 }
 
-function Kpi({ libelle, valeur, note, taille = 78 }: { libelle: string; valeur: string; note?: string; taille?: number }) {
-  return (
-    <div className="kpi">
-      <p className="kpi-libelle">{libelle}</p>
-      <p className="chiffre kpi-valeur" style={{ fontSize: taille }}>{valeur}</p>
-      {note ? <p className="kpi-note">{note}</p> : null}
-    </div>
-  );
-}
-
 function Capture({ src, alt }: { src: string; alt: string }) {
   return (
     <figure className="flex items-center justify-center overflow-hidden" style={{ background: "#1c1c1f", borderRadius: 18, padding: 16, minHeight: 0, height: "100%" }}>
@@ -179,29 +169,79 @@ function Rendu({ slide, n, total }: { slide: Slide; n: number; total: number }) 
 }
 
 function SlideIntro() {
+  const equipe = [
+    ["Maxim Duprat", "le CRM, l'agent 1"],
+    ["Corentin", "l'agent 2"],
+    ["Alexandre Mc Namara", "l'agent 3"],
+    ["César", "l'agent 4"],
+  ];
+  const fuites = [
+    ["Agent 2", "Les leads attendent une réponse"],
+    ["Agent 1", "Les contrats signés ne deviennent pas des réservations"],
+    ["Agent 3", "Une réclamation la nuit met le renouvellement en danger"],
+    ["Agent 4", "Le CRM n'est pas rempli, les relances sont oubliées"],
+  ];
+  const construit = ["Un CRM dans Supabase, avec une interface Next.js", "Un scoring des leads automatique dans n8n", "Quatre agents IA dans n8n, avec Gemini ou Claude"];
+  const colonne = { borderTop: "4px solid var(--pin)", paddingTop: 14 } as const;
   return (
-    <div className="grid h-full" style={{ gridTemplateColumns: "1fr 600px", gap: 80, paddingBottom: 96 }}>
-      <div className="flex flex-col justify-between">
+    <div className="flex h-full flex-col" style={{ paddingBottom: 80 }}>
+      <header className="flex items-start justify-between gap-10">
         <div>
-          <p style={{ fontSize: 22, fontWeight: 700, color: "var(--pin)" }}>Projet Naboo</p>
-          <h1 className="titre" style={{ fontSize: 76, marginTop: 10 }}>Les séminaires des grands groupes</h1>
+          <h1 className="titre" style={{ fontSize: 64 }}>Projet Naboo</h1>
+          <p className="titre" style={{ fontSize: 30, fontWeight: 700, color: "var(--pin)", marginTop: 6 }}>Un CRM et des agents IA pour la croissance</p>
         </div>
-        <div className="titre" style={{ fontSize: 48, lineHeight: 1.14 }}>
-          <p>Un seul interlocuteur.</p>
-          <p>Un seul devis.</p>
-          <p style={{ color: "var(--pin)" }}>Une seule facture.</p>
+        <ul className="grid" style={{ gridTemplateColumns: "1fr 1fr", columnGap: 36, rowGap: 8, marginTop: 6 }}>
+          {equipe.map(([nom, role]) => (
+            <li key={nom} style={{ fontSize: 17 }}>
+              <strong>{nom}</strong> <span className="secondaire">: {role}</span>
+            </li>
+          ))}
+        </ul>
+      </header>
+
+      <div className="flex flex-1 items-center">
+      <div className="grid w-full" style={{ gridTemplateColumns: "1fr 1.15fr 1fr", gap: 48 }}>
+        <div style={colonne}>
+          <p style={{ fontSize: 20, fontWeight: 700, color: "var(--pin)" }}>Naboo</p>
+          <p style={{ fontSize: 26, fontWeight: 600, marginTop: 10, lineHeight: 1.3 }}>Les séminaires des grands groupes{"\u00a0"}: un seul interlocuteur, une seule facture</p>
+          <p className="chiffre" style={{ fontSize: 84, marginTop: 18 }}>15 %</p>
+          <p className="secondaire" style={{ fontSize: 19, marginTop: 8 }}>de commission : 10 % prestataire, 5 % client (notre hypothèse)</p>
         </div>
-        <div style={{ background: "#f6e2df", borderLeft: "6px solid var(--fuite)", borderRadius: 12, padding: "18px 24px" }}>
-          <p style={{ fontSize: 18, fontWeight: 700, color: "var(--fuite)" }}>Le problème</p>
-          <p style={{ fontSize: 22, fontWeight: 600, marginTop: 6, lineHeight: 1.3 }}>
-            Le chiffre d&apos;affaires fuit à quatre endroits : un agent pour chacun.
+        <div style={{ ...colonne, borderTopColor: "var(--ambre)" }}>
+          <p style={{ fontSize: 20, fontWeight: 700, color: "var(--ambre-texte)" }}>Notre pari</p>
+          <p className="chiffre" style={{ fontSize: 84, marginTop: 10 }}>17 → 170</p>
+          <p style={{ fontSize: 22, fontWeight: 600, marginTop: 8 }}>millions d&apos;euros de chiffre d&apos;affaires, de 2025 à{"\u00a0"}2027</p>
+          <p className="secondaire" style={{ fontSize: 20, marginTop: 16, lineHeight: 1.35 }}>
+            Signer des contrats multinationaux avec les <strong style={{ color: "var(--encre)" }}>405 grands groupes</strong> du CAC 40 et du S&amp;P 500, puis faire réserver chaque pays et chaque équipe
           </p>
         </div>
+        <div style={colonne}>
+          <p style={{ fontSize: 20, fontWeight: 700, color: "var(--pin)" }}>Ce qu&apos;on a construit</p>
+          <ul style={{ marginTop: 8 }}>
+            {construit.map((t) => (
+              <li key={t} className="flex gap-2" style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.3, marginTop: 16 }}>
+                <span aria-hidden style={{ color: "var(--pin)" }}>✓</span>
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-      <div className="flex flex-col justify-center" style={{ gap: 40 }}>
-        <Kpi libelle="Commission de Naboo" valeur="15 %" note="10 % payés par le prestataire, 5 % par le client" taille={72} />
-        <Kpi libelle="Notre hypothèse pour 2027" valeur="×10" note="de 17 à 170 millions d'euros de chiffre d'affaires" taille={72} />
-        <Kpi libelle="Grands groupes à signer" valeur="405" note="CAC 40 et S&P 500, en contrat multinational" taille={72} />
+      </div>
+
+      <div>
+        <p style={{ fontSize: 17, fontWeight: 700 }}>
+          Notre métrique : <span style={{ color: "var(--ambre-texte)" }}>la croissance du chiffre d&apos;affaires</span>. <span style={{ color: "var(--fuite)" }}>Elle fuit à quatre endroits :</span>
+        </p>
+        <div className="grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginTop: 10 }}>
+          {fuites.map(([agent, texte]) => (
+            <div key={agent} style={{ background: "#f6e2df", borderLeft: "5px solid var(--fuite)", borderRadius: 10, padding: "12px 16px" }}>
+              <p style={{ fontSize: 15, fontWeight: 800, color: "var(--fuite)" }}>{agent}</p>
+              <p style={{ fontSize: 17, fontWeight: 600, marginTop: 4, lineHeight: 1.25 }}>{texte}</p>
+            </div>
+          ))}
+        </div>
+        <p className="secondaire" style={{ fontSize: 13, marginTop: 12 }}>Chiffres de Naboo : sources publiques datées ou nos hypothèses. Données du CRM fictives.</p>
       </div>
     </div>
   );
