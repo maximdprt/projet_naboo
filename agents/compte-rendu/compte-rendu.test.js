@@ -1,4 +1,4 @@
-// Tests du code de l'agent 4 (compte rendu et mise à jour du CRM). Lancer : node --test livrables/n8n/agent-compte-rendu/compte-rendu.test.js
+// Tests du code de l'agent 4 (compte rendu et mise à jour du CRM). Lancer : node --test agents/compte-rendu/compte-rendu.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

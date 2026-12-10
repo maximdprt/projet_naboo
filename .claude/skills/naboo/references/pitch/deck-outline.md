@@ -13,7 +13,7 @@ La présentation compte pour 40 points sur 100. Réponse d'abord (Minto), puis 2
 | 2 à 4 | La métrique et la baignoire : deux fuites chiffrées | Slides 2 à 6, en version courte |
 | 4 à 7 | Le CRM en direct : il répond à « Qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ? » | Requêtes 13 et 14, vue « CEO » |
 | 7 à 12 | Les deux agents en direct : l'agent revenue, puis l'agent ops (dont l'escalade vers un humain) | Score sur les 10 cas de chaque agent |
-| 12 à 14 | Le business case : ce que rapportent les agents, comparé au pari | `livrables/reponses-jeudi.md` |
+| 12 à 14 | Le business case : ce que rapportent les agents, comparé au pari | `docs/reponses-jeudi.md` |
 | 14 à 15 | Ce qu'on ferait ensuite, et ce qu'il reste à vérifier | Une slide |
 
 Les slides 1 à 6 restent le pitch court de 2 à 3 minutes, si on nous le demande seul.

@@ -1,6 +1,6 @@
 -- Schéma du CRM Naboo, tel qu'il tourne dans Supabase (projet du groupe), extrait de la base le 10 décembre 2026.
 -- Généré depuis le catalogue Postgres (tables, contraintes, fonctions, vues, index, déclencheurs, RLS, policies).
--- Ne pas modifier à la main : les changements passent par crm/supabase/migrations/ et livrables/supabase/, puis on régénère ce fichier.
+-- Ne pas modifier à la main : les changements passent par supabase/migrations/ et supabase/scripts/, puis on régénère ce fichier.
 --
 -- Contenu : 17 tables, 17 vues, 29 fonctions, 8 déclencheurs, 45 policies.
 --   CRM : team_members, companies, contacts, deals, activities, events, couts_acquisition

@@ -1,4 +1,4 @@
--- Copie de livrables/supabase/13-vues-n8n.sql (sans begin/commit : une migration est déjà une transaction).
+-- Copie de supabase/scripts/13-vues-n8n.sql (sans begin/commit : une migration est déjà une transaction).
 -- CRM Naboo V2 : les vues que lisent les workflows n8n des agents 1 et 4 avec le nœud « Supabase ».
 -- PROPOSITION du 9 décembre 2026. À appliquer APRÈS 12-tables-agents.sql (la vue de l'agent 1 lit agent_actions).
 -- Testé dans une copie locale de la base (fichiers 01 à 12).
@@ -13,7 +13,7 @@
 
 
 -- Agent 1 : une ligne par groupe sous contrat, exactement dans la forme attendue par calculerFiche()
--- (même requête que livrables/n8n/agent-activation/lire-groupes-sous-contrat.sql).
+-- (même requête que supabase/agents/lire-groupes-sous-contrat.sql).
 create or replace view v_agent1_groupes_sous_contrat with (security_invoker = true) as
 with groupes as (
   select c.id as company_id, coalesce(c.filiale, c.id) as groupe_id from companies c

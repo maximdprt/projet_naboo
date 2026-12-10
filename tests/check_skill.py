@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Contrôles automatiques du skill naboo. Lancé à chaque push par la GitHub Action, ou à la main :
 
-  python3 tools/check_skill.py
+  python3 tests/check_skill.py
 
-Vérifie : en-tête du skill, liens entre fichiers (skill et livrables), abréviations interdites, chiffres clés présents dans SKILL.md,
+Vérifie : en-tête du skill, liens entre fichiers (skill, docs, agents, supabase, tests), abréviations interdites, chiffres clés présents dans SKILL.md,
 fichiers JSON valides, scripts qui tournent, tests des briefs 1 et 8, même résultat entre le routeur Python et le nœud n8n,
 schema.sql de la racine extrait de la base réelle (tables du CRM, du scoring, de l'agent 3 et du studio), liste des cibles du pari, absence de clé API,
 syntaxe des requêtes SQL (si pglast est installé). Sort avec le code 1 au premier groupe d'erreurs.
@@ -49,18 +49,19 @@ else:
 
 # 2. Liens entre fichiers (un lien se résout depuis le skill ou depuis la racine du dépôt)
 md_files = glob.glob(os.path.join(SKILL, "**", "*.md"), recursive=True)
-deliverables = glob.glob(os.path.join(ROOT, "livrables", "**", "*.md"), recursive=True) + [os.path.join(ROOT, "README.md")]
+DOSSIERS = ["docs", "agents", "supabase", "tests"]  # livrables de vendredi 9 h : documents, agents, SQL, tests
+deliverables = [f for d in DOSSIERS for f in glob.glob(os.path.join(ROOT, d, "**", "*.md"), recursive=True)] + [os.path.join(ROOT, "README.md")]
 basenames = {os.path.basename(f) for f in glob.glob(os.path.join(SKILL, "**", "*"), recursive=True) if os.path.isfile(f)}
-basenames |= {os.path.basename(f) for f in glob.glob(os.path.join(ROOT, "livrables", "**", "*"), recursive=True) if os.path.isfile(f)}
+basenames |= {os.path.basename(f) for d in DOSSIERS for f in glob.glob(os.path.join(ROOT, d, "**", "*"), recursive=True) if os.path.isfile(f)}
 IGNORE = {"hypotheses.json", "compte.json", "fuite.json", "capture.json", "seed.sql", "lead.json", "CHANGELOG.md", "pari.json", "DESIGN.md"}
-KIT = {"prompt-workflow.md", "PROMPT.md"}  # chemins relatifs au dossier zip envoyé au collègue (livrables/n8n/), pas au dépôt
+KIT = {"PROMPT.md"}  # chemins relatifs au dossier zip envoyé au collègue, pas au dépôt
 for f in md_files + deliverables:
     t = open(f, encoding="utf-8").read()
     if os.path.basename(f) in KIT:
         continue
     for ref in re.findall(r"`([^`\s]+\.(?:md|py|sql|json|csv))`", t):
         if ref.startswith("*") or ref.startswith("crm/") or "<" in ref or ref in IGNORE:
-            continue  # crm/ : application que Cursor va créer (livrables/prompts/cursor-crm-naboo.md)
+            continue  # crm/ : le front-end Next.js, contrôlé par ses propres outils
         ok = (os.path.exists(os.path.join(SKILL, ref)) or os.path.exists(os.path.join(ROOT, ref))
               or ("/" not in ref and ref in basenames))
         if not ok:
@@ -149,7 +150,14 @@ if by_index != {"CAC 40": 40, "S&P 500": 500}:
 
 # 7 quater. Aucune clé API dans le dépôt
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|sk-[A-Za-z0-9]{20,}|xox[bpa]-[A-Za-z0-9-]{10,}|eyJ[A-Za-z0-9_\-]{30,}\.[A-Za-z0-9_\-]{20,}")
-for f in glob.glob(os.path.join(ROOT, "**", "*"), recursive=True):
+# Fichiers du dépôt seulement (suivis par git ou nouveaux non ignorés) : ni node_modules, ni .next, ni .env.local.
+try:
+    fichiers_depot = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                                    capture_output=True, text=True, encoding="utf-8", check=True).stdout.splitlines()
+    fichiers_depot = [os.path.join(ROOT, x) for x in fichiers_depot]
+except (OSError, subprocess.CalledProcessError):
+    fichiers_depot = glob.glob(os.path.join(ROOT, "**", "*"), recursive=True)
+for f in fichiers_depot:
     if ".git" + os.sep in f or not os.path.isfile(f) or f.endswith((".png", ".jpg", ".pdf", ".zip")):
         continue
     try:

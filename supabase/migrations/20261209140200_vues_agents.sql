@@ -8,7 +8,7 @@ from agents a
 left join agent_versions v on v.version_id = a.version_publiee_id;
 comment on view v_config_publiee is 'Lue par n8n à chaque exécution : si statut_agent n''est pas « actif » ou si version_id est vide, le workflow s''arrête.';
 
--- Agent 1 : les requêtes testées de la fiche (livrables/agents/agent-1-activation-contrats.md, partie 2), réunies en une ligne.
+-- Agent 1 : les requêtes testées de la fiche (agents/agent-1-activation-contrats.md, partie 2), réunies en une ligne.
 -- LTV moyenne = moyenne des ltv_3_ans par groupe ; capture = chiffre d'affaires des 12 mois ÷ chiffre d'affaires annuel des contrats, tous groupes.
 create view v_kpi_activation_des_contrats with (security_invoker = true) as
 with groupes as (select c.id as company_id, coalesce(c.filiale, c.id) as groupe_id from companies c),
@@ -34,7 +34,7 @@ select round(avg(ltv_3_ans)) as ltv_moyenne_3_ans,
 from par_groupe;
 comment on view v_kpi_activation_des_contrats is 'Agent 1, une ligne : LTV moyenne sur 3 ans (résultat), taux de capture (levier), actions acceptées par le KAM sur 30 jours (qualité).';
 
--- Agent 4 : les requêtes de la fiche (livrables/agents/agent-4-compte-rendu.md, partie 2), réunies en une ligne.
+-- Agent 4 : les requêtes de la fiche (agents/agent-4-compte-rendu.md, partie 2), réunies en une ligne.
 create view v_kpi_compte_rendu with (security_invoker = true) as
 with ouverts as (
   select d.deal_id, coalesce(d.amount, 0) * coalesce(d.probability, 0) as valeur_ponderee,

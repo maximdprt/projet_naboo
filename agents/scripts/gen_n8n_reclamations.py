@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Génère .claude/skills/naboo/assets/n8n-reclamations-24-7.json (agent 3). Les motifs de promesse d'argent viennent de ops_guard.py,
-le prompt système de livrables/prompts/agent-ops.md.
+le prompt système de agents/prompts/agent-ops.md.
 
-  python3 tools/gen_n8n_reclamations.py
+  python3 agents/scripts/gen_n8n_reclamations.py
 """
 import json
 import sys
 
-ROOT = __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+ROOT = __import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.dirname(__import__("os").path.abspath(__file__))))
 sys.path.insert(0, f"{ROOT}/.claude/skills/naboo/scripts")
 import ops_guard  # noqa: E402
 
@@ -18,7 +18,7 @@ IMAP = {"imap": {"id": "A_CONFIGURER", "name": "Boîte support Naboo"}}
 TWILIO = {"twilioApi": {"id": "A_CONFIGURER", "name": "Twilio SMS Naboo"}}
 GEMINI = {"httpHeaderAuth": {"id": "A_CONFIGURER", "name": "Gemini (en-tête x-goog-api-key)"}}
 
-SYSTEM_PROMPT = open(f"{ROOT}/livrables/prompts/agent-ops.md", encoding="utf-8").read().split("## Prompt système\n\n```text\n")[1].split("```")[0].strip()
+SYSTEM_PROMPT = open(f"{ROOT}/agents/prompts/agent-ops.md", encoding="utf-8").read().split("## Prompt système\n\n```text\n")[1].split("```")[0].strip()
 
 nodes, conns = [], {}
 
@@ -65,7 +65,7 @@ node("Note", "n8n-nodes-base.stickyNote", {"content": (
     "Filets de sécurité toutes les 5 minutes : urgence pas escaladée, réclamation sans réponse. Note de satisfaction demandée après résolution.\n\n"
     "À configurer : credentials Postgres (Supabase, clé service_role), Gemini (en-tête x-goog-api-key), Slack, Twilio, IMAP et SMTP ; "
     "variables NABOO_SMS_FROM, NABOO_CRM_URL, NABOO_N8N_URL ; canaux Slack #astreinte et #kam. Aucune clé dans ce fichier.\n"
-    "Modèle non testé dans n8n : importe-le, puis rejoue les 10 réclamations de test (livrables/tests/agent-ops.md)."),
+    "Modèle non testé dans n8n : importe-le, puis rejoue les 10 réclamations de test (tests/agents/agent-ops.md)."),
     "height": 300, "width": 620}, [-420, -420])
 
 # ---------------------------------------------------------------- 1. Entrées
@@ -122,7 +122,7 @@ link("Mettre en forme (email)", "Contexte client")
 
 # ---------------------------------------------------------------- 3. Gemini
 node("Préparer la demande Gemini", "n8n-nodes-base.code", {"jsCode": (
-    "// Prompt système : copie de livrables/prompts/agent-ops.md (version 2). Si tu changes le prompt, change-le aux deux endroits.\n"
+    "// Prompt système : copie de agents/prompts/agent-ops.md (version 2). Si tu changes le prompt, change-le aux deux endroits.\n"
     f"const SYSTEME = {json.dumps(SYSTEM_PROMPT, ensure_ascii=False)};\n"
     "const m = $('Contexte client').first().json;\n"
     "const entree = $('Mettre en forme (formulaire)').isExecuted ? $('Mettre en forme (formulaire)').first().json : $('Mettre en forme (email)').first().json;\n"
@@ -145,7 +145,7 @@ link("Préparer la demande Gemini", "Comprendre et répondre (Gemini)")
 
 # ---------------------------------------------------------------- 4. Oui humain ? (règles fixes)
 GUARD = """// « Oui humain ? » : mêmes règles que .claude/skills/naboo/scripts/ops_guard.py et que la base (11-reclamations-24-7.sql).
-// Le modèle propose ; ces règles décident. Si tu changes une règle, change-la aux trois endroits (tools/check_skill.py compare).
+// Le modèle propose ; ces règles décident. Si tu changes une règle, change-la aux trois endroits (tests/check_skill.py compare).
 const ACTIONS_OUI_HUMAIN = ['remboursement', 'avoir', 'geste commercial', 'annulation', 'engagement prestataire'];
 const CATEGORIES = ['urgence sur place', 'qualité', 'facture', 'changement', 'question', 'hors sujet'];
 const PROMESSES = %s.map((p) => new RegExp(p));

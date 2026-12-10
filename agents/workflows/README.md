@@ -1,16 +1,16 @@
 # Workflows n8n des agents 1 et 4
 
-Ces fichiers sont **générés** par `crm/scripts/agents/construire-workflows.mjs` depuis le code des agents
-(`livrables/n8n/agent-activation/activation-contrats.js`, `livrables/n8n/agent-compte-rendu/compte-rendu.js`).
+Ces fichiers sont **générés** par `agents/scripts/construire-workflows.mjs` depuis le code des agents
+(`agents/activation/activation-contrats.js`, `agents/compte-rendu/compte-rendu.js`).
 On ne modifie jamais le code dans n8n à la main : on modifie le `.js`, on relance le script, on met à jour le workflow.
 
 ```bash
-cd crm
-node scripts/agents/construire-workflows.mjs        # régénère les JSON
-node --test scripts/agents/*.test.mjs               # vérifie : JSON valides, nœuds reliés, aucun secret, entrée test sans écriture
+# depuis la racine du dépôt
+node agents/scripts/construire-workflows.mjs        # régénère les JSON
+node --test agents/scripts/*.test.mjs               # vérifie : JSON valides, nœuds reliés, aucun secret, entrée test sans écriture
 ```
 
-Les workflows parlent à Supabase avec le **nœud Supabase** (décision du groupe, `livrables/n8n/noeuds-supabase.md`) :
+Les workflows parlent à Supabase avec le **nœud Supabase** (décision du groupe, `agents/workflows/noeuds-supabase.md`) :
 une table ou une vue à la fois, aucun SQL dans n8n. Les lectures complexes sont des vues
 (`v_config_publiee`, `v_agent1_groupes_sous_contrat`, `v_agent4_contexte_compte`, `v_agent4_deals_ouverts`).
 

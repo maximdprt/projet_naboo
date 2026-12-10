@@ -1,4 +1,4 @@
-// Le seed du studio est identique aux sources. Lancer depuis crm/ : node --test scripts/agents/*.test.mjs
+// Le seed du studio est identique aux sources. Lancer depuis la racine du dépôt : node --test agents/scripts/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -69,7 +69,7 @@ test('agent 4 : le prompt de la version 1 est identique à la partie 5 de la fic
   const { C } = chargerCompteRendu();
   assert.ok(existsSync(FICHIER_SEED_COMPTE_RENDU));
   assert.equal(lireLF(FICHIER_SEED_COMPTE_RENDU), sqlSeedCompteRendu());
-  const fiche = readFileSync(join(RACINE, 'livrables', 'agents', 'agent-4-compte-rendu.md'), 'utf8').replace(/\r\n/g, '\n');
+  const fiche = readFileSync(join(RACINE, 'agents', 'agent-4-compte-rendu.md'), 'utf8').replace(/\r\n/g, '\n');
   const partie5 = fiche.slice(fiche.indexOf('## 5. Le prompt système complet'));
   const prompt = partie5.slice(partie5.indexOf('```text\n') + 8, partie5.indexOf('\n```', partie5.indexOf('```text\n') + 8));
   const schema = JSON.parse(partie5.slice(partie5.indexOf('```json\n') + 8, partie5.indexOf('\n```', partie5.indexOf('```json\n') + 8)));

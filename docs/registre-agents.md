@@ -3,7 +3,7 @@
 Niveau 3 du Demo Day : chaque agent a un responsable, une métrique, un coût et un critère d'arrêt.
 Règle du cours : pas d'agent sans responsable, sans métrique et sans jeu de test de 10 cas.
 
-Proposition du 9 décembre 2026 : quatre agents, un par personne (fiches complètes dans `livrables/agents/`).
+Proposition du 9 décembre 2026 : quatre agents, un par personne (fiches complètes dans `agents/`).
 
 | Agent | Brief | Responsable | KPI résultat (front) | KPI levier | KPI qualité | Cible principale | Coût | Critère d'arrêt | Statut |
 |---|---|---|---|---|---|---|---|---|---|

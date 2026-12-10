@@ -8,7 +8,7 @@
 --     par priorité (P1, P2, P3, P4) puis par note, de la plus haute à la plus basse.
 -- Ce qui reste dans la base : le barème (scoring_rules, lu par n8n), le routage par région (trigger leads_route),
 -- et une remise à zéro de la note quand une donnée qui compte dans le score change (n8n le rescore ensuite).
--- Le contexte complet pour construire le workflow : livrables/n8n/README.md.
+-- Le contexte complet pour construire le workflow : agents/README.md.
 
 begin;
 

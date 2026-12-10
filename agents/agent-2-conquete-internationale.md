@@ -235,6 +235,6 @@ Seuil : 9 sur 10, et 0 erreur sur les cas 3, 5 et 7 (pas de signal sans source, 
 ## 8. Ce qu'il faut avant de construire
 
 - Importer les 540 groupes de `.claude/skills/naboo/assets/cibles-indices.csv` dans `companies` : statut « prospect » pour les 525 « à qualifier », « client » ou « sous contrat » pour les autres, et `type` = CAC 40 ou S&P 500.
-- Créer `agent_actions` et `couts_acquisition` (proposition : `livrables/supabase/12-tables-agents.sql`), et décider : coûts réels par pays, ou hypothèse de 2 000 euros par client.
+- Créer `agent_actions` et `couts_acquisition` (proposition : `supabase/scripts/12-tables-agents.sql`), et décider : coûts réels par pays, ou hypothèse de 2 000 euros par client.
 - Écrire et faire valider l'email neutre de réponse aux leads entrants.
-- Le workflow de scoring (`livrables/n8n/README.md`) doit tourner : la branche B en dépend.
+- Le workflow de scoring (`agents/scoring/README.md`) doit tourner : la branche B en dépend.

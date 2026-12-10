@@ -1,8 +1,8 @@
 -- Tests de la base pour le scoring par n8n : la base est-elle prête pour le workflow, et trie-t-elle bien ?
 -- Tout se passe dans une transaction annulée à la fin (rollback) : aucune donnée ne reste.
 -- Si un test échoue, le script s'arrête avec un message « ÉCHEC : … ». Sinon, il affiche « 7 tests réussis » en résultat.
--- À lancer dans le SQL Editor de Supabase, ou : psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f livrables/supabase/tests-scoring.sql
--- Le calcul du score lui-même est testé à part : node --test livrables/n8n/scoring-leads.test.js (15 tests).
+-- À lancer dans le SQL Editor de Supabase, ou : psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f supabase/tests/tests-scoring.sql
+-- Le calcul du score lui-même est testé à part : node --test agents/scoring/scoring-leads.test.js (15 tests).
 
 begin;
 

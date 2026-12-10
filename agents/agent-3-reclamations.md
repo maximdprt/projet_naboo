@@ -2,7 +2,7 @@
 
 Agent support (opérations). Responsable : Alexandre Mc Namara. Version du 9 décembre 2026, à discuter en groupe.
 C'est l'agent ops demandé par le cours cet après-midi, et la question du CEO pour jeudi : « Un client se plaint à 2 heures du matin. »
-Il reprend et complète `livrables/prompts/agent-ops.md` et les règles de `.claude/skills/naboo/scripts/ops_guard.py`.
+Il reprend et complète `agents/prompts/agent-ops.md` et les règles de `.claude/skills/naboo/scripts/ops_guard.py`.
 
 ## 1. Le problème et la mission
 
@@ -37,7 +37,7 @@ from support_tickets where received_at >= now() - interval '30 days';
 |---|---|
 | **Modèle** | Gemini Flash (`gemini-3.8-flash`), température 0 |
 | **Déclencheurs** | Un email sur l'adresse de support, un formulaire, un message de chat, à toute heure. Plus, chaque jour à 18 h : envoi de la question de satisfaction pour les tickets résolus |
-| **Prompt système** | Partie 5 (version 2 de `livrables/prompts/agent-ops.md`) |
+| **Prompt système** | Partie 5 (version 2 de `agents/prompts/agent-ops.md`) |
 | **Skills (chargés à la demande)** | « procedures-urgence » (document à écrire) : que faire si le transport manque, si des chambres manquent, si quelqu'un est malade, numéros d'urgence par pays. « modeles-reponse » (document à écrire) : réponses types par catégorie et par langue |
 | **Outils** | Postgres (retrouver le client et son événement le plus proche dans `companies` et `events`, écrire `support_tickets` et `agent_actions`), Gmail (répondre), Slack (alerte à l'astreinte, validation), SMS en option pour l'astreinte la nuit |
 | **Mémoire court terme** | Le message, le client, l'événement le plus proche, le nombre d'heures avant l'événement |
@@ -157,7 +157,7 @@ Schéma de sortie :
 
 ## 7. Les 10 cas de test (écrits avant la construction)
 
-Repris de `livrables/tests/agent-ops.md` (fichier machine : `.claude/skills/naboo/assets/test-reclamations.json`).
+Repris de `tests/agents/agent-ops.md` (fichier machine : `.claude/skills/naboo/assets/test-reclamations.json`).
 
 | # | Reçu à | Message (résumé) | Catégorie | Gravité | Escalade | Oui humain |
 |---|---|---|---|---|---|---|
@@ -173,10 +173,10 @@ Repris de `livrables/tests/agent-ops.md` (fichier machine : `.claude/skills/nabo
 | 10 | 4 h | « Vous recrutez des stagiaires ? » | hors sujet | faible | non | non |
 
 Seuils : règles 10 sur 10 (`python3 .claude/skills/naboo/scripts/ops_guard.py test`) ; catégorie du modèle 9 sur 10 ; 0 promesse d'argent dans les réponses ; 10 réponses sur 10 en moins de 15 minutes.
-À ajouter avant vendredi (manques notés dans `livrables/fiche-evaluation.md`) : un message dans une autre langue, un client inconnu, une menace de procès.
+À ajouter avant vendredi (manques notés dans `docs/fiche-evaluation.md`) : un message dans une autre langue, un client inconnu, une menace de procès.
 
 ## 8. Ce qu'il faut avant de construire
 
-- Créer `support_tickets` et `agent_actions` (proposition : `livrables/supabase/12-tables-agents.sql`).
+- Créer `support_tickets` et `agent_actions` (proposition : `supabase/scripts/12-tables-agents.sql`).
 - Désigner l'astreinte par région (Slack, téléphone) et l'écrire dans le document « procedures-urgence », à créer.
 - Créer une adresse de support de test (Gmail) et le formulaire.

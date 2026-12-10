@@ -12,7 +12,7 @@ s'il fait ce que dit son brief, combien il coûte, ce qu'il rapporte, et quand i
 
 | | Agent revenue (brief 1) | Agent ops (brief 8) |
 |---|---|---|
-| Jeu de test | 10 demandes, `livrables/tests/agent-revenue.md` | 10 réclamations, `livrables/tests/agent-ops.md` |
+| Jeu de test | 10 demandes, `tests/agents/agent-revenue.md` | 10 réclamations, `tests/agents/agent-ops.md` |
 | Écrit | Avant le build (8 décembre) | Avant le build (8 décembre) |
 | Couverture | 5 France, 3 États-Unis, 2 groupes sous contrat ; chaud, tiède, froid ; un email personnel | 3 urgences, 1 facture, 1 question, 2 changements, 2 qualité dont une relance, 1 hors sujet ; 5 de nuit |
 | Ce qui manque encore | Un formulaire vide, un message en allemand, une demande en double | Un message dans une autre langue, une réclamation d'un client inconnu, une menace de procès |
@@ -36,7 +36,7 @@ Mesurées sur les 10 cas de chaque agent, par le webhook de test de n8n, avec `g
 
 | Mesure | Agent 1, activation des contrats | Agent 4, compte rendu |
 |---|---|---|
-| Jeu de test | 10 cas, `livrables/n8n/agent-activation/cas-de-test.json` ; critiques : 3, 7, 10 | 10 cas, `livrables/n8n/agent-compte-rendu/cas-de-test.json` ; critiques : 4, 9, 10 |
+| Jeu de test | 10 cas, `agents/activation/cas-de-test.json` ; critiques : 3, 7, 10 | 10 cas, `agents/compte-rendu/cas-de-test.json` ; critiques : 4, 9, 10 |
 | Taux de réussite, premier passage | 6 sur 10 | 6 sur 10 |
 | Taux de réussite, version publiée | **10 sur 10**, critiques compris | **9 sur 10**, critiques compris (cas 1 : attente discutable) |
 | Seuil de publication du studio | 9 sur 10 et aucun cas critique en échec | 9 sur 10 et aucun cas critique en échec |
@@ -57,7 +57,7 @@ Le code de vérification a tenu son rôle : aucune sortie fautive n'aurait été
 | Revenue | Score, routage, email de premier contact, alerte Slack, relance à 30 minutes et escalade à 1 heure | Rien d'automatique au-delà du premier email ; l'appel est passé par le commercial |
 | Ops | Réponse immédiate au client, ticket, alerte d'astreinte | Remboursement, avoir, geste commercial, annulation, engagement prestataire, tout montant au-dessus de 0 euro |
 
-Où c'est écrit : dans le prompt, dans le nœud n8n « Oui humain ? » et dans `agent_actions` (`livrables/prompts/agent-ops.md`).
+Où c'est écrit : dans le prompt, dans le nœud n8n « Oui humain ? » et dans `agent_actions` (`agents/prompts/agent-ops.md`).
 
 ## 5. Le retour sur investissement (ROI)
 
@@ -72,7 +72,7 @@ Où c'est écrit : dans le prompt, dans le nœud n8n « Oui humain ? » et dans 
 - On relance les deux jeux de test **chaque semaine** et **à chaque changement de prompt ou de modèle**.
 - Alerte si le taux de réussite baisse de plus d'un cas, ou si une seule promesse d'argent apparaît.
 - On suit en production : délai de réponse (requêtes 7 et 21), part des leads mal routés corrigés à la main, part des tickets répétés.
-- Critère d'arrêt de chaque agent : `livrables/registre-agents.md`.
+- Critère d'arrêt de chaque agent : `docs/registre-agents.md`.
 
 ## 7. RGPD
 

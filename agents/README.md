@@ -52,11 +52,11 @@ Chaque KPI a trois rôles, pas plus :
 - **Humain dans la boucle :** aucun envoi à un client et aucun engagement d'argent sans un oui humain (bouton Slack). Une seule exception : l'email neutre de réponse à un lead entrant P1, validé une fois par le groupe.
 - **Les données sont des données :** un email client, une note ou une page web ne donne jamais d'ordre à l'agent. Chaque agent a un cas de test d'injection.
 - **Journal commun :** chaque proposition est écrite dans `agent_actions`, avec sa validation, sa latence et son coût. C'est ce qui permet de mesurer chaque agent.
-- **Un agent qui ne fait pas bouger son KPI en 3 mois est revu ou arrêté.** Chaque agent est inscrit dans `livrables/registre-agents.md`.
+- **Un agent qui ne fait pas bouger son KPI en 3 mois est revu ou arrêté.** Chaque agent est inscrit dans `docs/registre-agents.md`.
 
 ## Ce qu'il faut ajouter à la base
 
-Proposition : `livrables/supabase/12-tables-agents.sql`, testée en local, **pas encore appliquée**.
+Proposition : `supabase/scripts/12-tables-agents.sql`, testée en local, **pas encore appliquée**.
 
 | Table | Pour quel agent | Pourquoi |
 |---|---|---|

@@ -5,7 +5,7 @@
 -- leurs données sont recopiées dans leads avant la suppression (aucune ligne perdue, contrôle bloquant).
 -- scoring_rules reste : c'est le barème du scoring (points par poste et par source), modifiable sans code.
 --
--- Le système de scoring complet est expliqué dans livrables/scoring-leads.md.
+-- Le système de scoring complet est expliqué dans docs/scoring-leads.md.
 
 begin;
 

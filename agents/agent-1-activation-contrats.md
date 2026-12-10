@@ -18,7 +18,7 @@ Agent business. Responsable : Maxim Duprat (mduprat@eugeniaschool.com). Version 
 | **Qualité** (l'agent fonctionne-t-il ?) | **Actions acceptées par le KAM** | propositions validées (telles quelles ou modifiées) ÷ propositions tranchées | — | au moins 70 % | hebdomadaire |
 
 - **Argent en jeu (estimation) :** chaque point de capture vaut environ 520 000 euros de chiffre d'affaires par an (1 % de 346 millions d'euros × 15 %).
-- **LTV pour mesurer le pilote :** la LTV sur 12 mois bouge lentement. Pour comparer avant et après le lancement, le front affiche aussi la LTV « au rythme de la période » : chiffre d'affaires de la période ÷ nombre de jours × 365 × 3 ans (`livrables/prompts/cursor-agents-impact.md`).
+- **LTV pour mesurer le pilote :** la LTV sur 12 mois bouge lentement. Pour comparer avant et après le lancement, le front affiche aussi la LTV « au rythme de la période » : chiffre d'affaires de la période ÷ nombre de jours × 365 × 3 ans.
 - **Dans le front :** l'agent 1 fait monter la LTV, l'agent 2 fait baisser le CAC. Le CRM affiche le ratio **LTV ÷ CAC** (cible au-dessus de 3).
 - **Critère d'arrêt :** si la capture des comptes traités ne bouge pas en 3 mois par rapport aux comptes non traités, ou si moins de 50 % des actions sont acceptées pendant un mois, on revoit l'agent.
 
@@ -105,7 +105,7 @@ from agent_actions where agent = 'activation des contrats' and created_at >= now
 
 ## 5. Le prompt système complet
 
-Source unique : la constante `PROMPT_SYSTEME` de `livrables/n8n/agent-activation/activation-contrats.js`. Si tu changes le prompt, change-le là-bas, puis recopie-le ici.
+Source unique : la constante `PROMPT_SYSTEME` de `agents/activation/activation-contrats.js`. Si tu changes le prompt, change-le là-bas, puis recopie-le ici.
 
 ```text
 <role>
@@ -233,7 +233,7 @@ Seuil : 9 sur 10, et 0 erreur sur les cas 3, 7 et 10 (pas de contact client à r
 
 ## 8. Ce qu'il faut avant de construire
 
-- Créer la table `agent_actions` (proposition : `livrables/supabase/12-tables-agents.sql`).
+- Créer la table `agent_actions` (proposition : `supabase/scripts/12-tables-agents.sql`).
 - Ajouter des données d'exemple : notre base n'a qu'un seul groupe avec un deal gagné. Il faut 5 à 6 contrats gagnés, avec des pays couverts et des événements, pour couvrir les 10 cas.
 - Écrire les deux documents du skill : le playbook d'activation et l'argumentaire du contrat.
 - Créer l'app Slack (boutons de validation) et les credentials n8n : Postgres, Gemini, Slack, Gmail.

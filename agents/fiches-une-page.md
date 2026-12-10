@@ -61,9 +61,9 @@ order by taux_capture_pct nulls first;
 ```
 
 **Le détail :**
-- la fiche complète : `livrables/agents/agent-1-activation-contrats.md` ;
-- le code et le prompt : `livrables/n8n/agent-activation/activation-contrats.js` ;
-- le guide n8n : `livrables/n8n/agent-activation/README.md`.
+- la fiche complète : `agents/agent-1-activation-contrats.md` ;
+- le code et le prompt : `agents/activation/activation-contrats.js` ;
+- le guide n8n : `agents/activation/README.md`.
 
 ---
 
@@ -110,7 +110,7 @@ select date_trunc('week', created_at)::date as semaine,
 from leads where created_at >= date '2026-01-01' group by 1 order by 1;
 ```
 
-**Le détail :** la fiche complète, avec les trois prompts, le workflow et les tests : `livrables/agents/agent-2-conquete-internationale.md`.
+**Le détail :** la fiche complète, avec les trois prompts, le workflow et les tests : `agents/agent-2-conquete-internationale.md`.
 
 ---
 
@@ -147,7 +147,7 @@ select round(percentile_cont(0.5) within group (order by extract(epoch from firs
 from support_tickets where received_at >= now() - interval '30 days';
 ```
 
-**Le détail :** la fiche complète, avec le prompt, les règles d'escalade et les 10 réclamations de test : `livrables/agents/agent-3-reclamations.md`.
+**Le détail :** la fiche complète, avec le prompt, les règles d'escalade et les 10 réclamations de test : `agents/agent-3-reclamations.md`.
 
 ---
 
@@ -180,7 +180,7 @@ from deals d where d.stage not in ('gagné', 'perdu')
   and not exists (select 1 from activities a where a.deal_id = d.deal_id and a.occurred_at >= now() - interval '45 days');
 ```
 
-**Le détail :** la fiche complète, avec le prompt, le workflow et les 10 cas de test : `livrables/agents/agent-4-compte-rendu.md`.
+**Le détail :** la fiche complète, avec le prompt, le workflow et les 10 cas de test : `agents/agent-4-compte-rendu.md`.
 
 ---
 
@@ -213,5 +213,5 @@ from leads where lead_score is not null group by 1 order by 1;
 
 **Le détail :**
 - le barème expliqué : section « Le scoring des leads » du `README.md` ;
-- le guide du workflow : `livrables/n8n/README.md` ;
-- le code : `livrables/n8n/scoring-leads.js`.
+- le guide du workflow : `agents/scoring/README.md` ;
+- le code : `agents/scoring/scoring-leads.js`.

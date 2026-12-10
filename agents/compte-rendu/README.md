@@ -1,7 +1,7 @@
 # Agent 4 : compte rendu et mise à jour du CRM, le guide pour le construire dans n8n
 
 Version du 9 décembre 2026. Owner : César.
-La fiche de l'agent (problème, KPIs, garde-fous) : `livrables/agents/agent-4-compte-rendu.md`. Ce guide dit comment il est construit.
+La fiche de l'agent (problème, KPIs, garde-fous) : `agents/agent-4-compte-rendu.md`. Ce guide dit comment il est construit.
 
 ## 1. Le contexte en dix lignes
 
@@ -18,7 +18,7 @@ La fiche de l'agent (problème, KPIs, garde-fous) : `livrables/agents/agent-4-co
 | Fichier | À quoi il sert |
 |---|---|
 | `compte-rendu.js` | Tout le code des nœuds Code : `normaliserNom`, `retrouverCompte`, `preparerEntree`, `requeteGemini`, `verifierSortie`, `ligneActivite`, `ligneJournal`, `messageDealsDormants`, `comparerAuxAttendus`, `CONFIG_PAR_DEFAUT`, `appliquerConfig` |
-| `compte-rendu.test.js` | 41 tests : `node --test livrables/n8n/agent-compte-rendu/compte-rendu.test.js` |
+| `compte-rendu.test.js` | 41 tests : `node --test agents/compte-rendu/compte-rendu.test.js` |
 | `cas-de-test.json` | Les 10 cas de la fiche (date du jour fixée au 2026-12-08), avec une réponse simulée et, pour les cas 3, 4, 9 et 10, une mauvaise réponse que le code refuse ou corrige |
 | `retrouver-compte-et-deal.sql` | L'équivalent SQL des nœuds « Lire les comptes » et « Lire le contexte du compte », testé sur la base |
 | `deals-dormants.sql` | L'équivalent SQL du nœud « Lire les deals ouverts » du rappel de 9 h, testé sur la base |
@@ -27,9 +27,9 @@ Le prompt système et le schéma de sortie de `compte-rendu.js` sont **identique
 
 ## 3. Le workflow n8n
 
-Il est **généré** depuis ce code par `crm/scripts/agents/construire-workflows.mjs` (fichier `crm/n8n/agent-compte-rendu.json`) et déjà créé dans notre n8n local :
+Il est **généré** depuis ce code par `agents/scripts/construire-workflows.mjs` (fichier `agents/workflows/agent-compte-rendu.json`) et déjà créé dans notre n8n local :
 « Naboo : agent 4, compte rendu et mise à jour du CRM ». On ne modifie jamais le code dans n8n à la main.
-Les credentials et les URLs de test : `crm/n8n/README.md`.
+Les credentials et les URLs de test : `agents/workflows/README.md`.
 
 ```
 Production A : [Formulaire : notes du rendez-vous] → [Lire la version publiée] → [Version publiée et formulaire actif ?]
@@ -75,7 +75,7 @@ Hors ligne, `compte-rendu.test.js` les joue avec les réponses simulées : 10 su
 
 ## 6. Ce que tu dois vérifier avant de dire « c'est fini »
 
-- [ ] `node --test livrables/n8n/agent-compte-rendu/compte-rendu.test.js` : 41 tests passent.
+- [ ] `node --test agents/compte-rendu/compte-rendu.test.js` : 41 tests passent.
 - [ ] Les credentials sont créés dans n8n, le workflow est publié, `N8N_URL_TEST_COMPTE_RENDU` et `N8N_SECRET_TEST` sont dans `crm/.env.local`.
 - [ ] Dans le studio : 9 sur 10 au moins sur le brouillon, aucun échec sur 4, 9 et 10, puis « Publier la version ».
 - [ ] Le formulaire envoie un compte rendu dans Slack ; rien n'est écrit avant le oui ; la ligne de `agent_actions` porte le `version_id` publié.

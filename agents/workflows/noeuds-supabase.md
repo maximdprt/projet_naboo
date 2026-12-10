@@ -5,11 +5,11 @@ Version du 9 décembre 2026. Décision du groupe : les workflows n8n parlent à 
 ## Le principe
 
 - Le nœud Supabase lit ou écrit **une table à la fois**, sans jointure ni agrégat.
-- Les lectures complexes (un groupe avec ses contrats, ses événements et ses contacts ; le contexte d'un compte ; les deals qui dorment) sont donc écrites **dans la base, sous forme de vues** : `livrables/supabase/13-vues-n8n.sql`.
+- Les lectures complexes (un groupe avec ses contrats, ses événements et ses contacts ; le contexte d'un compte ; les deals qui dorment) sont donc écrites **dans la base, sous forme de vues** : `supabase/scripts/13-vues-n8n.sql`.
 - n8n lit une vue comme une table : opération « Get Many Rows ».
 - Les écritures restent simples : « Create a Row » et « Update a Row » sur `agent_actions`, `activities` et `deals`.
 
-**Ordre d'application dans Supabase :** `12-tables-agents.sql`, puis `13-vues-n8n.sql`. La vue `v_config_publiee` vient de la migration du studio (`livrables/prompts/cursor-agents-1-4-studio.md`, partie 5.3).
+**Ordre d'application dans Supabase :** `12-tables-agents.sql`, puis `13-vues-n8n.sql`. La vue `v_config_publiee` vient de la migration du studio (`supabase/migrations/20261209140100_studio_agents.sql`).
 
 ## Le credential « Supabase Naboo (API) »
 
@@ -56,10 +56,10 @@ Vérifié sur notre copie de la base : 5 deals ouverts, dont 1 sans aucune activ
 
 ```text
 Changement de décision : les workflows n8n des agents 1 et 4 utilisent le nœud « Supabase » (n8n-nodes-base.supabase), plus le nœud « Postgres ».
-1. Lis livrables/n8n/noeuds-supabase.md et livrables/supabase/13-vues-n8n.sql.
-2. Ajoute une migration crm/supabase/migrations/<horodatage>_vues_n8n.sql identique à 13-vues-n8n.sql. Montre-la-moi avant de l'appliquer.
-3. Dans crm/scripts/agents/construire-workflows.mjs, remplace chaque nœud Postgres par le nœud Supabase indiqué dans les deux tableaux du fichier (opération, table ou vue, filtre). Credential unique : « Supabase Naboo (API) ». Return All sur les listes ; écritures en auto-map, préparées par les nœuds Code.
+1. Lis agents/workflows/noeuds-supabase.md et supabase/scripts/13-vues-n8n.sql.
+2. Ajoute une migration supabase/migrations/<horodatage>_vues_n8n.sql identique à 13-vues-n8n.sql. Montre-la-moi avant de l'appliquer.
+3. Dans agents/scripts/construire-workflows.mjs, remplace chaque nœud Postgres par le nœud Supabase indiqué dans les deux tableaux du fichier (opération, table ou vue, filtre). Credential unique : « Supabase Naboo (API) ». Return All sur les listes ; écritures en auto-map, préparées par les nœuds Code.
 4. Supprime les requêtes SQL des nœuds : plus aucun SQL dans les workflows, tout est dans les vues.
 5. Mets à jour le test du générateur : aucun nœud n8n-nodes-base.postgres ; l'entrée « test » n'a toujours aucun nœud d'écriture (pas de Create ni d'Update), ni Slack, ni Gmail.
-6. Mets à jour crm/n8n/README.md (credential Supabase, plus de credential Postgres), régénère les deux JSON, lance les tests. Stop : montre-moi le résultat.
+6. Mets à jour agents/workflows/README.md (credential Supabase, plus de credential Postgres), régénère les deux JSON, lance les tests. Stop : montre-moi le résultat.
 ```

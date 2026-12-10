@@ -1,6 +1,6 @@
--- Les tables communes des agents (livrables/supabase/12-tables-agents.sql), adaptées à la base du 9 décembre 2026.
+-- Les tables communes des agents (supabase/scripts/12-tables-agents.sql), adaptées à la base du 9 décembre 2026.
 --
--- Pourquoi ce n'est pas une copie du fichier 12 : le 9 décembre à 14 h, l'agent 3 (livrables/supabase/11-reclamations-24-7.sql)
+-- Pourquoi ce n'est pas une copie du fichier 12 : le 9 décembre à 14 h, l'agent 3 (supabase/scripts/11-reclamations-24-7.sql)
 -- a créé sa propre table agent_actions (colonnes type, detail, amount, validated_by, validated_at) et sa table support_tickets,
 -- avec des lignes et des vues (v_support_kpi, v_support_a_traiter). On ne supprime rien : on AJOUTE à agent_actions les colonnes
 -- du fichier 12 dont les agents 1, 2 et 4 ont besoin, on élargit la liste des statuts, et on crée couts_acquisition.

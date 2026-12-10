@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test du CRM sur un vrai Postgres : schéma, données d'exemple, puis toutes les requêtes des KPIs.
 
-  PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres python3 tools/run_sql_tests.py
+  PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres python3 tests/run_sql_tests.py
 
 Crée une base temporaire « naboo_test », vérifie que 2025 donne 4 000 clients et 17 millions d'euros,
 lance chaque requête de references/crm/kpi-queries.md (date figée au 7 décembre 2026), puis supprime la base.

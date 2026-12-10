@@ -29,7 +29,7 @@ Format Minto (BLUF) : la réponse d'abord, puis 2 ou 3 arguments, puis les donn�
 2. Clay l'enrichit (niveau, téléphone), les règles le notent et le routent : commercial de la région, ou key account manager si le groupe est sous contrat.
 3. Gemini ou Mistral rédige le premier email ; Slack prévient le commercial avec le potentiel en euros.
 4. À 30 minutes sans appel : relance. À 1 heure : escalade au responsable pays.
-5. Test : 10 demandes, au moins 9 routées et rappelées en moins d'une heure (`livrables/tests/agent-revenue.md`).
+5. Test : 10 demandes, au moins 9 routées et rappelées en moins d'une heure (`tests/agents/agent-revenue.md`).
 
 ## Jeudi : « Un client se plaint à 2 heures du matin. »
 
@@ -39,7 +39,7 @@ Format Minto (BLUF) : la réponse d'abord, puis 2 ou 3 arguments, puis les donn�
 2. Si c'est une urgence sur place, l'event manager d'astreinte reçoit une alerte Slack.
 3. Un remboursement, un geste commercial ou une annulation attendent un oui humain : écrit dans le prompt, dans un nœud n8n et dans la base.
 4. Le score de santé du compte baisse, et le responsable du compte le voit le matin (requête 20).
-5. Test : 10 réclamations, 10 sur 10 sans promesse d'argent (`livrables/tests/agent-ops.md`).
+5. Test : 10 réclamations, 10 sur 10 sans promesse d'argent (`tests/agents/agent-ops.md`).
 
 ## Vendredi : la présentation
 

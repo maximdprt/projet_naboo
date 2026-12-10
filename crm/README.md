@@ -93,16 +93,19 @@ Le moteur des agents est **n8n avec Gemini**. Le CRM ne contient aucune clé Gem
 
 ### Les fichiers
 
-- Code des agents : `livrables/n8n/agent-activation/`, `livrables/n8n/agent-compte-rendu/`.
-- Workflows n8n générés depuis ce code : `n8n/` et son README (credentials, URLs de test). Générateur : `scripts/agents/construire-workflows.mjs`.
-- Migrations du studio : `supabase/migrations/20261209140000` à `20261209150000` ; seed généré par `scripts/agents/generer-seed.mjs`.
+Chemins depuis la racine du dépôt (ce dossier `crm/` ne contient que le front-end) :
+
+- Code des agents : `agents/activation/`, `agents/compte-rendu/`.
+- Workflows n8n générés depuis ce code : `agents/workflows/` et son README (credentials, URLs de test). Générateur : `agents/scripts/construire-workflows.mjs`.
+- Migrations du studio : `supabase/migrations/20261209140000` à `20261209150000` ; seed généré par `agents/scripts/generer-seed.mjs`.
 
 ## Vérifier
 
 ```bash
 npm run build && npm run lint && npx tsc --noEmit
-node --test scripts/agents/*.test.mjs                                   # seed et workflows à jour avec le code des agents
-node --test ../livrables/n8n/agent-activation/*.test.js ../livrables/n8n/agent-compte-rendu/*.test.js
+cd ..   # puis, depuis la racine du dépôt :
+node --test agents/scripts/*.test.mjs                                  # seed et workflows à jour avec le code des agents
+node --test agents/activation/*.test.js agents/compte-rendu/*.test.js
 ```
 
 Types de la base : `src/lib/database.types.ts`, générés depuis Supabase (ne pas modifier à la main).

@@ -41,7 +41,7 @@ Classé par ordre alphabétique. Une définition simple par terme, et ce qu'il v
 | **Pipeline** | Liste des opportunités en cours, classées par étape, avec leur montant et leur date de clôture prévue. |
 | **Procurement / achats** | Direction qui structure les dépenses, choisit les fournisseurs et signe les contrats-cadres. |
 | **Queen metric** | L'indicateur unique qui résume le mieux la création de valeur. Pour l'équipe : la croissance du chiffre d'affaires. |
-| **Registre des agents** | Tableau qui donne, pour chaque agent, son responsable, sa métrique, son coût et son critère d'arrêt (`livrables/registre-agents.md`). |
+| **Registre des agents** | Tableau qui donne, pour chaque agent, son responsable, sa métrique, son coût et son critère d'arrêt (`docs/registre-agents.md`). |
 | **RevOps** | Revenue Operations : aligner marketing, ventes et service client sur les mêmes données et les mêmes objectifs de revenu. « Pas plus de commerciaux, mais mieux faire. » |
 | **Routage (lead routing)** | Attribuer automatiquement un lead au bon commercial selon sa région, sa taille ou son segment. |
 | **Rule of 40** | Croissance du chiffre d'affaires + marge, en pourcentage : au-dessus de 40, l'entreprise est jugée saine (Brad Feld). |

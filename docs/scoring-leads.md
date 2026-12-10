@@ -3,9 +3,9 @@
 Version du 8 décembre 2026 (17 h). Le scoring est fait par un workflow n8n : Gemini classe, le code compte, la base trie.
 
 - **Le barème, critère par critère, avec pourquoi ces points :** section « Le scoring des leads » du `README.md` à la racine du dépôt.
-- **Le guide pour construire le workflow :** `livrables/n8n/README.md`.
-- **Le code du calcul :** `livrables/n8n/scoring-leads.js`, avec 15 tests (`scoring-leads.test.js`).
-- **La base :** `livrables/supabase/11-scoring-par-n8n.sql`, avec 7 tests (`livrables/supabase/tests-scoring.sql`).
+- **Le guide pour construire le workflow :** `agents/scoring/README.md`.
+- **Le code du calcul :** `agents/scoring/scoring-leads.js`, avec 15 tests (`scoring-leads.test.js`).
+- **La base :** `supabase/scripts/11-scoring-par-n8n.sql`, avec 7 tests (`supabase/tests/tests-scoring.sql`).
 
 ## 1. Ce que produit le scoring
 

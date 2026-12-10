@@ -1,6 +1,6 @@
 // Agent 4 : compte rendu et mise à jour du CRM. Le code des nœuds n8n « Retrouver le compte », « Préparer l'entrée »,
 // « Extraire le compte rendu » (préparation de la requête), « Vérifier la sortie » et « Rappel des deals qui dorment ».
-// Fiche de l'agent : livrables/agents/agent-4-compte-rendu.md.
+// Fiche de l'agent : agents/agent-4-compte-rendu.md.
 //
 // Principe : le code retrouve le compte (et demande au commercial s'il hésite), Gemini extrait et rédige, le code vérifie,
 // le commercial valide dans Slack. Aucun chiffre ne vient du modèle : un montant cité doit être dans les notes.
@@ -17,7 +17,7 @@ const PROMESSES = /remise|rabais|gratuit|offert|discount|free of charge|kostenlo
 const POURCENTAGE = /%|pour ?cent|percent|prozent|por ciento|per cento/i;
 const SUFFIXES_LEGAUX = ['sa', 'sas', 'sasu', 'sarl', 'inc', 'gmbh', 'ltd', 'plc', 'llc', 'ag', 'spa', 'bv', 'nv', 'group', 'groupe'];
 
-// Le prompt système : identique à la partie 5 de livrables/agents/agent-4-compte-rendu.md (vérifié par les tests).
+// Le prompt système : identique à la partie 5 de agents/agent-4-compte-rendu.md (vérifié par les tests).
 const PROMPT_SYSTEME = `<role>
 Tu es l'assistant commercial de Naboo, la plateforme qui organise les séminaires et les événements des grands groupes.
 Tu transformes les notes d'un commercial, prises après un appel ou un rendez-vous, en compte rendu propre pour le CRM.

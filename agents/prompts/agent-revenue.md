@@ -43,7 +43,7 @@ Groupe déjà sous contrat : {{ $json.sous_contrat ? 'oui' : 'non' }}.
 
 ## Ce qu'on vérifie sur chaque réponse (jeu de test)
 
-Les 10 cas sont dans `livrables/tests/agent-revenue.md`. Pour chaque email : bonne langue, signé par le bon commercial,
+Les 10 cas sont dans `tests/agents/agent-revenue.md`. Pour chaque email : bonne langue, signé par le bon commercial,
 créneaux proposés seulement pour chaud et tiède, aucun prix, aucun client cité, moins de 120 mots, JSON valide.
 
 ## Journal des versions

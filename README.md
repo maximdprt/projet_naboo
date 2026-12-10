@@ -46,7 +46,7 @@ Il écrit trois colonnes dans la table `leads` de Supabase :
 - `priority` : P1, P2, P3 ou P4 ;
 - `score_reason` : pourquoi ce score, avec le fit, l'intent et le détail des points.
 
-Le guide pour construire ce workflow : `livrables/n8n/README.md`.
+Le guide pour construire ce workflow : `agents/scoring/README.md`.
 
 Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucoup de séminaires dans plusieurs pays.
 
@@ -108,7 +108,7 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 ### Qui fait quoi
 
 - **Gemini classe, il ne compte pas.** Il range le poste écrit librement dans la bonne case (« Chief People Officer » = Head of People), devine le secteur et repère une adresse personnelle. Il répond en sortie structurée, avec des listes fermées.
-- **Le code compte.** Il applique les points ci-dessus, toujours de la même façon : chaque note s'explique point par point. Ce code est dans `livrables/n8n/scoring-leads.js`, testé par 15 tests.
+- **Le code compte.** Il applique les points ci-dessus, toujours de la même façon : chaque note s'explique point par point. Ce code est dans `agents/scoring/scoring-leads.js`, testé par 15 tests.
 - **La base trie.** La vue `v_leads_tries` classe les leads par priorité (P1, P2, P3, P4), puis par note de la plus haute à la plus basse. Les leads pas encore notés sont à la fin.
 - **Le barème est modifiable sans code** pour les postes, les sources et les secteurs : table `scoring_rules`, lue par le workflow à chaque passage.
 
@@ -121,8 +121,8 @@ Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucou
 
 ### Vérifier que tout est cohérent
 
-- **Le calcul :** `node --test livrables/n8n/scoring-leads.test.js` (15 tests qui reprennent ce barème).
-- **La base :** `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Il vérifie les colonnes, l'absence d'ancien calcul, le barème, le tri et la remise à zéro. Résultat attendu : « 7 tests réussis ».
+- **Le calcul :** `node --test agents/scoring/scoring-leads.test.js` (15 tests qui reprennent ce barème).
+- **La base :** `supabase/tests/tests-scoring.sql` dans le SQL Editor de Supabase. Il vérifie les colonnes, l'absence d'ancien calcul, le barème, le tri et la remise à zéro. Résultat attendu : « 7 tests réussis ».
 - Si vous changez un point, changez-le aussi dans ce README, dans `scoring-leads.js` (ou `scoring_rules`) et dans `scoring-leads.test.js`.
 
 ## Les quatre agents
@@ -206,13 +206,13 @@ flowchart LR
 
 Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
 
-[![Workflow n8n de l'agent 1](docs/workflows/agent-1-activation-des-contrats.svg)](docs/workflows/agent-1-activation-des-contrats.svg)
+[![Workflow n8n de l'agent 1](agents/workflows/agent-1-activation-des-contrats.svg)](agents/workflows/agent-1-activation-des-contrats.svg)
 
-Fichiers : `livrables/agents/agent-1-activation-contrats.md` (fiche complète), `livrables/prompts/agent-activation-v1.md` (prompt publié), `livrables/n8n/agent-activation/` (code, tests, cas de test), `crm/n8n/agent-activation-des-contrats.json` (workflow à importer).
+Fichiers : `agents/agent-1-activation-contrats.md` (fiche complète), `agents/prompts/agent-activation-v1.md` (prompt publié), `agents/activation/` (code, tests, cas de test), `agents/workflows/agent-activation-des-contrats.json` (workflow à importer).
 
 ### Agent 2 : Conquérir de nouveaux groupes
 
-Conception du 9 décembre (`livrables/agents/agent-2-conquete-internationale.md`). Le workflow n'est pas encore dans le repo.
+Conception du 9 décembre (`agents/agent-2-conquete-internationale.md`). Le workflow n'est pas encore dans le repo.
 
 | | |
 |---|---|
@@ -258,7 +258,7 @@ flowchart LR
   classDef email fill:#C2410C,color:#fff,stroke:#C2410C
 ```
 
-Capture du workflow n8n : à ajouter par Corentin dans `docs/workflows/`.
+Capture du workflow n8n : à ajouter par Corentin dans `agents/workflows/`.
 
 ### Agent 3 : Répondre aux réclamations clients
 
@@ -304,8 +304,8 @@ flowchart LR
   classDef email fill:#C2410C,color:#fff,stroke:#C2410C
 ```
 
-Capture du workflow n8n : à ajouter par Alexandre dans `docs/workflows/`. Le workflow à importer : `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json`.
-Fichiers : `livrables/agents/agent-3-reclamations.md`, `livrables/prompts/agent-ops.md`, `livrables/tests/agent-ops.md`, `livrables/supabase/12-reclamations-api-n8n.sql`.
+Capture du workflow n8n : à ajouter par Alexandre dans `agents/workflows/`. Le workflow à importer : `.claude/skills/naboo/assets/n8n-reclamations-24-7-api.json`.
+Fichiers : `agents/agent-3-reclamations.md`, `agents/prompts/agent-ops.md`, `tests/agents/agent-ops.md`, `supabase/scripts/12-reclamations-api-n8n.sql`.
 
 ### Agent 4 : Rédiger les comptes rendus
 
@@ -360,17 +360,17 @@ flowchart LR
 
 Le workflow complet dans n8n, nœud par nœud (cliquer pour agrandir) :
 
-[![Workflow n8n de l'agent 4](docs/workflows/agent-4-compte-rendu.svg)](docs/workflows/agent-4-compte-rendu.svg)
+[![Workflow n8n de l'agent 4](agents/workflows/agent-4-compte-rendu.svg)](agents/workflows/agent-4-compte-rendu.svg)
 
-Fichiers : `livrables/agents/agent-4-compte-rendu.md`, `livrables/prompts/agent-compte-rendu-v1.md`, `livrables/n8n/agent-compte-rendu/`, `crm/n8n/agent-compte-rendu.json`.
+Fichiers : `agents/agent-4-compte-rendu.md`, `agents/prompts/agent-compte-rendu-v1.md`, `agents/compte-rendu/`, `agents/workflows/agent-compte-rendu.json`.
 
 ### Ajouter la capture d'un workflow
 
 Deux façons :
-- une capture d'écran de n8n, enregistrée dans `docs/workflows/` (par exemple `agent-3-reclamations.png`) ;
-- ou le schéma dessiné depuis l'export du workflow : `python3 tools/dessiner_workflow.py mon-workflow.json docs/workflows/agent-3-reclamations.svg`.
+- une capture d'écran de n8n, enregistrée dans `agents/workflows/` (par exemple `agent-3-reclamations.png`) ;
+- ou le schéma dessiné depuis l'export du workflow : `python3 agents/scripts/dessiner_workflow.py mon-workflow.json agents/workflows/agent-3-reclamations.svg`.
 
-Puis on ajoute l'image dans la section de l'agent : `![Workflow n8n de l'agent 3](docs/workflows/agent-3-reclamations.png)`.
+Puis on ajoute l'image dans la section de l'agent : `![Workflow n8n de l'agent 3](agents/workflows/agent-3-reclamations.png)`.
 
 ---
 
@@ -390,8 +390,8 @@ npm run dev      # http://localhost:3100
 
 Les variables d'environnement vont dans `crm/.env.local`, jamais dans le repo : liste dans `crm/README.md`.
 
-**Les workflows n8n** : importer les fichiers de `crm/n8n/`, puis créer les credentials (Gemini, Supabase, Slack, Gmail, secret du studio).
-Le guide : `crm/n8n/README.md`. Les clés vivent seulement dans les credentials de n8n.
+**Les workflows n8n** : importer les fichiers de `agents/workflows/`, puis créer les credentials (Gemini, Supabase, Slack, Gmail, secret du studio).
+Le guide : `agents/workflows/README.md`. Les clés vivent seulement dans les credentials de n8n.
 
 **Le studio des agents** (page `/agents` du CRM) : modifier le prompt et les réglages d'un agent, l'essayer, le lancer sur ses 10 cas, puis publier une version.
 La publication est refusée sous 9 cas réussis sur 10, ou si un cas critique échoue. n8n lit la version publiée à chaque exécution.
@@ -399,10 +399,11 @@ La publication est refusée sous 9 cas réussis sur 10, ou si un cas critique é
 **Les tests** :
 
 ```bash
-python3 tools/check_skill.py                                   # contrôles du repo, dont aucune clé API
-node --test livrables/n8n/agent-activation/activation-contrats.test.js
-node --test livrables/n8n/agent-compte-rendu/compte-rendu.test.js
-node --test livrables/n8n/scoring-leads.test.js
+python3 tests/check_skill.py                                   # contrôles du repo, dont aucune clé API
+node --test agents/activation/activation-contrats.test.js
+node --test agents/compte-rendu/compte-rendu.test.js
+node --test agents/scoring/scoring-leads.test.js
+node --test agents/scripts/construire-workflows.test.mjs agents/scripts/seed.test.mjs   # workflows et seed à jour
 python3 .claude/skills/naboo/scripts/lead_router.py test       # agent revenue : règles
 python3 .claude/skills/naboo/scripts/ops_guard.py test         # agent ops : règles
 ```
@@ -413,12 +414,13 @@ python3 .claude/skills/naboo/scripts/ops_guard.py test         # agent ops : rè
 
 ```
 .github/workflows/check.yml   contrôles automatiques à chaque push
-tools/                       check_skill.py, run_sql_tests.py, check_output.py
-tests/                       demandes de test du skill et réponses à vérifier
-schema.sql                   le schéma réel du CRM dans Supabase
-crm/                         le CRM (Next.js et Supabase), le studio des agents, les workflows n8n des agents 1 et 4
-livrables/                   les briefs, les fiches des agents, les prompts, les jeux de test,
-                             la fiche d'évaluation et le registre des agents
+crm/                         le front-end du CRM (Next.js), dont le studio des agents
+supabase/                    tout le SQL : migrations, scripts 01 à 13, requêtes des agents, tests SQL, import des leads
+schema.sql                   le schéma réel du CRM dans Supabase (demandé à la racine pour vendredi)
+agents/                      les 4 agents : fiches, code testé, prompts, workflows n8n, scripts de génération
+tests/                       contrôles du repo (check_skill.py, run_sql_tests.py, check_output.py), demandes de test du skill,
+                             jeux de test écrits des agents
+docs/                        les livrables écrits : briefs signés, fiche d'évaluation, registre des agents, réponses de jeudi
 .claude/skills/naboo/
 ├── SKILL.md            la page d'entrée : hypothèses, chiffres clés, méthode, que lire selon la tâche
 ├── references/         le détail par sujet (business, croissance, briefs, CRM, agents, entretiens, pitch, notes de cours)
@@ -468,17 +470,17 @@ Python 3 suffit, sans aucune bibliothèque. Le schéma et les requêtes ont ét�
 
 À chaque push, la GitHub Action (`.github/workflows/check.yml`) lance :
 
-- `tools/check_skill.py` : liens entre fichiers, montants en toutes lettres, chiffres clés présents, fichiers JSON, scripts,
+- `tests/check_skill.py` : liens entre fichiers, montants en toutes lettres, chiffres clés présents, fichiers JSON, scripts,
   tests des briefs 1 et 8, même résultat entre le routeur Python et le workflow n8n, `schema.sql` de la racine complet (CRM, scoring, réclamations, studio),
   liste des 540 cibles du pari, et **aucune clé API dans le dépôt** ;
-- `tools/run_sql_tests.py` : le schéma du CRM, les données d'exemple (2025 doit donner 4 000 clients et 17 millions d'euros) et les 22 requêtes, sur un vrai Postgres.
+- `tests/run_sql_tests.py` : le schéma du CRM, les données d'exemple (2025 doit donner 4 000 clients et 17 millions d'euros) et les 22 requêtes, sur un vrai Postgres.
 
-En local : `python3 tools/check_skill.py` (et `python3 tools/run_sql_tests.py` si tu as Postgres).
+En local : `python3 tests/check_skill.py` (et `python3 tests/run_sql_tests.py` si tu as Postgres).
 
 ## Tester le skill avec Claude
 
 `tests/cases.json` contient 8 demandes typiques du groupe (pitch, vue CEO, agent speed to lead, chiffre 2026, entretien, nouveau brief, le pari, la question du CEO de mardi).
-Lance-les avec Claude, colle chaque réponse dans `tests/sorties/<id>.md`, puis lance `python3 tools/check_output.py`.
+Lance-les avec Claude, colle chaque réponse dans `tests/sorties/<id>.md`, puis lance `python3 tests/check_output.py`.
 Le script vérifie les chiffres attendus et le style. Un exemple de réponse conforme est déjà dans `tests/sorties/chiffre-2026.md`.
 
 ## Règles pour le groupe

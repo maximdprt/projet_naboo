@@ -12,7 +12,7 @@ Source : récap du lundi et slides du jour 1 [40][41]. Quand les deux divergent,
 | Lundi 7 décembre | Comprendre le business : iceberg, boucles, AARRR, fuites, brief d'une page | Checkpoint : la réponse d'abord, la queen metric, le funnel, deux fuites chiffrées | Problèmes, métriques, données, tests (checkpoint sur 5 points) |
 | Mardi 8 décembre | CRM : la théorie, puis notre CRM sur Google Sheet, puis dans Supabase. Démo Salesforce rapide. On construit sur notre ordinateur, pas sur HubSpot ni Salesforce | **« Qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ? »** (15 h 30) | Un CRM qui répond à la question (checkpoint sur 5 points) |
 | Mercredi 9 décembre | Matin : agent revenue. Après-midi : agent ops. Dans n8n, avec Gemini ou Mistral (petite clé API gratuite), lecture et écriture dans Supabase | « Un lead arrive. Que se passe-t-il sans que personne n'y touche ? » | Deux agents, chacun avec son brief signé et ses 10 cas de test (checkpoint sur 5 points) |
-| Jeudi 10 décembre | Pas de cours : travail dans le repo sur 3 questions | « Un client se plaint à 2 heures du matin. » | Réponses aux 3 questions (`livrables/reponses-jeudi.md`) |
+| Jeudi 10 décembre | Pas de cours : travail dans le repo sur 3 questions | « Un client se plaint à 2 heures du matin. » | Réponses aux 3 questions (`docs/reponses-jeudi.md`) |
 | Vendredi 11 décembre | 9 h à 12 h. Évaluer des agents (dataset, quoi mesurer, human in the loop, latence, coût, ROI, drift), RGPD, puis présentation | — | Présentation de 15 minutes et repo complet à 9 h |
 
 Consigne transversale : **tout encapsuler dans des skills**, pour que le CRM, les agents et les slides réutilisent les mêmes connaissances.
@@ -154,11 +154,11 @@ Pas de formulaire individuel. Les slides donnaient une autre répartition et une
 |---|---|
 | Le contexte partagé | `.claude/skills/naboo/` (ce skill) |
 | Le `schema.sql` | `schema.sql` à la racine : le schéma réel de la base Supabase (le modèle de départ reste dans `assets/schema.sql`) |
-| Les briefs signés | `livrables/briefs-signes.md` |
-| Les prompts | `livrables/prompts/` |
-| Les jeux de test | `livrables/tests/` |
-| La fiche d'évaluation | `livrables/fiche-evaluation.md` |
-| Les réponses aux 3 questions de jeudi | `livrables/reponses-jeudi.md` |
+| Les briefs signés | `docs/briefs-signes.md` |
+| Les prompts | `agents/prompts/` |
+| Les jeux de test | `tests/agents/` |
+| La fiche d'évaluation | `docs/fiche-evaluation.md` |
+| Les réponses aux 3 questions de jeudi | `docs/reponses-jeudi.md` |
 
 ### Les trois questions de jeudi
 

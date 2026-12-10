@@ -1,4 +1,4 @@
-// Tests du générateur des workflows n8n. Lancer depuis crm/ : node --test scripts/agents/*.test.mjs
+// Tests du générateur des workflows n8n. Lancer depuis la racine du dépôt : node --test agents/scripts/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ async function lesWorkflows() {
 test('chaque workflow est un JSON valide, à jour avec le code source', async () => {
   for (const { wf, fichier } of await lesWorkflows()) {
     const chemin = join(SORTIE, fichier);
-    assert.ok(existsSync(chemin), `${fichier} absent : lance node scripts/agents/construire-workflows.mjs`);
+    assert.ok(existsSync(chemin), `${fichier} absent : lance node agents/scripts/construire-workflows.mjs`);
     const surDisque = JSON.parse(readFileSync(chemin, 'utf8'));
     assert.deepEqual(surDisque, JSON.parse(JSON.stringify(wf)), `${fichier} n'est pas à jour avec le code source`);
   }

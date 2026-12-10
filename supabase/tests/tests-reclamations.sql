@@ -1,7 +1,7 @@
 -- Tests de l'agent réclamations (brief 8) : la base applique-t-elle les règles de gravité et le oui humain ?
 -- Tout se passe dans une transaction annulée à la fin (rollback) : aucune donnée ne reste.
 -- Si un test échoue, le script s'arrête avec « ÉCHEC : … ». Sinon : « 10 tests réussis ».
--- À lancer après 11-reclamations-24-7.sql, dans le SQL Editor de Supabase, ou : psql "$DATABASE_URL" -f livrables/supabase/tests-reclamations.sql
+-- À lancer après 11-reclamations-24-7.sql, dans le SQL Editor de Supabase, ou : psql "$DATABASE_URL" -f supabase/tests/tests-reclamations.sql
 
 begin;
 

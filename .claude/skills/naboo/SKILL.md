@@ -19,10 +19,10 @@ puis construit pour Naboo un CRM, des agents IA et un pitch, tous au service d'u
 | Lundi 7 décembre | Comprendre le business : problèmes, métriques, données, tests | Checkpoint : la réponse, la queen metric, deux fuites chiffrées | `references/briefs/one-page-briefs.md` |
 | Mardi 8 décembre | Le CRM : Google Sheet, puis Supabase | « Qui j'appelle cette semaine, et combien on signe d'ici le 31 décembre ? » | `references/crm/build-guide.md` |
 | Mercredi 9 décembre | Agent revenue (matin), agent ops (après-midi), dans n8n avec Gemini ou Mistral | « Un lead arrive. Que se passe-t-il sans que personne n'y touche ? » | `references/agents/priorities.md` |
-| Jeudi 10 décembre | Pas de cours : 3 questions dans le repo | « Un client se plaint à 2 heures du matin. » | `livrables/reponses-jeudi.md` |
+| Jeudi 10 décembre | Pas de cours : 3 questions dans le repo | « Un client se plaint à 2 heures du matin. » | `docs/reponses-jeudi.md` |
 | Vendredi 11 décembre | Évaluation des agents, RGPD, présentation de 15 minutes | — | `references/pitch/deck-outline.md` |
 
-Ce que le repo doit contenir vendredi à 9 h, et où : `livrables/README.md` (à la racine du dépôt).
+Ce que le repo doit contenir vendredi à 9 h, et où : `docs/README.md` (à la racine du dépôt).
 Notation : présentation 40, repo 35, checkpoints 15, participation 10. Détail : `references/course/course-notes.md`.
 
 ## Naboo en une phrase
@@ -103,7 +103,7 @@ Nos hypothèses, pas des faits publics (`references/growth/pari.md`, commande `p
 | Faire un calcul (par client, par pays, par événement) | `references/business/unit-economics.md` | `references/growth/working-assumptions.md` |
 | Chiffrer, projeter, justifier la métrique | `references/growth/growth-model.md` | `countries.md`, `account-expansion.md`, `revenue-leaks.md`, `scripts/projection.py` |
 | Défendre ou recalculer le pari (×10, 405 cibles) | `references/growth/pari.md` | `assets/cibles-indices.csv`, `assets/pari-exemple.json` |
-| Remplir un livrable de vendredi (prompts, tests, évaluation, jeudi) | `livrables/README.md` (racine du dépôt) | `livrables/fiche-evaluation.md`, `livrables/registre-agents.md` |
+| Remplir un livrable de vendredi (prompts, tests, évaluation, jeudi) | `docs/README.md` (racine du dépôt) | `docs/fiche-evaluation.md`, `docs/registre-agents.md` |
 | Écrire ou relire un brief | `references/briefs/one-page-briefs.md` | `assets/one-page-brief-template.md` |
 | Construire le CRM | `references/crm/build-guide.md` | `data-model.md`, `assets/schema.sql`, `kpi-queries.md`, `views.md`, `scripts/seed_data.py` |
 | Définir ou calculer un KPI | `references/business/metrics.md` | `references/crm/kpi-queries.md` |
@@ -168,7 +168,7 @@ Ce skill vit dans un dépôt GitHub partagé. Pour qu'il reste la source unique 
 3. **Si une hypothèse change**, mets à jour le tableau, le JSON, relance le script concerné, puis corrige les chiffres de cette page et du pitch.
 4. **Un brief signé ne se modifie pas en silence** : ajoute une ligne « modifié le … par … ».
 5. **Note chaque changement** dans le `CHANGELOG.md` du dépôt, et chaque décision dans `references/course/decisions.md`.
-6. **Lance les contrôles avant de pousser** : `python3 tools/check_skill.py` à la racine du dépôt (la GitHub Action les relance à chaque push).
+6. **Lance les contrôles avant de pousser** : `python3 tests/check_skill.py` à la racine du dépôt (la GitHub Action les relance à chaque push).
 
 ## Plan du skill
 

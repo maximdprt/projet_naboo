@@ -8,7 +8,7 @@
 --   Nouveaux champs : secteur, compte déjà connu, détail en JSON, fiabilité du score, ce qui manque pour passer P1,
 --   comité d'achat, valeur potentielle du compte, phrase d'accroche, questions de qualification, séquence de nurture.
 --   Classement par région et échéance dépassée dans la vue v_leads_chauds.
--- Le système complet : livrables/scoring-leads.md.
+-- Le système complet : docs/scoring-leads.md.
 
 begin;
 

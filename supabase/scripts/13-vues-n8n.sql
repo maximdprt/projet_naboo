@@ -13,7 +13,7 @@
 begin;
 
 -- Agent 1 : une ligne par groupe sous contrat, exactement dans la forme attendue par calculerFiche()
--- (même requête que livrables/n8n/agent-activation/lire-groupes-sous-contrat.sql).
+-- (même requête que supabase/agents/lire-groupes-sous-contrat.sql).
 create or replace view v_agent1_groupes_sous_contrat with (security_invoker = true) as
 with groupes as (
   select c.id as company_id, coalesce(c.filiale, c.id) as groupe_id from companies c

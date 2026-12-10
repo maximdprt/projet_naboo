@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Variante « API Supabase » du workflow de l'agent 3 : chaque nœud Postgres devient un appel HTTP aux fonctions
-de livrables/supabase/12-reclamations-api-n8n.sql, avec la clé secrète Supabase (en-tête apikey) au lieu du mot de passe de la base.
+de supabase/scripts/12-reclamations-api-n8n.sql, avec la clé secrète Supabase (en-tête apikey) au lieu du mot de passe de la base.
 
-  python3 tools/gen_n8n_reclamations_api.py                       # écrit assets/n8n-reclamations-24-7-api.json
-  python3 tools/gen_n8n_reclamations_api.py --demo EMAIL CRM_URL SORTIE   # version démo : adresses remplies, SMS désactivé
+  python3 agents/scripts/gen_n8n_reclamations_api.py                       # écrit assets/n8n-reclamations-24-7-api.json
+  python3 agents/scripts/gen_n8n_reclamations_api.py --demo EMAIL CRM_URL SORTIE   # version démo : adresses remplies, SMS désactivé
 """
 import json
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, ".claude", "skills", "naboo", "assets")
 G = "$('Oui humain ?').first().json"
 T = "$('Enregistrer la réclamation').first().json.ticket_id"
@@ -77,7 +77,7 @@ def main():
     for n in wf["nodes"]:
         if n["name"] == "Note":
             n["parameters"]["content"] += ("\n\nVariante API Supabase : les nœuds base de données appellent les fonctions de "
-                                           "livrables/supabase/12-reclamations-api-n8n.sql. Remplacer TON_PROJET par l'identifiant du projet Supabase ; "
+                                           "supabase/scripts/12-reclamations-api-n8n.sql. Remplacer TON_PROJET par l'identifiant du projet Supabase ; "
                                            "credential Header Auth : nom apikey, valeur = clé secrète (sb_secret_... ou service_role).")
     open(sortie, "w", encoding="utf-8").write(json.dumps(wf, ensure_ascii=False, indent=1) + "\n")
     print(sortie)

@@ -9,7 +9,7 @@
 --   - la sécurité (RLS), le temps réel, et 14 réclamations d'exemple (is_sample = true).
 --
 -- À lancer après 01 à 10, dans le SQL Editor de Supabase. Testé sur Postgres 16.
--- Tests : livrables/supabase/tests-reclamations.sql (« 10 tests réussis »).
+-- Tests : supabase/tests/tests-reclamations.sql (« 10 tests réussis »).
 -- n8n écrit avec la clé service_role (credentials n8n, jamais dans le repo). Le CRM lit avec la session de l'équipe.
 -- Les règles de gravité sont les mêmes que .claude/skills/naboo/scripts/ops_guard.py et que le nœud n8n « Oui humain ? ».
 

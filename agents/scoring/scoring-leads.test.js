@@ -1,4 +1,4 @@
-// Tests du calcul du score (barème du README). Lancer : node --test livrables/n8n/
+// Tests du calcul du score (barème du README). Lancer : node --test agents/
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('./scoring-leads.js');

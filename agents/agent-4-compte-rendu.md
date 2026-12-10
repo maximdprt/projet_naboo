@@ -182,6 +182,6 @@ Seuil : 9 sur 10, et 0 erreur sur les cas 4, 9 et 10 (pas de « gagné » invent
 
 ## 8. Ce qu'il faut avant de construire
 
-- Créer `agent_actions` (proposition : `livrables/supabase/12-tables-agents.sql`).
+- Créer `agent_actions` (proposition : `supabase/scripts/12-tables-agents.sql`).
 - Créer la commande Slack `/compte-rendu` (ou un formulaire n8n pour commencer, plus simple).
 - Écrire avec l'équipe le document « etapes-pipeline » : les critères de passage d'une étape à l'autre.

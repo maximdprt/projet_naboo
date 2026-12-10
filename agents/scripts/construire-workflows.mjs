@@ -2,9 +2,9 @@
 // Le code des fichiers .js est recopié tel quel dans les nœuds Code. On ne modifie jamais le code dans n8n à la main :
 // on modifie le .js, on relance ce script, on réimporte (ou on met à jour) le workflow.
 //
-//   node scripts/agents/construire-workflows.mjs            (depuis crm/)
-//   → crm/n8n/agent-activation-des-contrats.json
-//   → crm/n8n/agent-compte-rendu.json (quand livrables/n8n/agent-compte-rendu/ existe)
+//   node agents/scripts/construire-workflows.mjs            (depuis la racine du dépôt)
+//   → agents/workflows/agent-activation-des-contrats.json
+//   → agents/workflows/agent-compte-rendu.json (quand agents/compte-rendu/ existe)
 //
 // Chaque workflow a deux entrées :
 //   - « production » : déclencheur toutes les 15 minutes (agent 1) ou 5 minutes (agent 4), lecture de la version publiée
@@ -18,10 +18,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
-export const RACINE = join(ICI, '..', '..', '..');
-export const SORTIE = join(RACINE, 'crm', 'n8n');
-const ACTIVATION = join(RACINE, 'livrables', 'n8n', 'agent-activation');
-const COMPTE_RENDU = join(RACINE, 'livrables', 'n8n', 'agent-compte-rendu');
+export const RACINE = join(ICI, '..', '..');
+export const SORTIE = join(RACINE, 'agents', 'workflows');
+const ACTIVATION = join(RACINE, 'agents', 'activation');
+const COMPTE_RENDU = join(RACINE, 'agents', 'compte-rendu');
 
 // Les credentials attendus dans n8n, par leur nom (aucune valeur ici).
 export const CREDENTIALS = {
@@ -65,8 +65,8 @@ function nouveauWorkflow(nom) {
 const code = (w, name, position, source, modeChaqueItem = true) => w.noeud(name, 'n8n-nodes-base.code', 2, position,
   { mode: modeChaqueItem ? 'runOnceForEachItem' : 'runOnceForAllItems', jsCode: source });
 
-// Nœuds Supabase (décision du groupe, livrables/n8n/noeuds-supabase.md) : une table ou une vue à la fois, aucun SQL dans n8n.
-// Les lectures complexes sont des vues (livrables/supabase/13-vues-n8n.sql) ; les écritures sont en « auto-map », préparées par un nœud Code.
+// Nœuds Supabase (décision du groupe, agents/workflows/noeuds-supabase.md) : une table ou une vue à la fois, aucun SQL dans n8n.
+// Les lectures complexes sont des vues (supabase/scripts/13-vues-n8n.sql) ; les écritures sont en « auto-map », préparées par un nœud Code.
 const filtre = (conditions) => (conditions.length
   ? { filterType: 'manual', matchType: 'allFilters', filters: { conditions: conditions.map(([keyName, keyValue, condition = 'eq']) => ({ keyName, condition, keyValue })) } }
   : {});
@@ -156,11 +156,11 @@ return modes.map((mode) => ({ json: { mode, config, version_id: ligne.version_id
 export function workflowActivation() {
   const source = lire(join(ACTIVATION, 'activation-contrats.js'));
   const w = nouveauWorkflow('activation');
-  const C = (texte) => `${source}\n\n// ─── Nœud ${texte} (généré par crm/scripts/agents/construire-workflows.mjs) ───\n`;
+  const C = (texte) => `${source}\n\n// ─── Nœud ${texte} (généré par agents/scripts/construire-workflows.mjs) ───\n`;
 
   // Note
   w.noeud('Note : lire avant de modifier', 'n8n-nodes-base.stickyNote', 1, [-400, -260], {
-    content: '## Agent 1 : activation des contrats\nGénéré par `crm/scripts/agents/construire-workflows.mjs` depuis `livrables/n8n/agent-activation/activation-contrats.js`.\n**Ne modifie pas le code ici** : modifie le .js, relance le script, réimporte.\n\nEn haut : la production (lit la version publiée dans Supabase). En bas : l\'entrée « test » du studio, qui n\'envoie rien et n\'écrit rien.\n\nCredentials : Supabase Naboo (API), Gemini (Header Auth), Slack Naboo, Gmail Naboo, Secret du studio (Header Auth).',
+    content: '## Agent 1 : activation des contrats\nGénéré par `agents/scripts/construire-workflows.mjs` depuis `agents/activation/activation-contrats.js`.\n**Ne modifie pas le code ici** : modifie le .js, relance le script, réimporte.\n\nEn haut : la production (lit la version publiée dans Supabase). En bas : l\'entrée « test » du studio, qui n\'envoie rien et n\'écrit rien.\n\nCredentials : Supabase Naboo (API), Gemini (Header Auth), Slack Naboo, Gmail Naboo, Secret du studio (Header Auth).',
     height: 300, width: 420,
   });
 
@@ -364,7 +364,7 @@ return { json: { etapes, prompt_envoye: { systeme: k.requete_gemini.systemInstru
     connections: w.connections,
     settings: { executionOrder: 'v1', timezone: 'Europe/Paris', saveDataSuccessExecution: 'all', saveManualExecutions: true },
     pinData: {},
-    meta: { genere_par: 'crm/scripts/agents/construire-workflows.mjs', source: 'livrables/n8n/agent-activation/activation-contrats.js' },
+    meta: { genere_par: 'agents/scripts/construire-workflows.mjs', source: 'agents/activation/activation-contrats.js' },
   };
 }
 
@@ -388,10 +388,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   mkdirSync(SORTIE, { recursive: true });
   const a1 = workflowActivation();
   writeFileSync(join(SORTIE, 'agent-activation-des-contrats.json'), JSON.stringify(a1, null, 2) + '\n');
-  console.log(`écrit : crm/n8n/agent-activation-des-contrats.json (${a1.nodes.length} nœuds)`);
+  console.log(`écrit : agents/workflows/agent-activation-des-contrats.json (${a1.nodes.length} nœuds)`);
   const a4 = await workflowCompteRendu();
   if (a4) {
     writeFileSync(join(SORTIE, 'agent-compte-rendu.json'), JSON.stringify(a4, null, 2) + '\n');
-    console.log(`écrit : crm/n8n/agent-compte-rendu.json (${a4.nodes.length} nœuds)`);
+    console.log(`écrit : agents/workflows/agent-compte-rendu.json (${a4.nodes.length} nœuds)`);
   }
 }

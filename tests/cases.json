@@ -1,5 +1,5 @@
 {
-  "_note": "Demandes typiques du groupe. Lance chacune avec Claude (avec le skill), colle la réponse dans tests/sorties/<id>.md, puis : python3 tools/check_output.py",
+  "_note": "Demandes typiques du groupe. Lance chacune avec Claude (avec le skill), colle la réponse dans tests/sorties/<id>.md, puis : python3 tests/check_output.py",
   "cas": [
     {
       "id": "pitch-2-minutes",

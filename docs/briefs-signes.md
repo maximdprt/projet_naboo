@@ -26,7 +26,7 @@ Une fois signé, un brief ne change plus en silence : on ajoute une ligne « mod
 | **3. Données nécessaires** | Heure de réception (formulaire du site), propriétaire (routage automatique), première réponse et appel (boîte mail et téléphone). Tables : `leads.received_at`, `owner_id`, `first_response_at`, `called_at`. |
 | **4. Comment on sait que ça marche** | 10 demandes de test : au moins 9 routées vers le bon commercial et rappelées en moins d'une heure ; les 2 groupes sous contrat arrivent chez leur key account manager. |
 
-Responsable : [nom]. Métrique : délai de première réponse. Jeu de test : `livrables/tests/agent-revenue.md`.
+Responsable : [nom]. Métrique : délai de première réponse. Jeu de test : `tests/agents/agent-revenue.md`.
 
 **Signé** : [nom], le [date]
 
@@ -39,7 +39,7 @@ Responsable : [nom]. Métrique : délai de première réponse. Jeu de test : `li
 | **3. Données nécessaires** | Le message (email, formulaire, chat du client), l'événement et son event manager (opérations, `events`), le planning d'astreinte (opérations). Tables : `support_tickets`, `events`, `contacts`, `agent_actions`. |
 | **4. Comment on sait que ça marche** | 10 réclamations de test : 10 sur 10 répondues en moins de 15 minutes ; les 3 urgences escaladées ; aucun remboursement, geste commercial ni annulation sans oui humain ; au moins 9 sur 10 dans la bonne catégorie. |
 
-Responsable : [nom]. Métrique : délai de première réponse. Jeu de test : `livrables/tests/agent-ops.md`.
+Responsable : [nom]. Métrique : délai de première réponse. Jeu de test : `tests/agents/agent-ops.md`.
 
 **Signé** : [nom], le [date]
 

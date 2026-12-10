@@ -1,17 +1,17 @@
 // Workflow n8n de l'agent 4 (compte rendu et mise à jour du CRM), appelé par construire-workflows.mjs.
-// Le code de livrables/n8n/agent-compte-rendu/compte-rendu.js est recopié dans les nœuds Code : une seule source.
+// Le code de agents/compte-rendu/compte-rendu.js est recopié dans les nœuds Code : une seule source.
 import { join } from 'node:path';
 
 export function workflowCompteRendu(o) {
   const { nouveauWorkflow, code, supabaseLire, supabaseCreer, supabaseMaj, si, appelGemini, slackMessage, slackAttendre, webhookTest, repondre, declencheur, HORLOGE, lire, COMPTE_RENDU } = o;
   const source = lire(join(COMPTE_RENDU, 'compte-rendu.js'));
   const w = nouveauWorkflow('compte-rendu');
-  const C = (texte) => `${source}\n\n// ─── Nœud ${texte} (généré par crm/scripts/agents/construire-workflows.mjs) ───\n`;
+  const C = (texte) => `${source}\n\n// ─── Nœud ${texte} (généré par agents/scripts/construire-workflows.mjs) ───\n`;
   // Lit un nœud qui peut ne pas avoir tourné sur cette branche (n8n lève une erreur dans ce cas).
   const LU = 'const lu = (n) => { try { return $(n).first().json; } catch { return null; } };\n';
 
   w.noeud('Note : lire avant de modifier', 'n8n-nodes-base.stickyNote', 1, [-400, -300], {
-    content: '## Agent 4 : compte rendu et mise à jour du CRM\nGénéré par `crm/scripts/agents/construire-workflows.mjs` depuis `livrables/n8n/agent-compte-rendu/compte-rendu.js`.\n**Ne modifie pas le code ici** : modifie le .js, relance le script, réimporte.\n\nEn haut : le formulaire du commercial (production). Au milieu : le rappel des deals qui dorment. En bas : l\'entrée « test » du studio, qui n\'envoie rien et n\'écrit rien.\n\nCredentials : Supabase Naboo (API), Gemini (Header Auth), Slack Naboo, Gmail Naboo, Secret du studio (Header Auth).',
+    content: '## Agent 4 : compte rendu et mise à jour du CRM\nGénéré par `agents/scripts/construire-workflows.mjs` depuis `agents/compte-rendu/compte-rendu.js`.\n**Ne modifie pas le code ici** : modifie le .js, relance le script, réimporte.\n\nEn haut : le formulaire du commercial (production). Au milieu : le rappel des deals qui dorment. En bas : l\'entrée « test » du studio, qui n\'envoie rien et n\'écrit rien.\n\nCredentials : Supabase Naboo (API), Gemini (Header Auth), Slack Naboo, Gmail Naboo, Secret du studio (Header Auth).',
     height: 320, width: 440,
   });
 
@@ -262,6 +262,6 @@ return { json: { etapes,
     connections: w.connections,
     settings: { executionOrder: 'v1', timezone: 'Europe/Paris', saveDataSuccessExecution: 'all', saveManualExecutions: true },
     pinData: {},
-    meta: { genere_par: 'crm/scripts/agents/construire-workflows.mjs', source: 'livrables/n8n/agent-compte-rendu/compte-rendu.js' },
+    meta: { genere_par: 'agents/scripts/construire-workflows.mjs', source: 'agents/compte-rendu/compte-rendu.js' },
   };
 }

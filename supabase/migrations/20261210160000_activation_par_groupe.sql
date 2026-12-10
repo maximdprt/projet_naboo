@@ -1,5 +1,5 @@
 -- Agent 1 relié au CRM : la capture et la LTV de chaque groupe sous contrat, pour la fiche compte.
--- Même calcul que v_kpi_activation_des_contrats (livrables/agents/agent-1-activation-contrats.md, partie 2), groupe par groupe.
+-- Même calcul que v_kpi_activation_des_contrats (agents/agent-1-activation-contrats.md, partie 2), groupe par groupe.
 -- Le front ne calcule rien : il lit cette vue, filtrée sur groupe_id.
 create or replace view v_activation_par_groupe with (security_invoker = true) as
 with groupes as (select c.id as company_id, coalesce(c.filiale, c.id) as groupe_id from companies c),

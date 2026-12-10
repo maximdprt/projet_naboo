@@ -1,7 +1,7 @@
 # Prompt de l'agent 3 : réclamations 24 heures sur 24 (brief 8, agent ops)
 
 - **Moteur** : Gemini (`gemini-flash-latest`), dans le nœud n8n « Comprendre et répondre (Gemini) ». Mistral reste possible avec le même prompt.
-- **Workflow** : `.claude/skills/naboo/assets/n8n-reclamations-24-7.json` (à importer dans n8n). Base : `livrables/supabase/11-reclamations-24-7.sql`.
+- **Workflow** : `.claude/skills/naboo/assets/n8n-reclamations-24-7.json` (à importer dans n8n). Base : `supabase/scripts/11-reclamations-24-7.sql`.
 - **Déclencheur** : un message arrive (boîte email du support ou formulaire), à toute heure.
 - **Ce que le modèle décide** : la catégorie, le résumé, la réponse au client, l'action proposée.
 - **Ce que le modèle ne décide pas** : la gravité (urgent, important, normal), l'escalade et le oui humain. Ils sont calculés après lui, par le nœud de code « Oui humain ? »,

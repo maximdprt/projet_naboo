@@ -1,7 +1,7 @@
 # Workflow n8n : scorer et trier les leads de Naboo
 
 Ce document donne tout le contexte pour construire le workflow n8n qui score les leads. On peut le suivre seul, nœud par nœud.
-Version du 8 décembre 2026. Base Supabase déjà prête (fichier `livrables/supabase/11-scoring-par-n8n.sql`, appliqué).
+Version du 8 décembre 2026. Base Supabase déjà prête (fichier `supabase/scripts/11-scoring-par-n8n.sql`, appliqué).
 
 ## 1. Pourquoi ce workflow
 
@@ -83,7 +83,7 @@ select rang, priority, lead_score, first_name, last_name, company_name, score_re
   - reconnaître une source mal écrite et une adresse personnelle ;
   - écrire une phrase d'analyse.
 - **Il répond en sortie structurée,** avec des listes fermées tirées de `scoring_rules`. Il ne peut pas inventer une catégorie.
-- **Le code applique le barème,** toujours de la même façon. Ce code est dans `livrables/n8n/scoring-leads.js`, et 15 tests prouvent qu'il suit le README (`node --test livrables/n8n/scoring-leads.test.js`).
+- **Le code applique le barème,** toujours de la même façon. Ce code est dans `agents/scoring/scoring-leads.js`, et 15 tests prouvent qu'il suit le README (`node --test agents/scoring/scoring-leads.test.js`).
 - **Si Gemini ne répond pas** (quota, panne), le score est quand même calculé avec les correspondances exactes du barème. `score_reason` le signale.
 
 ## 8. Avant de commencer : les identifiants, rangés dans n8n et nulle part ailleurs
@@ -171,11 +171,11 @@ select category, value, points, label from scoring_rules;
 
 ### 9.6 « Préparer les leads à scorer » (Code, Run Once for All Items)
 
-Colle en haut **tout le contenu** de `livrables/n8n/scoring-leads.js` (c'est le code testé), puis ces lignes :
+Colle en haut **tout le contenu** de `agents/scoring/scoring-leads.js` (c'est le code testé), puis ces lignes :
 
 <!-- PREPARER -->
 ```js
-// [Colle ici tout le contenu de livrables/n8n/scoring-leads.js]
+// [Colle ici tout le contenu de agents/scoring/scoring-leads.js]
 
 const tousLesLeads = $('Lire les leads').all().map((i) => i.json);
 const bareme = rangerBareme($('Lire le barème').all().map((i) => i.json));
@@ -218,7 +218,7 @@ Colle de nouveau en haut tout le contenu de `scoring-leads.js`, puis :
 
 <!-- CALCULER -->
 ```js
-// [Colle ici tout le contenu de livrables/n8n/scoring-leads.js]
+// [Colle ici tout le contenu de agents/scoring/scoring-leads.js]
 
 const prep = $('Préparer les leads à scorer').item.json;          // le lead et son contexte, appariés à cette réponse
 const bareme = rangerBareme($('Lire le barème').all().map((i) => i.json));
@@ -246,7 +246,7 @@ Cette mise à jour ne vide pas la note : la remise à zéro ne se déclenche que
 
 ## 10. Tester
 
-1. **Le code**, sans n8n : `node --test livrables/n8n/scoring-leads.test.js`. 15 tests, tous doivent passer.
+1. **Le code**, sans n8n : `node --test agents/scoring/scoring-leads.test.js`. 15 tests, tous doivent passer.
 2. **Trois leads à la main**, avec le webhook ou un insert dans Supabase. Résultats attendus :
 
 | Lead | Résultat attendu |
@@ -274,7 +274,7 @@ Ordre de grandeur attendu (calculé avec le même barème avant le passage à n8
 - **Ne demande jamais à Gemini de calculer le score.** Il classe ; le code compte. C'est ce qui rend chaque note explicable point par point.
 - **Le barème vit à deux endroits liés :** la table `scoring_rules` (postes, sources, secteurs) et `scoring-leads.js` (taille, indice, multinational, pays, fraîcheur, comité, engagement, seuil, plafond). Si un point change, change aussi le README et `scoring-leads.test.js`.
 - **Les dates :** `created_at` arrive en texte ISO depuis Postgres ; le code s'en charge.
-- **Aucune clé dans le dépôt.** Si tu exportes le workflow en JSON pour le mettre dans `livrables/n8n/`, vérifie qu'il ne contient que les noms des credentials, pas leurs valeurs.
+- **Aucune clé dans le dépôt.** Si tu exportes le workflow en JSON pour le mettre dans `agents/`, vérifie qu'il ne contient que les noms des credentials, pas leurs valeurs.
 
 ## 12. Fait quand
 
@@ -284,4 +284,4 @@ Ordre de grandeur attendu (calculé avec le même barème avant le passage à n8
 - [ ] `v_leads_tries` montre les P1 en tête, puis les P2, P3 et P4, chaque groupe par note décroissante.
 - [ ] Un lead envoyé au webhook est créé, scoré et classé en moins d'une minute.
 - [ ] Le passage du quart d'heure et le passage quotidien tournent, sans erreur de quota.
-- [ ] Le workflow exporté est rangé dans le dossier `livrables/n8n/`, sous le nom « workflow-scoring-leads.json », sans aucune clé.
+- [ ] Le workflow exporté est rangé dans le dossier `agents/`, sous le nom « workflow-scoring-leads.json », sans aucune clé.

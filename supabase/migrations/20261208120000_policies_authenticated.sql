@@ -1,4 +1,4 @@
--- REMPLACÉE par livrables/supabase/06 et 07 (déjà appliqués). Ne pas rejouer.
+-- REMPLACÉE par supabase/scripts/06 et 07 (déjà appliqués). Ne pas rejouer.
 -- Policies : lecture, création et modification réservées au rôle authenticated.
 -- Pas de delete, pas d'accès anon. Les vues (security_invoker) suivent ces règles.
 -- (select auth.uid()) is not null : vrai pour toute session connectée, évalué une fois par requête.

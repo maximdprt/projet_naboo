@@ -1,9 +1,9 @@
 // Génère les migrations de seed du studio des agents à partir des fichiers sources, pour qu'il n'y ait qu'une source :
-//   - les 4 agents (fiche d'une page et KPIs, copiés de livrables/agents/fiches-une-page.md et des fiches complètes) ;
-//   - la version 1 de l'agent 1 : CONFIG_PAR_DEFAUT de livrables/n8n/agent-activation/activation-contrats.js ;
-//   - les 10 cas de l'agent 1 : livrables/n8n/agent-activation/cas-de-test.json ;
-//   - la version 1 et les 10 cas de l'agent 4 : livrables/n8n/agent-compte-rendu/ (fichier séparé, s'il existe).
-// Lancer depuis crm/ : node scripts/agents/generer-seed.mjs   (option --verifier : échoue si les fichiers ne sont pas à jour)
+//   - les 4 agents (fiche d'une page et KPIs, copiés de agents/fiches-une-page.md et des fiches complètes) ;
+//   - la version 1 de l'agent 1 : CONFIG_PAR_DEFAUT de agents/activation/activation-contrats.js ;
+//   - les 10 cas de l'agent 1 : agents/activation/cas-de-test.json ;
+//   - la version 1 et les 10 cas de l'agent 4 : agents/compte-rendu/ (fichier séparé, s'il existe).
+// Lancer depuis la racine du dépôt : node agents/scripts/generer-seed.mjs   (option --verifier : échoue si les fichiers ne sont pas à jour)
 
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,12 +12,12 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ICI = dirname(fileURLToPath(import.meta.url));
-export const RACINE = join(ICI, '..', '..', '..');
-const MIGRATIONS = join(RACINE, 'crm', 'supabase', 'migrations');
+export const RACINE = join(ICI, '..', '..');
+const MIGRATIONS = join(RACINE, 'supabase', 'migrations');
 export const FICHIER_SEED_AGENTS = join(MIGRATIONS, '20261209140300_seed_agents.sql');
 export const FICHIER_SEED_COMPTE_RENDU = join(MIGRATIONS, '20261209150000_seed_agent_compte_rendu.sql');
-export const DOSSIER_ACTIVATION = join(RACINE, 'livrables', 'n8n', 'agent-activation');
-export const DOSSIER_COMPTE_RENDU = join(RACINE, 'livrables', 'n8n', 'agent-compte-rendu');
+export const DOSSIER_ACTIVATION = join(RACINE, 'agents', 'activation');
+export const DOSSIER_COMPTE_RENDU = join(RACINE, 'agents', 'compte-rendu');
 export const OWNER = 'mduprat@eugeniaschool.com';
 const NOTE_V1 = 'Version initiale, reprise des fiches du 9 décembre';
 
@@ -25,7 +25,7 @@ const lit = (v) => (v === null || v === undefined ? 'null' : `'${String(v).repla
 const json = (v) => `${lit(JSON.stringify(v))}::jsonb`;
 const tableau = (liste) => `array[${liste.map(lit).join(', ')}]::text[]`;
 
-// La fiche d'une page de chaque agent (livrables/agents/fiches-une-page.md), et ses trois KPIs (fiches complètes, partie 2).
+// La fiche d'une page de chaque agent (agents/fiches-une-page.md), et ses trois KPIs (fiches complètes, partie 2).
 export const AGENTS = [
   {
     slug: 'activation-des-contrats', nom: 'Activation des contrats', nom_journal: 'activation des contrats', famille: 'business', owner_email: OWNER,
@@ -138,9 +138,9 @@ export function sqlSeedAgents() {
     lit(a.probleme), lit(a.metrique), lit(a.donnees_crm), lit(a.donnees_externes), lit(a.preuve_3_4_mois),
     tableau(a.beneficiaires), lit(a.ou_on_le_voit), json(a.kpis)].join(', ')})`);
   return [
-    '-- Studio des agents : seed. FICHIER GÉNÉRÉ par crm/scripts/agents/generer-seed.mjs : ne pas modifier à la main.',
+    '-- Studio des agents : seed. FICHIER GÉNÉRÉ par agents/scripts/generer-seed.mjs : ne pas modifier à la main.',
     '-- Les 4 agents (fiche d\'une page et KPIs), la version 1 de l\'agent 1 en brouillon (copie exacte de CONFIG_PAR_DEFAUT',
-    '-- de livrables/n8n/agent-activation/activation-contrats.js) et ses 10 cas de test (cas-de-test.json). Critiques : 3, 7 et 10.',
+    '-- de agents/activation/activation-contrats.js) et ses 10 cas de test (cas-de-test.json). Critiques : 3, 7 et 10.',
     '-- La version 1 n\'est pas publiée ici : elle le sera depuis le studio, après un passage des tests.',
     '',
     'insert into agents (slug, nom, nom_journal, famille, statut, owner_email, probleme, metrique, donnees_crm, donnees_externes, preuve_3_4_mois, beneficiaires, ou_on_le_voit, kpis) values',
@@ -155,9 +155,9 @@ export function sqlSeedCompteRendu() {
   const cr = chargerCompteRendu();
   if (!cr) return null;
   return [
-    '-- Studio des agents : seed de l\'agent 4. FICHIER GÉNÉRÉ par crm/scripts/agents/generer-seed.mjs : ne pas modifier à la main.',
-    '-- La version 1 en brouillon (copie exacte de CONFIG_PAR_DEFAUT de livrables/n8n/agent-compte-rendu/compte-rendu.js :',
-    '-- prompt système et schéma de la partie 5 de livrables/agents/agent-4-compte-rendu.md) et ses 10 cas de test. Critiques : 4, 9 et 10.',
+    '-- Studio des agents : seed de l\'agent 4. FICHIER GÉNÉRÉ par agents/scripts/generer-seed.mjs : ne pas modifier à la main.',
+    '-- La version 1 en brouillon (copie exacte de CONFIG_PAR_DEFAUT de agents/compte-rendu/compte-rendu.js :',
+    '-- prompt système et schéma de la partie 5 de agents/agent-4-compte-rendu.md) et ses 10 cas de test. Critiques : 4, 9 et 10.',
     '',
     insertVersion('compte-rendu', cr.C.CONFIG_PAR_DEFAUT),
     insertCas('compte-rendu', cr.cas, (c) => c.entree),
@@ -171,7 +171,7 @@ export function jsonFront() {
   const c1 = cas.find((c) => c.cas === 1);
   const fiche = A.calculerFiche(c1.ligne, new Date(c1.maintenant + 'T12:00:00Z'));
   const sortie = {
-    _: 'FICHIER GÉNÉRÉ par crm/scripts/agents/generer-seed.mjs depuis le code des agents : ne pas modifier à la main.',
+    _: 'FICHIER GÉNÉRÉ par agents/scripts/generer-seed.mjs depuis le code des agents : ne pas modifier à la main.',
     'activation-des-contrats': {
       schema: A.SCHEMA_SORTIE,
       exemple: { titre: 'La fiche du groupe du cas 1, calculée par calculerFiche()', donnees: fiche, message: A.requeteGemini(fiche).contents[0].parts[0].text },

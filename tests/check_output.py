@@ -3,7 +3,7 @@
 
   1. Lance chaque demande de tests/cases.json avec Claude, avec le skill naboo.
   2. Colle chaque réponse dans tests/sorties/<id>.md.
-  3. python3 tools/check_output.py            (ou : python3 tools/check_output.py tests/sorties/pitch-2-minutes.md)
+  3. python3 tests/check_output.py            (ou : python3 tests/check_output.py tests/sorties/pitch-2-minutes.md)
 
 Règles communes à toutes les réponses : pas d'abréviation de montant (« M€ », « k€ », « Md »), pas de « ≈ ».
 Règles propres à chaque cas : les mots ou chiffres attendus, et ceux qui ne doivent pas apparaître.

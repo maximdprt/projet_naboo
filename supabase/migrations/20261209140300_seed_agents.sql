@@ -1,6 +1,6 @@
--- Studio des agents : seed. FICHIER GÉNÉRÉ par crm/scripts/agents/generer-seed.mjs : ne pas modifier à la main.
+-- Studio des agents : seed. FICHIER GÉNÉRÉ par agents/scripts/generer-seed.mjs : ne pas modifier à la main.
 -- Les 4 agents (fiche d'une page et KPIs), la version 1 de l'agent 1 en brouillon (copie exacte de CONFIG_PAR_DEFAUT
--- de livrables/n8n/agent-activation/activation-contrats.js) et ses 10 cas de test (cas-de-test.json). Critiques : 3, 7 et 10.
+-- de agents/activation/activation-contrats.js) et ses 10 cas de test (cas-de-test.json). Critiques : 3, 7 et 10.
 -- La version 1 n'est pas publiée ici : elle le sera depuis le studio, après un passage des tests.
 
 insert into agents (slug, nom, nom_journal, famille, statut, owner_email, probleme, metrique, donnees_crm, donnees_externes, preuve_3_4_mois, beneficiaires, ou_on_le_voit, kpis) values

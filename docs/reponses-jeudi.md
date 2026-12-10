@@ -6,7 +6,7 @@ Rempli le jeudi 10 décembre 2026 avec les vrais résultats, mesurés le jour m�
 
 L'agent 2 (conquête, l'agent revenue du cours) n'est pas encore poussé dans le repo. On répond avec notre autre agent business,
 l'agent 1 (activation des contrats), qui sert le même but : faire rentrer du chiffre d'affaires dans les comptes signés.
-Le détail de chaque passage : `livrables/prompts/agent-activation-v1.md` et la table `agent_test_runs`.
+Le détail de chaque passage : `agents/prompts/agent-activation-v1.md` et la table `agent_test_runs`.
 
 | | Réponse |
 |---|---|
@@ -17,7 +17,7 @@ Le détail de chaque passage : `livrables/prompts/agent-activation-v1.md` et la 
 
 Même méthode pour l'agent 4 (compte rendu) : 6 sur 10, puis **9 sur 10**, cas critiques compris ; version 1 publiée.
 Le cas 1 reste en échec : les notes disent « Call Danone », le modèle répond « appel », le test attend « réunion ».
-L'attente est discutable, mais on ne la change pas pour passer le test : le groupe tranche (`livrables/prompts/agent-compte-rendu-v1.md`).
+L'attente est discutable, mais on ne la change pas pour passer le test : le groupe tranche (`agents/prompts/agent-compte-rendu-v1.md`).
 
 ## 2. L'agent ops : quelles actions demandent un oui humain, et où est-ce écrit ?
 

@@ -1,4 +1,4 @@
-// Tests du code de l'agent 1 (activation des contrats). Lancer : node --test livrables/n8n/agent-activation/activation-contrats.test.js
+// Tests du code de l'agent 1 (activation des contrats). Lancer : node --test agents/activation/activation-contrats.test.js
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const A = require('./activation-contrats.js');

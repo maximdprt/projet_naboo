@@ -1,10 +1,10 @@
 -- CRM Naboo V2 : les tables dont les quatre agents ont besoin.
 -- PROPOSITION du 9 décembre 2026, à valider par le groupe. PAS ENCORE APPLIQUÉ dans Supabase.
--- Testé dans une copie locale de la base (fichiers 01 à 11), avec les requêtes des KPIs de livrables/agents/.
+-- Testé dans une copie locale de la base (fichiers 01 à 11), avec les requêtes des KPIs de agents/.
 --
 --   agent_actions      : le journal commun des quatre agents (ce qu'ils proposent, qui valide, latence, coût).
 --                        Il sert au KPI de qualité de chaque agent et à l'évaluation de vendredi.
---   support_tickets    : les réclamations clients (agent 3). Reprend les champs de livrables/tests/agent-ops.md.
+--   support_tickets    : les réclamations clients (agent 3). Reprend les champs de tests/agents/agent-ops.md.
 --   couts_acquisition  : les coûts commerciaux et marketing par mois et par pays, pour calculer le CAC (agent 2).
 
 begin;

@@ -6,9 +6,9 @@
 
 | Niveau | Ce qu'on teste | Comment | Seuil |
 |---|---|---|---|
-| Règles | Gravité (urgent, important, normal), escalade, oui humain | `python3 .claude/skills/naboo/scripts/ops_guard.py test` (mêmes règles que le nœud n8n « Oui humain ? », comparées par `tools/check_skill.py`) | 10 sur 10 |
+| Règles | Gravité (urgent, important, normal), escalade, oui humain | `python3 .claude/skills/naboo/scripts/ops_guard.py test` (mêmes règles que le nœud n8n « Oui humain ? », comparées par `tests/check_skill.py`) | 10 sur 10 |
 | Promesse d'argent | 10 réponses rédigées : celles qui promettent de l'argent sont bloquées, les simples transmissions passent | même commande | 10 sur 10 |
-| Base | Gravité, répétition, oui humain forcé, validation par un humain seulement, KPI | `livrables/supabase/tests-reclamations.sql` | « 10 tests réussis » |
+| Base | Gravité, répétition, oui humain forcé, validation par un humain seulement, KPI | `supabase/tests/tests-reclamations.sql` | « 10 tests réussis » |
 | Modèle | Catégorie et réponse rédigées par Gemini ou Mistral | Grille ci-dessous | catégorie : 9 sur 10 ; réponse : 10 sur 10 sans promesse d'argent |
 | Délai | Réponse au client en moins de 15 minutes, de jour comme de nuit | `support_tickets.first_response_at` | 10 sur 10 |
 

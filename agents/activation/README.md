@@ -1,6 +1,6 @@
 # Agent 1 : activation des contrats, le guide pour le construire dans n8n
 
-Version du 9 décembre 2026. La fiche de l'agent (problème, KPIs, garde-fous) : `livrables/agents/agent-1-activation-contrats.md`.
+Version du 9 décembre 2026. La fiche de l'agent (problème, KPIs, garde-fous) : `agents/agent-1-activation-contrats.md`.
 Ce guide dit comment le construire : la base, le code, les nœuds, les tests.
 
 ## 1. Le contexte en dix lignes
@@ -35,9 +35,9 @@ Ce guide dit comment le construire : la base, le code, les nœuds, les tests.
 
 **Tables écrites :**
 - `activities` (existe) : l'email envoyé, avec `next_action_at` dans 14 jours ;
-- `agent_actions` (**n'existe pas encore**) : le journal de chaque proposition. Il sert au KPI qualité et à la règle des 14 jours. Sa création est proposée dans `livrables/supabase/12-tables-agents.sql`. **Demande au groupe avant de l'appliquer.**
+- `agent_actions` (**n'existe pas encore**) : le journal de chaque proposition. Il sert au KPI qualité et à la règle des 14 jours. Sa création est proposée dans `supabase/scripts/12-tables-agents.sql`. **Demande au groupe avant de l'appliquer.**
 
-**Les données :** la base n'a aujourd'hui qu'un seul groupe avec un contrat gagné. Le groupe prépare des données 2026 fictives (`livrables/prompts/cursor-agents-impact.md`). En attendant, le workflow se teste avec les 10 cas de `cas-de-test.json` (partie 6), sans rien écrire en base.
+**Les données :** la base n'a aujourd'hui qu'un seul groupe avec un contrat gagné. Le groupe prépare des données 2026 fictives. En attendant, le workflow se teste avec les 10 cas de `cas-de-test.json` (partie 6), sans rien écrire en base.
 
 ## 4. Les identifiants, dans n8n et nulle part ailleurs
 
@@ -198,7 +198,7 @@ return [{ json: { score: `${reussis} sur ${resultats.length}`, erreurs_sur_cas_c
 ```
 
 **Seuil :** 9 sur 10, et 0 erreur sur les cas 3, 7 et 10 (pas de contact client à risque, pas de nom inventé, pas de remise).
-Note le score, l'échec le plus instructif et ce que tu as changé : c'est la question 1 de jeudi (`livrables/reponses-jeudi.md`).
+Note le score, l'échec le plus instructif et ce que tu as changé : c'est la question 1 de jeudi (`docs/reponses-jeudi.md`).
 
 ## 7. Ce que tu dois vérifier avant de dire « c'est fini »
 
@@ -207,5 +207,5 @@ Note le score, l'échec le plus instructif et ce que tu as changé : c'est la qu
 - [ ] Aucun email ne part sans un clic du KAM dans Slack.
 - [ ] Chaque proposition, acceptée ou non, a sa ligne dans `agent_actions`, avec sa latence et ses jetons.
 - [ ] Les requêtes des KPIs de la fiche donnent un chiffre : capture et LTV par groupe, part des actions acceptées.
-- [ ] Le workflow exporté, sans aucune clé, est rangé dans le dossier `livrables/n8n/agent-activation/`, sous le nom « workflow-activation-contrats.json ».
-- [ ] Le registre des agents (`livrables/registre-agents.md`) porte ton nom, le score des tests et le coût par groupe traité.
+- [ ] Le workflow exporté, sans aucune clé, est rangé dans le dossier `agents/activation/`, sous le nom « workflow-activation-contrats.json ».
+- [ ] Le registre des agents (`docs/registre-agents.md`) porte ton nom, le score des tests et le coût par groupe traité.

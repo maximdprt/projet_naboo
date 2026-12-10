@@ -2,6 +2,13 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (20 h) : rangement du dépôt (Maxim Duprat, avec Claude)
+
+- Nouveaux dossiers : `crm/` (front-end seul), `supabase/` (migrations, scripts 01 à 13, requêtes des agents, tests SQL, import des leads), `agents/` (fiches, code testé, prompts, workflows n8n, scripts de génération), `tests/` (contrôles du repo et jeux de test écrits), `docs/` (livrables écrits de vendredi). `livrables/` et `tools/` disparaissent. `schema.sql` reste à la racine.
+- Supprimés : les prompts Cursor déjà utilisés (`cursor-*.md`), `noeuds-supabase.md` de la racine et `prompt-workflow.md`.
+- `tests/check_skill.py` : contrôle des liens sur les nouveaux dossiers ; la recherche de clés API ne lit plus que les fichiers du dépôt (ni `node_modules`, ni `.env.local`).
+- Aucun chiffre ni hypothèse modifié.
+
 ## 10 décembre 2026 (19 h 15) : README recentré, César responsable de l'agent 4 (Maxim Duprat, avec Claude)
 
 - `README.md` : dans l'ordre, nos rôles, le contexte du projet, le scoring des leads, les quatre agents ; puis la partie pour lancer le projet. Retiré : la liste des attendus du cours et ce qui reste à faire.

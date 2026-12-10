@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dessine un workflow n8n exporté (fichier .json) en image SVG, avec la même disposition que dans n8n.
 
-  python3 tools/dessiner_workflow.py crm/n8n/agent-compte-rendu.json docs/workflows/agent-4-compte-rendu.svg
+  python3 agents/scripts/dessiner_workflow.py agents/workflows/agent-compte-rendu.json agents/workflows/agent-4-compte-rendu.svg
 
 Chaque nœud est coloré selon son rôle : déclencheur, base Supabase, code (calcul et vérification),
 modèle Gemini, condition, humain (Slack), email (Gmail). Chaque déclencheur a sa bande (production, rappel, test du studio).
@@ -155,7 +155,7 @@ def dessiner(chemin_json, chemin_svg, titre=None, bandes=None):
 
     # Titre et légende
     entete = [f'<text x="{marge}" y="44" class="titre">{html.escape(titre or w.get("name", ""))}</text>',
-              f'<text x="{marge}" y="68" class="sous">Dessiné depuis l\'export n8n ({html.escape(chemin_json)}) par tools/dessiner_workflow.py</text>']
+              f'<text x="{marge}" y="68" class="sous">Dessiné depuis l\'export n8n ({html.escape(chemin_json)}) par agents/scripts/dessiner_workflow.py</text>']
     lx = marge
     for cle in ["declencheur", "base", "code", "modele", "condition", "humain", "email"]:
         nom, couleur = ROLES[cle]

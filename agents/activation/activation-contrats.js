@@ -1,5 +1,5 @@
 // Agent 1 : activation des contrats. Le code des nœuds n8n « Calculer la fiche du groupe », « Décider et rédiger » (préparation de la requête)
-// et « Vérifier la sortie ». Fiche de l'agent : livrables/agents/agent-1-activation-contrats.md.
+// et « Vérifier la sortie ». Fiche de l'agent : agents/agent-1-activation-contrats.md.
 //
 // Principe : le code calcule (capture, statut, pays inactifs, équipes dormantes), Gemini choisit l'action et rédige, le code vérifie.
 // Aucun chiffre ne vient du modèle. Si tu changes une règle ici, change-la aussi dans la fiche de l'agent et dans les tests.
@@ -124,7 +124,7 @@ function extraitPlaybook(fiche, config) {
   return parties.join('\n');
 }
 
-// Le prompt système : identique à la partie 5 de livrables/agents/agent-1-activation-contrats.md.
+// Le prompt système : identique à la partie 5 de agents/agent-1-activation-contrats.md.
 const PROMPT_SYSTEME = `<role>
 Tu es l'agent « activation des contrats » de Naboo, la plateforme qui organise les séminaires et les événements des grands groupes,
 avec un seul interlocuteur et une seule facture. Tu aides les key account managers (KAM) à faire réserver les groupes qui ont déjà signé.
