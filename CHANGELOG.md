@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (19 h 30) : README aligné sur l'agent 2 de Corentin (Maxim Duprat, avec Claude)
+
+- `README.md` : tableau des agents (métriques, tests, état) et section de l'agent 2 repris du workflow construit (`agents/workflows/agent-2-conquete-Naboo.json`) : moteur Claude, rotation des cibles, canal `#conquete`, et ce qui n'est pas encore construit ou reste à corriger.
+- `docs/reponses-jeudi.md` : l'agent 2 est dans le repo, sans résultats sur ses 10 cas.
+
 ## 10 décembre 2026 (soir) : le workflow de l'agent 2 dans le dépôt (Corentin, avec Claude)
 
 - `agents/workflows/agent-2-conquete-Naboo.json` : le workflow construit dans n8n. Veille quotidienne par Google News et Claude, réponse aux leads entrants toutes les 10 minutes.
