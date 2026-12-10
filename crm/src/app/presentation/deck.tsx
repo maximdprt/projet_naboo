@@ -60,7 +60,7 @@ export function Deck() {
 
   const slide = SLIDES[i];
   // La capture du workflow de la slide, affichée en grand avec Z.
-  const capture = slide.agent?.workflow ?? (slide.type === "scoring" ? "/pitch/scoring.jpg" : null);
+  const capture = slide.agent?.workflow ?? (slide.type === "scoring" ? "/presentation/scoring.jpg" : null);
 
   return (
     <>
@@ -235,7 +235,7 @@ function SlideScoring() {
         <h1 className="titre" style={{ fontSize: 58, marginTop: 6 }}>Chaque lead noté automatiquement</h1>
       </header>
       <div style={{ flex: "1 1 auto", minHeight: 0 }}>
-        <Capture src="/pitch/scoring.jpg" alt="Workflow n8n du scoring des leads" />
+        <Capture src="/presentation/scoring.jpg" alt="Workflow n8n du scoring des leads" />
       </div>
       <div className="grid" style={{ gridTemplateColumns: "1fr 1fr 470px", gap: 36 }}>
         {barres.map((b) => (

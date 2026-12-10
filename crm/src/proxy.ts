@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PAGES_PUBLIQUES = ["/connexion", "/auth/callback", "/pitch"];
+const PAGES_PUBLIQUES = ["/connexion", "/auth/callback", "/presentation"];
 
 /** Rafraîchit la session Supabase et exige une session sur toute page sauf /connexion. */
 export async function proxy(request: NextRequest) {

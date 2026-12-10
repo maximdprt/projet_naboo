@@ -10,8 +10,8 @@ const archivo = localFont({
 });
 const hanken = localFont({ src: "./polices/hanken-grotesk-variable.woff2", weight: "100 900", variable: "--police-texte" });
 
-export const metadata = { title: "Pitch | Projet Naboo" };
+export const metadata = { title: "Présentation | Projet Naboo" };
 
-export default function LayoutPitch({ children }: { children: React.ReactNode }) {
+export default function LayoutPresentation({ children }: { children: React.ReactNode }) {
   return <div className={`${archivo.variable} ${hanken.variable}`}>{children}</div>;
 }

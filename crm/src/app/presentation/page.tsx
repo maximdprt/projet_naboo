@@ -1,5 +1,5 @@
 import { Deck } from "./deck";
 
-export default function PagePitch() {
+export default function PagePresentation() {
   return <Deck />;
 }
