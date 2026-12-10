@@ -169,79 +169,38 @@ function Rendu({ slide, n, total }: { slide: Slide; n: number; total: number }) 
 }
 
 function SlideIntro() {
-  const equipe = [
-    ["Maxim Duprat", "le CRM, l'agent 1"],
-    ["Corentin", "l'agent 2"],
-    ["Alexandre Mc Namara", "l'agent 3"],
-    ["César", "l'agent 4"],
+  const chiffres = [
+    { valeur: "15 %", libelle: "de commission", couleur: "var(--pin)" },
+    { valeur: "17 → 170", libelle: "millions d'euros, de 2025 à 2027", couleur: "var(--ambre)" },
+    { valeur: "405", libelle: "grands groupes à signer", couleur: "var(--pin)" },
   ];
-  const fuites = [
-    ["Agent 2", "Les leads attendent une réponse"],
-    ["Agent 1", "Les contrats signés ne deviennent pas des réservations"],
-    ["Agent 3", "Une réclamation la nuit met le renouvellement en danger"],
-    ["Agent 4", "Le CRM n'est pas rempli, les relances sont oubliées"],
-  ];
-  const construit = ["Un CRM dans Supabase, avec une interface Next.js", "Un scoring des leads automatique dans n8n", "Quatre agents IA dans n8n, avec Gemini ou Claude"];
-  const colonne = { borderTop: "4px solid var(--pin)", paddingTop: 14 } as const;
+  const fuites = ["Contrats qui dorment", "Leads en attente", "Réclamations de nuit", "CRM vide"];
   return (
-    <div className="flex h-full flex-col" style={{ paddingBottom: 80 }}>
-      <header className="flex items-start justify-between gap-10">
+    <div className="flex h-full flex-col" style={{ paddingBottom: 84 }}>
+      <header className="flex items-end justify-between gap-10">
         <div>
-          <h1 className="titre" style={{ fontSize: 64 }}>Projet Naboo</h1>
-          <p className="titre" style={{ fontSize: 30, fontWeight: 700, color: "var(--pin)", marginTop: 6 }}>Un CRM et des agents IA pour la croissance</p>
+          <h1 className="titre" style={{ fontSize: 88 }}>Projet Naboo</h1>
+          <p className="titre" style={{ fontSize: 34, fontWeight: 700, color: "var(--pin)", marginTop: 8 }}>Un CRM et des agents IA pour la croissance</p>
         </div>
-        <ul className="grid" style={{ gridTemplateColumns: "1fr 1fr", columnGap: 36, rowGap: 8, marginTop: 6 }}>
-          {equipe.map(([nom, role]) => (
-            <li key={nom} style={{ fontSize: 17 }}>
-              <strong>{nom}</strong> <span className="secondaire">: {role}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="secondaire" style={{ fontSize: 20, fontWeight: 600, paddingBottom: 6 }}>Maxim, Corentin, Alexandre, César</p>
       </header>
 
-      <div className="flex flex-1 items-center">
-      <div className="grid w-full" style={{ gridTemplateColumns: "1fr 1.15fr 1fr", gap: 48 }}>
-        <div style={colonne}>
-          <p style={{ fontSize: 20, fontWeight: 700, color: "var(--pin)" }}>Naboo</p>
-          <p style={{ fontSize: 26, fontWeight: 600, marginTop: 10, lineHeight: 1.3 }}>Les séminaires des grands groupes{"\u00a0"}: un seul interlocuteur, une seule facture</p>
-          <p className="chiffre" style={{ fontSize: 84, marginTop: 18 }}>15 %</p>
-          <p className="secondaire" style={{ fontSize: 19, marginTop: 8 }}>de commission : 10 % prestataire, 5 % client (notre hypothèse)</p>
-        </div>
-        <div style={{ ...colonne, borderTopColor: "var(--ambre)" }}>
-          <p style={{ fontSize: 20, fontWeight: 700, color: "var(--ambre-texte)" }}>Notre pari</p>
-          <p className="chiffre" style={{ fontSize: 84, marginTop: 10 }}>17 → 170</p>
-          <p style={{ fontSize: 22, fontWeight: 600, marginTop: 8 }}>millions d&apos;euros de chiffre d&apos;affaires, de 2025 à{"\u00a0"}2027</p>
-          <p className="secondaire" style={{ fontSize: 20, marginTop: 16, lineHeight: 1.35 }}>
-            Signer des contrats multinationaux avec les <strong style={{ color: "var(--encre)" }}>405 grands groupes</strong> du CAC 40 et du S&amp;P 500, puis faire réserver chaque pays et chaque équipe
-          </p>
-        </div>
-        <div style={colonne}>
-          <p style={{ fontSize: 20, fontWeight: 700, color: "var(--pin)" }}>Ce qu&apos;on a construit</p>
-          <ul style={{ marginTop: 8 }}>
-            {construit.map((t) => (
-              <li key={t} className="flex gap-2" style={{ fontSize: 23, fontWeight: 600, lineHeight: 1.3, marginTop: 16 }}>
-                <span aria-hidden style={{ color: "var(--pin)" }}>✓</span>
-                {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      <div className="grid flex-1 content-center" style={{ gridTemplateColumns: "repeat(3, 1fr)", gap: 56 }}>
+        {chiffres.map((c) => (
+          <div key={c.valeur} style={{ borderTop: `5px solid ${c.couleur}`, paddingTop: 18 }}>
+            <p className="chiffre" style={{ fontSize: 96, whiteSpace: "nowrap" }}>{c.valeur}</p>
+            <p style={{ fontSize: 26, fontWeight: 600, marginTop: 12 }}>{c.libelle}</p>
+          </div>
+        ))}
       </div>
 
-      <div>
-        <p style={{ fontSize: 17, fontWeight: 700 }}>
-          Notre métrique : <span style={{ color: "var(--ambre-texte)" }}>la croissance du chiffre d&apos;affaires</span>. <span style={{ color: "var(--fuite)" }}>Elle fuit à quatre endroits :</span>
-        </p>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 14, marginTop: 10 }}>
-          {fuites.map(([agent, texte]) => (
-            <div key={agent} style={{ background: "#f6e2df", borderLeft: "5px solid var(--fuite)", borderRadius: 10, padding: "12px 16px" }}>
-              <p style={{ fontSize: 15, fontWeight: 800, color: "var(--fuite)" }}>{agent}</p>
-              <p style={{ fontSize: 17, fontWeight: 600, marginTop: 4, lineHeight: 1.25 }}>{texte}</p>
-            </div>
-          ))}
-        </div>
-        <p className="secondaire" style={{ fontSize: 13, marginTop: 12 }}>Chiffres de Naboo : sources publiques datées ou nos hypothèses. Données du CRM fictives.</p>
+      <div className="grid" style={{ gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
+        {fuites.map((f, k) => (
+          <div key={f} className="flex items-center gap-4" style={{ background: "#f6e2df", borderLeft: "6px solid var(--fuite)", borderRadius: 12, padding: "16px 20px" }}>
+            <span className="titre" style={{ fontSize: 22, color: "var(--fuite)", whiteSpace: "nowrap" }}>Agent {k + 1}</span>
+            <span style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>{f}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

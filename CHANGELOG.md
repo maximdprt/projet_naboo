@@ -2,6 +2,10 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (23 h 20) : slide d'introduction réduite aux chiffres clés (Maxim Duprat, avec Claude)
+
+- `crm/src/app/pitch/` : la slide 1 ne garde que le titre, l'équipe, trois chiffres clés (15 %, de 17 à 170 millions d'euros, 405 groupes) et les quatre fuites, une par agent. Le détail reste dans le script (touche N).
+
 ## 10 décembre 2026 (23 h 10) : slide d'introduction reprise du README (Maxim Duprat, avec Claude)
 
 - `crm/src/app/pitch/` : la slide 1 suit le début du README : titre, équipe, Naboo et ses 15 %, le pari de 17 à 170 millions d'euros avec les 405 groupes, ce qu'on a construit, la métrique et ses quatre fuites, une par agent. Script de la slide aligné.
