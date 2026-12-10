@@ -1,6 +1,6 @@
 # Agent 3 : réclamations client 24 heures sur 24
 
-Agent support (opérations). Responsable : [nom]. Version du 9 décembre 2026, à discuter en groupe.
+Agent support (opérations). Responsable : Alexandre Mc Namara. Version du 9 décembre 2026, à discuter en groupe.
 C'est l'agent ops demandé par le cours cet après-midi, et la question du CEO pour jeudi : « Un client se plaint à 2 heures du matin. »
 Il reprend et complète `livrables/prompts/agent-ops.md` et les règles de `.claude/skills/naboo/scripts/ops_guard.py`.
 

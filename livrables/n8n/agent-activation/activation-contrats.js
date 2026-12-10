@@ -246,6 +246,12 @@ function nombresAutorises(fiche) {
     autorises.add(String(Number(m[0])));
     autorises.add(String(Math.round(Number(m[0]))));
   }
+  // Le nombre d'éléments d'une liste de la fiche (« 4 pays sans événement », « 2 contacts ») est un fait de la fiche, pas un calcul.
+  const compter = (v) => {
+    if (Array.isArray(v)) { autorises.add(String(v.length)); v.forEach(compter); }
+    else if (v && typeof v === 'object') Object.values(v).forEach(compter);
+  };
+  compter(fiche);
   return autorises;
 }
 

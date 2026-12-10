@@ -2,6 +2,16 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (18 h) : agents 1 et 4 testés, publiés et en service (Maxim Duprat, avec Claude)
+
+- Modèle des agents 1 et 4 : `gemini-3.5-flash-lite` (quota de `gemini-3.8-flash` épuisé), ajouté à `modeles_autorises`.
+- Agent 1 : la vérification accepte le nombre d'éléments d'une liste de la fiche (« 2 pays sans événement ») : `activation-contrats.js`, nouveau test (35 sur 35), workflow n8n régénéré (`crm/n8n/agent-activation-des-contrats.json`).
+- Tests sur les 10 cas, tous gardés dans `agent_test_runs` : agent 1 : 6, puis 8, puis 10 sur 10 ; agent 4 : 6, puis 9 sur 10. Les attentes des tests n'ont pas changé.
+- Prompts corrigés et versions 1 publiées dans le studio : `livrables/prompts/agent-activation-v1.md`, `livrables/prompts/agent-compte-rendu-v1.md`.
+- Déclencheurs de production actifs dans n8n : agent 1 (toutes les 15 minutes, filtré par l'horloge), agent 4 (formulaire de notes, rappel quotidien des deals qui dorment).
+- `livrables/reponses-jeudi.md`, `livrables/fiche-evaluation.md`, `livrables/registre-agents.md` : vrais résultats, latence, jetons, coût (tarif de `gemini-3.5-flash-lite` : 0,30 dollar le million de jetons en entrée, 2,50 dollars en sortie, ai.google.dev, consulté le 10 décembre) ; responsables des agents 2 et 3.
+- `README.md` : réécrit autour des attendus de vendredi 9 h, de l'état de chaque livrable, des quatre agents et de ce qui manque.
+
 ## 10 décembre 2026 (17 h) : agents 1 et 4 reliés aux écrans du CRM
 
 - Accueil : panneau « Agents » (propositions à valider, capture des budgets, deals qui dorment), mis à jour en temps réel.

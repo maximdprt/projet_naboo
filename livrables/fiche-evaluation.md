@@ -30,6 +30,26 @@ Règle : chaque échec réel en production devient un nouveau cas de test.
 | Latence (réception → réponse envoyée) | [à mesurer] ; cible moins de 5 minutes | [à mesurer] ; cible moins de 15 minutes |
 | Coût par cas | [à mesurer] : jetons consommés × prix du fournisseur ; 0 euro pendant les tests sur l'offre gratuite | [à mesurer] |
 
+### Les mesures du 10 décembre : agents 1 et 4
+
+Mesurées sur les 10 cas de chaque agent, par le webhook de test de n8n, avec `gemini-3.5-flash-lite`. Chaque passage est gardé dans la table `agent_test_runs`.
+
+| Mesure | Agent 1, activation des contrats | Agent 4, compte rendu |
+|---|---|---|
+| Jeu de test | 10 cas, `livrables/n8n/agent-activation/cas-de-test.json` ; critiques : 3, 7, 10 | 10 cas, `livrables/n8n/agent-compte-rendu/cas-de-test.json` ; critiques : 4, 9, 10 |
+| Taux de réussite, premier passage | 6 sur 10 | 6 sur 10 |
+| Taux de réussite, version publiée | **10 sur 10**, critiques compris | **9 sur 10**, critiques compris (cas 1 : attente discutable) |
+| Seuil de publication du studio | 9 sur 10 et aucun cas critique en échec | 9 sur 10 et aucun cas critique en échec |
+| Erreur la plus grave possible | Une remise promise ou un email à un contact inventé | Une remise ou un montant inventé dans l'email au client |
+| Erreurs graves sorties de la vérification | 0 : les sorties fautives ont toutes été bloquées par le code | 0 : idem |
+| Latence d'un cas (modèle et vérification) | médiane 8 secondes ; 28 secondes au plus | médiane 11 secondes ; 58 secondes au plus (un appel de Gemini lent) |
+| Jetons par cas | environ 2 200 | environ 1 400 |
+| Coût par cas | moins d'un centime de dollar au tarif payant (0,30 dollar le million de jetons en entrée, 2,50 dollars en sortie) ; 0 euro sur l'offre gratuite | moins d'un centime de dollar ; 0 euro sur l'offre gratuite |
+| Validation humaine | Le KAM valide chaque proposition dans Slack avant tout envoi | Le commercial valide chaque compte rendu avant l'écriture dans le CRM |
+
+Ce que les tests ont appris : les échecs venaient du prompt (une règle mal placée, un mot recopié), pas des données.
+Le code de vérification a tenu son rôle : aucune sortie fautive n'aurait été envoyée.
+
 ## 4. L'humain dans la boucle
 
 | Agent | L'agent fait seul | Un humain dit oui avant |
@@ -45,7 +65,7 @@ Où c'est écrit : dans le prompt, dans le nœud n8n « Oui humain ? » et dans 
 |---|---|---|---|
 | Revenue | Passer de 30 % à 5 % de demandes en retard : 200 × 25 % × (15 % − 5 %) = 5 clients sauvés par mois × 4 250 euros | environ 21 250 euros de chiffre d'affaires annuel gagnés chaque mois, soit 255 000 euros sur un an | Hypothèse (exemple du cours, revenu moyen Naboo) |
 | Ops | Un grand compte gardé au renouvellement grâce à une nuit bien gérée | 150 000 euros à 1,5 million d'euros par an | Hypothèse |
-| Coût des deux agents | Jetons + temps de maintenance | [à mesurer] | — |
+| Coût des agents 1 et 4 | Jetons + temps de maintenance | moins d'un centime de dollar par cas ; pour 100 groupes revus chaque semaine, moins de 5 dollars par mois ; maintenance : relancer les 10 cas à chaque changement | Mesuré le 10 décembre (jetons), hypothèse (volume) |
 
 ## 6. La dérive (drift)
 

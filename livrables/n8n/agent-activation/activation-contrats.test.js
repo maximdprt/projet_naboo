@@ -251,3 +251,14 @@ test('config : le journal porte le version_id de la version publiée', () => {
   assert.equal(A.ligneJournal(f, sortie, v).details.version_id, null);
   assert.equal(A.ligneJournal(f, sortie, v, 1200, 900, { ...A.CONFIG_PAR_DEFAUT, version_id: 7 }).details.version_id, 7);
 });
+
+test('vérification : compter les éléments d\'une liste de la fiche n\'est pas un nombre inventé (« 4 pays »)', () => {
+  const f = fiche(5);
+  const n = f.pays_couverts_sans_evenement.length;
+  const sortie = { action: 'alerter_kam', pays_cible: null, contact_id: null, confiance: 'haute', alerte: null, email: null,
+    raison: `Capture à ${f.taux_capture_pct} % : ${n} pays couverts sans événement.`, message_kam: `${f.groupe} : ${n} pays sans événement. Peux-tu appeler le décideur ?` };
+  const v = A.verifierSortie(sortie, f);
+  assert.ok(!v.erreurs.some((e) => e.startsWith('nombres absents')), v.erreurs.join(' ; '));
+  const inventee = { ...sortie, raison: `Capture à ${f.taux_capture_pct} % : ${n + 37} pays.` };
+  assert.ok(A.verifierSortie(inventee, f).erreurs.some((e) => e.startsWith('nombres absents')));
+});

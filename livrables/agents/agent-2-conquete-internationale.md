@@ -1,6 +1,6 @@
 # Agent 2 : conquête internationale
 
-Agent business. Responsable : [nom]. Version du 9 décembre 2026, à discuter en groupe.
+Agent business. Responsable : Corentin. Version du 9 décembre 2026, à discuter en groupe.
 
 ## 1. Le problème et la mission
 
