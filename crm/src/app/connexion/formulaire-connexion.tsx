@@ -8,7 +8,7 @@ import { classeBouton, classeChamp, classeLibelle } from "@/components/ui";
 export function FormulaireConnexion({ suite }: { suite: string }) {
   const [etat, envoyer] = useActionState<EtatConnexion, FormData>(envoyerLienMagique, null);
   return (
-    <form action={envoyer} className="mt-6 verre rounded-panel p-6">
+    <form action={envoyer} className="mt-6">
       <input type="hidden" name="suite" value={suite} />
       <label htmlFor="email" className={classeLibelle}>
         Email

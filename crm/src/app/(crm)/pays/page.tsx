@@ -6,6 +6,7 @@ import { aujourdhui, estOuvert, formatEur, formatNombre, lirePays, valeurPondere
 import { classeBoutonSecondaire, EtatVide, Panneau, PhraseReponse } from "@/components/ui";
 import { BarreFiltres } from "@/components/barre-filtres";
 import { Pastille } from "@/components/bande-pays";
+import { CartePays } from "@/components/graphiques";
 
 export const metadata = { title: "Pays | Naboo CRM" };
 
@@ -119,6 +120,31 @@ export default async function PagePays({ searchParams }: PageProps<"/pays">) {
       >
         <span className="whitespace-nowrap">{formatEur(caTotal)}</span> de chiffre d&apos;affaires sur 12 mois, dans {formatNombre(paysAvecCa)} pays.
       </PhraseReponse>
+      <Panneau
+        titre="La carte des pays"
+        className="mb-6"
+        action={
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-texte-2">
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-contrat" />Contrat</span>
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-dashed border-cours bg-cours-clair" />En négociation</span>
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-ouvrir-texte bg-ouvrir-clair" />À ouvrir</span>
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-alerte" />Leads sans réponse</span>
+          </p>
+        }
+      >
+        <CartePays
+          pays={toutes.map((l) => ({
+            code: l.pays,
+            nom: nomPays(l.pays) ?? l.pays,
+            etat: l.couverts.length ? "contrat" : l.enNego.length ? "nego" : l.aOuvrir.length ? "ouvrir" : "aucun",
+            ca: l.ca,
+            pipeline: l.pipeline,
+            leads: l.leads,
+            leadsEnAttente: l.leadsEnAttente,
+            aOuvrir: l.aOuvrir.length,
+          }))}
+        />
+      </Panneau>
       <BarreFiltres recherche={{ libelle: "Code pays", placeholder: "ex. DE" }} cases={[{ nom: "ouvrir", libelle: "Avec des groupes à ouvrir" }]} />
       <Panneau sansMarge>
         {affichees.length === 0 ? (
@@ -139,12 +165,11 @@ export default async function PagePays({ searchParams }: PageProps<"/pays">) {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="h-11 border-b border-filet text-left text-xs text-texte-3">
                   <th scope="col" className="pl-4 pr-3 font-semibold">Pays</th>
                   <th scope="col" className="w-[140px] pr-4 font-semibold xl:w-[200px] xl:pr-6">CA sur 12 mois</th>
-                  <th scope="col" className="pr-4 text-right font-semibold xl:pr-6">Volume réservé</th>
                   <th scope="col" className="pr-4 text-right font-semibold xl:pr-6">Comptes</th>
                   <th scope="col" className="pr-4 text-right font-semibold xl:pr-6">Pipeline pondéré</th>
                   <th scope="col" className="pr-4 font-semibold xl:pr-6">Groupes à ouvrir</th>
@@ -167,12 +192,6 @@ export default async function PagePays({ searchParams }: PageProps<"/pays">) {
                           <div className="h-full rounded-ctl border border-realise-texte bg-realise" style={{ width: `${Math.max((l.ca / caMax) * 100, 2)}%` }} />
                         ) : null}
                       </div>
-                    </td>
-                    <td className="whitespace-nowrap pr-4 text-right xl:pr-6">
-                      <p className="nums text-texte">{formatEur(l.volume)}</p>
-                      <p className="text-xs text-texte-3">
-                        <span className="nums">{formatNombre(l.evenements)}</span> {l.evenements > 1 ? "événements" : "événement"}
-                      </p>
                     </td>
                     <td className="whitespace-nowrap pr-4 text-right xl:pr-6">
                       <p className="nums">{formatNombre(l.comptes)}</p>

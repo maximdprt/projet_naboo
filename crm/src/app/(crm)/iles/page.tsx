@@ -112,7 +112,7 @@ export default async function PageIles() {
           </p>
         </div>
       </header>
-      <IlesAgents agents={ilots} evenements={evenements} />
+      <IlesAgents agents={ilots} evenements={evenements} maintenant={maintenant} />
     </div>
   );
 }

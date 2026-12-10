@@ -175,3 +175,77 @@ export function BarrePartage({ segments, unite }: { segments: Segment[]; unite: 
     </div>
   );
 }
+
+export type TuilePays = {
+  code: string;
+  nom: string;
+  etat: "contrat" | "nego" | "ouvrir" | "aucun";
+  ca: number;
+  pipeline: number;
+  leads: number;
+  leadsEnAttente: number;
+  aOuvrir: number;
+};
+
+/** Position de chaque pays sur la carte en tuiles (colonne, ligne), à peu près à sa place sur la carte. */
+const GRILLE: Record<string, [number, number]> = {
+  US: [0, 1], CA: [0, 0], MX: [0, 2], BR: [1, 4],
+  IS: [2, 0], IE: [2, 1], GB: [3, 1], NO: [4, 0], SE: [5, 0], FI: [6, 0], DK: [4, 1], NL: [5, 1], DE: [6, 1], PL: [7, 1],
+  PT: [2, 3], FR: [3, 2], BE: [4, 2], LU: [5, 2], CH: [6, 2], AT: [7, 2], CZ: [8, 2],
+  ES: [3, 3], IT: [6, 3], GR: [8, 3], MA: [3, 4], AE: [9, 3], SG: [10, 4], JP: [11, 1], CN: [10, 1], IN: [9, 4],
+};
+
+const STYLE_TUILE: Record<TuilePays["etat"], string> = {
+  contrat: "bg-contrat text-sur-contrat border-contrat",
+  nego: "bg-cours-clair text-texte border-cours border-dashed",
+  ouvrir: "bg-ouvrir-clair text-texte border-ouvrir-texte",
+  aucun: "bg-white/[0.04] text-texte-2 border-filet",
+};
+
+/**
+ * La carte en tuiles des pays : une tuile par pays, placée à peu près à sa place.
+ * La forme et la couleur disent l'état (contrat, en négociation, à ouvrir) ; le chiffre est le CA sur 12 mois.
+ */
+export function CartePays({ pays }: { pays: TuilePays[] }) {
+  const [survol, setSurvol] = useState<string | null>(null);
+  const places = pays.map((p, k) => ({ ...p, place: GRILLE[p.code] ?? ([k % 12, 6] as [number, number]) }));
+  const cols = Math.max(...places.map((p) => p.place[0])) + 1;
+  const lignes = Math.max(...places.map((p) => p.place[1])) + 1;
+  const T = 72;
+  const G = 8;
+  const actif = places.find((p) => p.code === survol);
+  return (
+    <div className="relative overflow-x-auto">
+      <div className="relative" style={{ width: cols * (T + G), height: lignes * (T + G) }}>
+        {places.map((p) => (
+          <Link
+            key={p.code}
+            href={`/comptes?pays=${p.code}`}
+            onMouseEnter={() => setSurvol(p.code)}
+            onMouseLeave={() => setSurvol(null)}
+            onFocus={() => setSurvol(p.code)}
+            onBlur={() => setSurvol(null)}
+            aria-label={`${p.nom} : ${formatEur(p.ca)} sur 12 mois`}
+            className={`absolute flex flex-col justify-between rounded-[10px] border p-2 transition-transform duration-150 ease-out hover:-translate-y-0.5 ${STYLE_TUILE[p.etat]}`}
+            style={{ left: p.place[0] * (T + G), top: p.place[1] * (T + G), width: T, height: T }}
+          >
+            <span className="text-sm font-semibold leading-none">{p.code}</span>
+            <span className="nums text-[11px] leading-tight opacity-90">{p.ca ? formatEur(p.ca).replace(/ €|\s€/, " €") : "0 €"}</span>
+            {p.leadsEnAttente ? <span aria-hidden className="absolute right-1.5 top-1.5 size-2 rounded-full bg-alerte" /> : null}
+          </Link>
+        ))}
+      </div>
+      {actif ? (
+        <div role="tooltip" className="verre verre-dense pointer-events-none absolute right-0 top-0 w-60 rounded-ctl px-3 py-2.5 text-xs">
+          <p className="text-sm font-semibold">{actif.nom}</p>
+          <dl className="mt-1.5 space-y-1">
+            <Ligne libelle="CA sur 12 mois" valeur={formatEur(actif.ca)} />
+            <Ligne libelle="Pipeline pondéré" valeur={formatEur(actif.pipeline)} />
+            <Ligne libelle="Groupes à ouvrir" valeur={formatNombre(actif.aOuvrir)} />
+            <Ligne libelle="Leads" valeur={`${formatNombre(actif.leads)}${actif.leadsEnAttente ? `, ${formatNombre(actif.leadsEnAttente)} sans réponse` : ""}`} />
+          </dl>
+        </div>
+      ) : null}
+    </div>
+  );
+}

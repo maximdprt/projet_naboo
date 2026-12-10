@@ -53,14 +53,42 @@ function Boite({ o, i, j, w, d, h, dessus, gauche, droite, k = 0 }: { o: P; i: n
   );
 }
 
+/** Un palmier : tronc courbe, palmes en éventail. Le décor répond au fond (un riad au bord d'un bassin). */
 function Sapin({ o, i, j, h = 34 }: { o: P; i: number; j: number; h?: number }) {
   const [x, y] = proj(o[0], o[1], i, j);
+  const H = h * 1.6;
+  const tx = x + 6;
+  const ty = y - H;
+  const palmes = [-160, -125, -90, -55, -20, 15, 200];
   return (
     <g>
-      <ellipse cx={x} cy={y} rx={9} ry={4} fill="#000" opacity={0.25} />
-      <rect x={x - 1.5} y={y - 8} width={3} height={8} fill="#4a3428" />
-      <polygon points={pts([[x, y - h], [x + 11, y - 6], [x - 11, y - 6]])} fill="#2f4a33" />
-      <polygon points={pts([[x, y - h], [x + 11, y - 6], [x, y - 8]])} fill="#253c2a" />
+      <ellipse cx={x + 4} cy={y} rx={12} ry={4.5} fill="#000" opacity={0.28} />
+      <path d={`M${x - 2.5},${y} Q${x + 1},${y - H * 0.55} ${tx - 1.5},${ty} L${tx + 1.5},${ty} Q${x + 5},${y - H * 0.55} ${x + 2.5},${y} Z`} fill="url(#ile-tronc)" />
+      {palmes.map((a, k) => {
+        const r = (a * Math.PI) / 180;
+        const L = 17 + (k % 3) * 3;
+        // Arrondis : Math.cos ne donne pas les mêmes derniers chiffres côté serveur et côté navigateur.
+        const f = (v: number) => Math.round(v * 10) / 10;
+        const ex = f(tx + Math.cos(r) * L);
+        const ey = f(ty + Math.sin(r) * L * 0.6 + 7);
+        const cx = f(tx + Math.cos(r) * L * 0.55);
+        const cy = f(ty + Math.sin(r) * L * 0.6 - 5);
+        return <path key={a} d={`M${tx},${ty} Q${cx},${cy} ${ex},${ey} Q${cx + 2},${cy + 5} ${tx},${ty + 2} Z`} fill={k % 2 ? "#2f5a3c" : "#3d7048"} />;
+      })}
+      <circle cx={tx} cy={ty + 1} r={2.2} fill="#5a3b26" />
+    </g>
+  );
+}
+
+/** Un petit bassin turquoise, comme dans les lieux de Naboo. */
+function Bassin({ o, i, j, w, d }: { o: P; i: number; j: number; w: number; d: number }) {
+  const p = (a: number, b: number, c = 0) => proj(o[0], o[1], a, b, c);
+  return (
+    <g>
+      <polygon points={pts([p(i - 0.12, j - 0.12, 0.5), p(i + w + 0.12, j - 0.12, 0.5), p(i + w + 0.12, j + d + 0.12, 0.5), p(i - 0.12, j + d + 0.12, 0.5)])} fill="#e9dcc6" />
+      <polygon points={pts([p(i, j), p(i + w, j), p(i + w, j + d), p(i, j + d)])} fill="url(#ile-eau)" />
+      <polyline points={pts([p(i, j + d), p(i, j), p(i + w, j)])} fill="none" stroke="#0f3a44" strokeOpacity={0.5} strokeWidth={2} />
+      <path className="ile-reflet" d={`M${p(i + w * 0.3, j + d * 0.5)[0]},${p(i + w * 0.3, j + d * 0.5)[1]} l14,4`} stroke="#d9fbff" strokeOpacity={0.7} strokeWidth={1.5} strokeLinecap="round" />
     </g>
   );
 }
@@ -69,10 +97,10 @@ function Fenetre({ x, y, w = 7, h = 6 }: { x: number; y: number; w?: number; h?:
   return <rect x={x} y={y} width={w} height={h} rx={1} fill="#F7C98E" opacity={0.92} />;
 }
 
-/** Le socle de l'île : herbe, terre et roche suspendue. */
+/** Le socle de l'île : herbe en dégradé, deux strates de terre, roche suspendue. */
 function Socle({ o, accent }: { o: P; accent: string }) {
   const [ox, oy] = o;
-  const D = 20;
+  const D = 22;
   const p = (a: number, b: number, c = 0) => proj(ox, oy, a, b, c);
   const [gx, gy] = p(0, N, -D);
   const [bx, by] = p(N, N, -D);
@@ -82,29 +110,63 @@ function Socle({ o, accent }: { o: P; accent: string }) {
     [gx + 34, gy + 22],
     [gx + 66, gy + 26],
     [bx - 40, by + 44],
-    [bx - 10, by + 66],
-    [bx + 14, by + 52],
+    [bx - 10, by + 70],
+    [bx + 14, by + 54],
     [bx + 40, by + 44],
     [dx - 58, dy + 30],
     [dx - 26, dy + 18],
     [dx, dy],
     [bx, by],
   ];
+  const lignes = Array.from({ length: N - 1 }, (_, k) => k + 1);
   return (
     <g>
-      
-      <polygon points={pts(roche)} fill="#2b2028" />
-      <polygon points={pts([[bx, by], [bx - 40, by + 44], [bx - 10, by + 66], [bx + 14, by + 52]])} fill="#221922" />
-      <polygon points={pts([p(0, N), p(N, N), p(N, N, -D), p(0, N, -D)])} fill="#6b4a3a" />
-      <polygon points={pts([p(N, 0), p(N, N), p(N, N, -D), p(N, 0, -D)])} fill="#523829" />
-      <polygon points={pts([p(0, N), p(N, N), p(N, N, -6), p(0, N, -6)])} fill="#4f6b3f" />
-      <polygon points={pts([p(N, 0), p(N, N), p(N, N, -6), p(N, 0, -6)])} fill="#435c36" />
-      <polygon points={pts([p(0, 0), p(N, 0), p(N, N), p(0, N)])} fill="#5e7d48" />
-      <polyline points={pts([p(0, N), p(0, 0), p(N, 0)])} fill="none" stroke="#86a46a" strokeWidth={1.5} opacity={0.7} />
-      {/* Un chemin de dalles, de la porte à l'établi */}
-      <polygon points={pts([p(1.6, 2.4), p(3.6, 2.4), p(3.6, 2.9), p(1.6, 2.9)])} fill="#c9b99a" opacity={0.35} />
-      <polygon points={pts([p(3.1, 1.2), p(3.6, 1.2), p(3.6, 4), p(3.1, 4)])} fill="#c9b99a" opacity={0.35} />
-      <circle cx={p(4.6, 4.6)[0]} cy={p(4.6, 4.6)[1]} r={2.5} fill={accent} opacity={0.9} />
+      <polygon points={pts(roche)} fill="url(#ile-roche)" />
+      <polygon points={pts([[bx, by], [bx - 40, by + 44], [bx - 10, by + 70], [bx + 14, by + 54]])} fill="#1d151d" opacity={0.6} />
+      {/* Terre : deux strates par face, la face droite dans l'ombre */}
+      <polygon points={pts([p(0, N), p(N, N), p(N, N, -D), p(0, N, -D)])} fill="#8a5a3f" />
+      <polygon points={pts([p(0, N, -12), p(N, N, -12), p(N, N, -D), p(0, N, -D)])} fill="#6f4631" />
+      <polygon points={pts([p(N, 0), p(N, N), p(N, N, -D), p(N, 0, -D)])} fill="#6b432f" />
+      <polygon points={pts([p(N, 0, -12), p(N, N, -12), p(N, N, -D), p(N, 0, -D)])} fill="#553524" />
+      {/* Bord d'herbe */}
+      <polygon points={pts([p(0, N), p(N, N), p(N, N, -6), p(0, N, -6)])} fill="#5b7f45" />
+      <polygon points={pts([p(N, 0), p(N, N), p(N, N, -6), p(N, 0, -6)])} fill="#4a6a38" />
+      <polygon points={pts([p(0, 0), p(N, 0), p(N, N), p(0, N)])} fill="url(#ile-herbe)" />
+      {lignes.map((k) => (
+        <g key={k} stroke="#ffffff" strokeOpacity={0.05} strokeWidth={1}>
+          <line x1={p(k, 0)[0]} y1={p(k, 0)[1]} x2={p(k, N)[0]} y2={p(k, N)[1]} />
+          <line x1={p(0, k)[0]} y1={p(0, k)[1]} x2={p(N, k)[0]} y2={p(N, k)[1]} />
+        </g>
+      ))}
+      <polyline points={pts([p(0, N), p(0, 0), p(N, 0)])} fill="none" stroke="#a9c98a" strokeWidth={1.5} opacity={0.55} />
+      {/* Allée de dalles claires, de la porte au poste de travail */}
+      <polygon points={pts([p(1.6, 2.4), p(3.6, 2.4), p(3.6, 2.9), p(1.6, 2.9)])} fill="#e9dcc6" opacity={0.42} />
+      <polygon points={pts([p(3.1, 1.2), p(3.6, 1.2), p(3.6, 4), p(3.1, 4)])} fill="#e9dcc6" opacity={0.42} />
+      {/* Fleurs : quelques touches de la couleur de l'agent */}
+      {[[0.4, 1.8], [2.2, 4.6], [4.6, 1.6], [1.0, 3.2]].map(([a, b]) => (
+        <circle key={`${a}-${b}`} cx={p(a, b)[0]} cy={p(a, b)[1]} r={2.2} fill={accent} opacity={0.85} />
+      ))}
+    </g>
+  );
+}
+
+/** Nuages qui passent sous les îles. */
+function Nuages() {
+  const nuages: [number, number, number][] = [
+    [140, 430, 1],
+    [620, 330, 0.8],
+    [1040, 640, 1.2],
+    [700, 760, 0.9],
+  ];
+  return (
+    <g>
+      {nuages.map(([x, y, e], k) => (
+        <g key={k} className="ile-nuage" style={{ animationDelay: `${-k * 9}s` }} opacity={0.32}>
+          <ellipse cx={x} cy={y} rx={70 * e} ry={18 * e} fill="#f4e6d8" opacity={0.18} />
+          <ellipse cx={x - 30 * e} cy={y - 8 * e} rx={36 * e} ry={16 * e} fill="#f4e6d8" opacity={0.16} />
+          <ellipse cx={x + 26 * e} cy={y - 10 * e} rx={42 * e} ry={18 * e} fill="#f4e6d8" opacity={0.16} />
+        </g>
+      ))}
     </g>
   );
 }
@@ -114,7 +176,8 @@ function DecorContrats({ o }: { o: P }) {
   const [wx, wy] = proj(o[0], o[1], 0.7, 2.0, 18);
   return (
     <g>
-      <Boite o={o} i={0.6} j={0.5} w={2} d={1.5} h={44} dessus="#2c2f3b" gauche="#e8e4d8" droite="#cfcabd" />
+      <Bassin o={o} i={1.0} j={3.3} w={1.6} d={0.9} />
+      <Boite o={o} i={0.6} j={0.5} w={2} d={1.5} h={44} dessus="#3a2a28" gauche="#f0dcc4" droite="#d8bfa3" />
       <Boite o={o} i={0.5} j={0.4} w={2.2} d={1.7} h={6} k={44} dessus="#87b81a" gauche="#a2de1e" droite="#7fb012" />
       <Fenetre x={wx + 4} y={wy - 12} />
       <Fenetre x={wx + 18} y={wy - 5} />
@@ -135,6 +198,7 @@ function DecorConquete({ o }: { o: P }) {
   const [gx, gy] = proj(o[0], o[1], 3.7, 1.4, 18);
   return (
     <g>
+      <Bassin o={o} i={2.4} j={3.6} w={1.0} d={0.8} />
       <Boite o={o} i={1} j={1} w={0.9} d={0.9} h={88} dessus="#f3bc77" gauche="#ece7dc" droite="#d2ccbf" />
       <Boite o={o} i={0.95} j={0.95} w={1} d={1} h={10} k={88} dessus="#2c2f3b" gauche="#f3bc77" droite="#d99c56" />
       <circle cx={tx} cy={ty + 12} r={30} fill="#F7C98E" opacity={0.12} />
@@ -156,7 +220,8 @@ function DecorReclamations({ o }: { o: P }) {
   const [wx, wy] = proj(o[0], o[1], 0.8, 2.1, 20);
   return (
     <g>
-      <Boite o={o} i={0.7} j={0.7} w={1.4} d={1.4} h={52} dessus="#2c2f3b" gauche="#e6e2d6" droite="#ccc7ba" />
+      <Bassin o={o} i={1.2} j={3.4} w={1.3} d={0.8} />
+      <Boite o={o} i={0.7} j={0.7} w={1.4} d={1.4} h={52} dessus="#3a2a28" gauche="#efd9c0" droite="#d6bc9f" />
       <Boite o={o} i={0.6} j={0.6} w={1.6} d={1.6} h={8} k={52} dessus="#a98bff" gauche="#7f5ce0" droite="#6847c4" />
       <Fenetre x={wx + 6} y={wy - 8} w={9} h={9} />
       <Fenetre x={wx + 24} y={wy + 1} w={9} h={9} />
@@ -177,7 +242,8 @@ function DecorComptesRendus({ o }: { o: P }) {
     Array.from({ length: n }).map((_, k) => <Boite key={k} o={o} i={i} j={j} w={0.36} d={0.26} h={3} k={14 + k * 3.5} dessus="#f4f1e8" gauche="#d9d4c6" droite="#c4bfb1" />);
   return (
     <g>
-      <Boite o={o} i={0.5} j={0.6} w={2.1} d={1.3} h={40} dessus="#2c2f3b" gauche="#e8e4d8" droite="#cfcabd" />
+      <Bassin o={o} i={1.6} j={3.5} w={1.2} d={0.8} />
+      <Boite o={o} i={0.5} j={0.6} w={2.1} d={1.3} h={40} dessus="#3a2a28" gauche="#f0dcc4" droite="#d8bfa3" />
       <Boite o={o} i={0.4} j={0.5} w={2.3} d={1.5} h={6} k={40} dessus="#aabba5" gauche="#8a9b85" droite="#73846f" />
       <Fenetre x={wx + 6} y={wy - 9} />
       <Fenetre x={wx + 20} y={wy - 2} />
@@ -236,11 +302,13 @@ function Personnage({ agent, o, poste, relais }: { agent: AgentIle; o: P; poste:
 
   return (
     <g className={bouge ? (agent.etat === "travaille" ? "ile-marche ile-vite" : "ile-marche ile-lent") : ""} style={style}>
-      <g className={bouge ? "ile-sens" : ""} style={{ transform: `scaleX(${agent.etat === "attend" ? -sens : sens})` }}>
+      <g className={bouge ? "ile-sens" : ""} style={{ transform: `scaleX(${agent.etat === "attend" ? -sens : sens}) scale(1.15)` }}>
         <g className={bouge ? "ile-pas" : agent.etat === "atelier" ? "ile-souffle" : ""}>
           <ellipse cx={0} cy={0} rx={9} ry={3.5} fill="#000" opacity={0.3} />
           <rect className={bouge ? "ile-jambe" : ""} x={-4.5} y={-10} width={3.5} height={10} rx={1.5} fill="#262836" />
           <rect className={bouge ? "ile-jambe ile-jambe-2" : ""} x={1} y={-10} width={3.5} height={10} rx={1.5} fill="#262836" />
+          <rect className={bouge ? "ile-bras" : ""} x={-10} y={-22} width={3.5} height={11} rx={1.75} fill={accent} opacity={0.85} />
+          <rect className={bouge ? "ile-bras ile-bras-2" : ""} x={6.5} y={-22} width={3.5} height={11} rx={1.75} fill={accent} opacity={0.85} />
           <rect x={-7.5} y={-24} width={15} height={16} rx={5.5} fill={accent} />
           <rect x={-7.5} y={-14} width={15} height={6} rx={2} fill="#000" opacity={0.12} />
           <circle cx={0} cy={-31} r={7.5} fill="#e9c6a2" />
@@ -273,16 +341,17 @@ const ETATS: Record<AgentIle["etat"], { libelle: string; classe: string }> = {
 };
 
 const relatif = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
-function ilYa(iso: string | null): string {
+/** « il y a 5 minutes », calculé par rapport à l'heure du serveur : même texte au rendu serveur et client. */
+function ilYa(iso: string | null, maintenant: number): string {
   if (!iso) return "aucune action";
-  const min = Math.round((new Date(iso).getTime() - Date.now()) / 60_000);
+  const min = Math.round((new Date(iso).getTime() - maintenant) / 60_000);
   if (Math.abs(min) < 60) return relatif.format(min, "minute");
   const h = Math.round(min / 60);
   if (Math.abs(h) < 48) return relatif.format(h, "hour");
   return relatif.format(Math.round(h / 24), "day");
 }
 
-export function IlesAgents({ agents, evenements }: { agents: AgentIle[]; evenements: Evenement[] }) {
+export function IlesAgents({ agents, evenements, maintenant }: { agents: AgentIle[]; evenements: Evenement[]; maintenant: number }) {
   const [choisi, setChoisi] = useState<string | null>(null);
   const flux = useMemo(() => (choisi ? evenements.filter((e) => e.agent === choisi) : evenements).slice(0, 12), [choisi, evenements]);
   const nomChoisi = agents.find((a) => a.slug === choisi)?.nom;
@@ -293,11 +362,29 @@ export function IlesAgents({ agents, evenements }: { agents: AgentIle[]; eveneme
         <style>{CSS}</style>
         <svg viewBox="0 0 1200 760" className="block h-auto w-full" role="img" aria-label="Quatre îles flottantes, une par agent, avec leur personnage">
           <defs>
+            <linearGradient id="ile-herbe" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#86ad62" />
+              <stop offset="0.55" stopColor="#6a9150" />
+              <stop offset="1" stopColor="#557a41" />
+            </linearGradient>
+            <linearGradient id="ile-roche" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#4a3433" />
+              <stop offset="1" stopColor="#1f1720" />
+            </linearGradient>
+            <linearGradient id="ile-eau" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#5fc2c9" />
+              <stop offset="1" stopColor="#257f8c" />
+            </linearGradient>
+            <linearGradient id="ile-tronc" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#6b4a33" />
+              <stop offset="1" stopColor="#3f2b1f" />
+            </linearGradient>
             <radialGradient id="ile-halo">
               <stop offset="0" stopColor="#fff" stopOpacity="0.12" />
               <stop offset="1" stopColor="#fff" stopOpacity="0" />
             </radialGradient>
           </defs>
+          <Nuages />
           {/* Les flux entre agents : les comptes rendus nourrissent l'activation et la conquête */}
           <path d="M770,600 C660,560 560,470 470,380" fill="none" stroke="#aabba5" strokeOpacity={0.35} strokeWidth={2} strokeDasharray="2 8" strokeLinecap="round" />
           <path d="M910,500 C910,470 900,440 895,410" fill="none" stroke="#aabba5" strokeOpacity={0.35} strokeWidth={2} strokeDasharray="2 8" strokeLinecap="round" />
@@ -328,6 +415,12 @@ export function IlesAgents({ agents, evenements }: { agents: AgentIle[]; eveneme
                 <Socle o={place.o} accent={ACCENTS[agent.ile]} />
                 <Decor o={place.o} />
                 <Personnage agent={agent} o={place.o} poste={place.poste} relais={place.relais} />
+                {agent.etat === "attend" ? (
+                  <g className="ile-balise" transform={`translate(${place.o[0] + 120}, ${place.o[1] - 40})`}>
+                    <polygon points="0,-14 10,0 0,14 -10,0" fill="#a98bff" stroke="#e8deff" strokeWidth={1.5} />
+                    <text y={4} textAnchor="middle" fontSize={11} fontWeight={600} fill="#0b0c10">{agent.aValider}</text>
+                  </g>
+                ) : null}
                 <g transform={`translate(${lx}, ${ly + 34})`}>
                   <text textAnchor="middle" fontSize={14} fontWeight={600} fill="#f2f2ec">
                     {agent.numero}. {agent.nom}
@@ -361,7 +454,7 @@ export function IlesAgents({ agents, evenements }: { agents: AgentIle[]; eveneme
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{a.nom}</span>
                     <span className="block text-xs text-texte-2">
-                      {a.responsable}, {a.tests ?? a.version}, {ilYa(a.derniere)}
+                      {a.responsable}, {a.tests ?? a.version}, {ilYa(a.derniere, maintenant)}
                     </span>
                   </span>
                   <span className={`inline-flex h-6 shrink-0 items-center rounded-ctl px-2 text-xs font-semibold ${ETATS[a.etat].classe}`}>{ETATS[a.etat].libelle}</span>
@@ -397,7 +490,7 @@ export function IlesAgents({ agents, evenements }: { agents: AgentIle[]; eveneme
                         <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: agent ? ACCENTS[agent.ile] : "#6b6d76" }} />
                         <span className="truncate">{e.libelle}</span>
                       </span>
-                      <span className="shrink-0 text-xs text-texte-2">{ilYa(e.quand)}</span>
+                      <span className="shrink-0 text-xs text-texte-2">{ilYa(e.quand, maintenant)}</span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-texte-2">
                       {[e.compte, e.texte].filter(Boolean).join(" : ") || e.agentNom}
@@ -446,11 +539,19 @@ const CSS = `
 .ile-jambe { transform-box: fill-box; transform-origin: 50% 0; animation: ile-jambe 0.5s ease-in-out infinite; }
 .ile-jambe-2 { animation-delay: -0.25s; }
 @keyframes ile-jambe { 0%, 100% { transform: rotate(16deg); } 50% { transform: rotate(-16deg); } }
+.ile-bras { transform-box: fill-box; transform-origin: 50% 0; animation: ile-jambe 0.5s ease-in-out infinite reverse; }
+.ile-bras-2 { animation-delay: -0.25s; }
+.ile-nuage { animation: ile-nuage 46s linear infinite; }
+@keyframes ile-nuage { 0% { transform: translateX(-60px); } 50% { transform: translateX(60px); } 100% { transform: translateX(-60px); } }
+.ile-balise { animation: ile-balise 2.4s ease-in-out infinite; }
+@keyframes ile-balise { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.ile-reflet { animation: ile-reflet 3.6s ease-in-out infinite; }
+@keyframes ile-reflet { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.9; } }
 .ile-souffle { animation: ile-souffle 3.2s ease-in-out infinite; }
 @keyframes ile-souffle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
 .ile-zz { animation: ile-zz 2.6s ease-in-out infinite; }
 @keyframes ile-zz { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) {
-  .ile, .ile-marche, .ile-sens, .ile-pas, .ile-jambe, .ile-souffle, .ile-zz { animation: none; }
+  .ile, .ile-marche, .ile-sens, .ile-pas, .ile-jambe, .ile-bras, .ile-souffle, .ile-zz, .ile-nuage, .ile-balise, .ile-reflet { animation: none; }
 }
 `;

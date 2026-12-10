@@ -6,10 +6,10 @@
   --color-white: #ffffff;
   --color-transparent: transparent;
 
-  /* Bureau en verre (10 décembre 2026) : le fond est la scène du lac au crépuscule (public/fond-naboo.svg),
+  /* Bureau en verre (10 décembre 2026) : le fond est la photo des bureaux de Naboo (public/fond-naboo.jpg), assombrie d'un voile encre,
      les panneaux sont du verre fumé encre. Les jetons gardent leur sens ; seules leurs valeurs passent en sombre. */
   --color-fond: rgb(255 255 255 / 0.05);
-  --color-surface: rgb(20 21 30 / 0.44);
+  --color-surface: rgb(20 21 30 / 0.55);
   /* Surface pleine : ce qui flotte ou reste collé au-dessus d'un contenu qui défile (en-têtes collants, dialogues, bulles). */
   --color-surface-pleine: #17181f;
   --color-filet: rgb(255 255 255 / 0.11);
@@ -80,7 +80,9 @@
 }
 
 html {
-  background: #0a0b12 url("/fond-naboo.svg") center 62% / cover fixed no-repeat;
+  background:
+    linear-gradient(180deg, rgb(10 11 18 / 0.5), rgb(10 11 18 / 0.58)),
+    #0a0b12 url("/fond-naboo.jpg") center 40% / cover fixed no-repeat;
   color: var(--color-texte);
   color-scheme: dark;
   scrollbar-color: rgb(255 255 255 / 0.18) transparent;
@@ -164,7 +166,7 @@ body {
 }
 /* Verre plus dense pour la barre latérale et les menus qui flottent sur une zone claire du fond. */
 .verre-dense {
-  background-color: rgb(14 15 22 / 0.62);
+  background-color: rgb(14 15 22 / 0.66);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .verre {
