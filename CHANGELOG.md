@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 10 décembre 2026 (19 h 15) : README recentré, César responsable de l'agent 4 (Maxim Duprat, avec Claude)
+
+- `README.md` : dans l'ordre, nos rôles, le contexte du projet, le scoring des leads, les quatre agents ; puis la partie pour lancer le projet. Retiré : la liste des attendus du cours et ce qui reste à faire.
+- Responsable de l'agent 4 : César (README, registre, fiches, prompt publié, guide n8n).
+
 ## 10 décembre 2026 (19 h) : README, une section par agent (Maxim Duprat, avec Claude)
 
 - `README.md` : pour chacun des quatre agents, un nom en quelques mots, le problème, le responsable, les bénéficiaires, les métriques, les déclencheurs, le oui humain, les garde-fous, la preuve à 3 mois, le coût, le critère d'arrêt, les données d'entrée lues dans Supabase (tables et colonnes) et le workflow (schéma Mermaid et étapes).

@@ -1,47 +1,142 @@
 # Projet Naboo : un CRM et des agents IA pour la croissance
 
-Cours « CRM for Revenue », Eugenia School (encadrant : Léo Martin), semaine du 7 au 11 décembre 2026.
-
-Naboo organise les séminaires et les événements des grands groupes, avec un seul interlocuteur et une seule facture.
-Notre pari : passer de 17 millions d'euros de chiffre d'affaires (2025) à 170 millions d'euros, en signant des contrats multinationaux avec les 405 grands groupes du CAC 40 et du S&P 500 qui ne sont pas encore clients.
-Notre métrique : la croissance du chiffre d'affaires. Notre hypothèse de commission : 15 % du volume réservé (10 % payés par le prestataire, 5 % par le client).
+## Nos rôles
 
 | Membre | Rôle |
 |---|---|
-| Maxim Duprat | CRM, studio des agents, agent 1 (activation des contrats) et agent 4 (compte rendu) |
-| Alexandre Mc Namara | Agent 3 (réclamations 24 heures sur 24, l'agent ops du cours) |
-| Corentin | Agent 2 (conquête internationale, l'agent revenue du cours) |
+| Maxim Duprat | Le CRM, le studio des agents, l'agent 1 (activer les contrats signés) |
+| Corentin | L'agent 2 (conquérir de nouveaux groupes) |
+| Alexandre Mc Namara | L'agent 3 (répondre aux réclamations clients) |
+| César | L'agent 4 (rédiger les comptes rendus) |
 
-## Ce que l'encadrant attend vendredi 11 décembre à 9 h
+## Le contexte du projet
 
-État au jeudi 10 décembre, 18 h.
+**Naboo** organise les séminaires et les événements des grands groupes, avec un seul interlocuteur et une seule facture.
+Elle se rémunère par une commission d'environ 15 % du volume réservé : 10 % payés par le prestataire, 5 % par le client (notre hypothèse).
 
-| Attendu | Où le trouver | État |
-|---|---|---|
-| Le contexte partagé | `.claude/skills/naboo/SKILL.md` | prêt |
-| Le schéma du CRM | `schema.sql` : extrait de la base Supabase le 10 décembre (17 tables, 17 vues, 29 fonctions, RLS et 45 policies) | prêt, rejoué sans erreur sur un Postgres 16 vide |
-| Les briefs signés | `livrables/briefs-signes.md` | **manque** : aucun brief n'est signé (noms et dates vides) ; le brief de l'agent 4 reste à écrire |
-| Les prompts | agents 1 et 4 : `livrables/prompts/agent-activation-v1.md`, `livrables/prompts/agent-compte-rendu-v1.md` (copie de la version publiée dans le studio) ; agent 3 : `livrables/prompts/agent-ops.md` ; agent 2 : `livrables/prompts/agent-revenue.md` | agents 1, 3 et 4 prêts ; agent 2 : premier jet |
-| Les jeux de test (10 cas par agent, écrits avant le build) | `livrables/n8n/agent-activation/cas-de-test.json`, `livrables/n8n/agent-compte-rendu/cas-de-test.json`, `livrables/tests/agent-ops.md`, `livrables/tests/agent-revenue.md` | prêts |
-| La fiche d'évaluation | `livrables/fiche-evaluation.md` | agents 1 et 4 mesurés ; agent 3 : résultats du modèle à mesurer ; agent 2 : manque |
-| Les réponses aux trois questions de jeudi | `livrables/reponses-jeudi.md` | prêtes (question 1 avec l'agent 1, faute d'agent 2) |
-| Le registre des agents (responsable, métrique, coût, critère d'arrêt) | `livrables/registre-agents.md` | prêt, sauf le nom de famille de Corentin |
-| La présentation de 15 minutes (le pari, le CRM, deux agents en direct, leurs chiffres) | trame : `.claude/skills/naboo/references/pitch/deck-outline.md` | **manque** : les slides |
+**Notre pari :** passer de 17 millions d'euros de chiffre d'affaires (2025) à 170 millions d'euros.
+Le moteur : signer des contrats multinationaux avec les 405 grands groupes du CAC 40 et du S&P 500 qui ne sont pas encore clients, puis faire réserver chacun de leurs pays et de leurs équipes.
 
-Le détail de chaque livrable, fichier par fichier : `livrables/README.md`.
+**Notre métrique :** la croissance du chiffre d'affaires. Elle fuit à chaque étape :
+- les leads attendent trop longtemps une réponse (agent 2) ;
+- les contrats signés ne se transforment pas en réservations (agent 1) ;
+- une réclamation la nuit met le renouvellement en danger (agent 3) ;
+- les commerciaux ne remplissent pas le CRM et oublient de relancer (agent 4).
+
+**Ce qu'on a construit :**
+- un **CRM** dans Supabase, avec une interface Next.js (`crm/`) ;
+- un **scoring des leads** automatique dans n8n ;
+- **quatre agents IA** dans n8n avec Gemini, chacun avec un responsable, une métrique et 10 cas de test ;
+- un **studio des agents** dans le CRM, pour modifier un agent, le tester sur ses 10 cas et publier une version.
+
+Les chiffres de Naboo viennent de sources publiques datées ou sont nos hypothèses. Les données du CRM sont fictives.
+
+## Le scoring des leads
+
+Le workflow qui note chaque lead entrant : il sert l'agent 2 et la page Leads du CRM.
+
+Chaque lead est noté par un **workflow n8n** : Gemini classe le poste, le secteur et la source, puis le code applique le barème ci-dessous.
+Le workflow calcule deux notes sur 100 :
+
+- le **fit** : est-ce la bonne personne, dans la bonne entreprise ?
+- l'**intent** : est-ce le bon moment ?
+
+Il écrit trois colonnes dans la table `leads` de Supabase :
+- `lead_score` : la note sur 100, moyenne du fit et de l'intent ;
+- `priority` : P1, P2, P3 ou P4 ;
+- `score_reason` : pourquoi ce score, avec le fit, l'intent et le détail des points.
+
+Le guide pour construire ce workflow : `livrables/n8n/README.md`.
+
+Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucoup de séminaires dans plusieurs pays.
+
+### Fit : la bonne personne dans la bonne entreprise (100 points)
+
+- **Poste : 35 points.** Sans la bonne personne, pas de réservation, même dans le plus grand groupe. C'est le plus gros bloc.
+  - Décideur (DRH, Head of People) ou responsable événementiel : 35. L'un signe, l'autre réserve.
+  - Office manager, travel manager : 25. Il organise, mais signe rarement.
+  - RH non décideur : 15. Il influence seulement.
+  - Développeur, comptable, juridique : 0. Ce n'est pas lui qui organise les séminaires.
+- **Taille du groupe : 25 points.** Plus de salariés, c'est plus d'équipes, donc plus de séminaires. Un contrat multinational ne se signe qu'avec un grand groupe.
+  - 150 000 salariés et plus : 25 ; 75 000 et plus : 20 ; 30 000 et plus : 12 ; moins : 4.
+  - Pas plus de 25 : une grande entreprise sans le bon contact ne rapporte rien.
+- **CAC 40 ou S&P 500 : 15 points.** C'est la liste des 405 cibles du pari ×10.
+  - Un bonus moyen : ces groupes sont déjà grands, la taille compte donc déjà en partie.
+- **Secteur : 10 points.** Les secteurs de bureau font plus de séminaires que l'industrie. Ce sont aussi les clients connus de Naboo.
+  - Conseil, banque, assurance, tech : 10 ; télécom, communication, pharma, santé : 8 ; énergie, agroalimentaire, distribution : 6 ; industrie, matériaux, automobile, logistique, mobilité : 4.
+  - Le plus petit bloc : le secteur est déduit du nom de l'entreprise, et il le restera tant que Clay ne l'a pas confirmé.
+- **Multinational : 15 points.** C'est notre pari : un contact en filiale est la porte d'entrée d'un contrat qui couvre tous les pays du groupe.
+  - Contact en filiale : 10. Groupe qui nous écrit depuis plusieurs pays : 5 de plus.
+  - Autant que l'indice, car c'est le cœur de la stratégie.
+- **Pays non couvert : moins 20 points.** Naboo ne peut pas organiser d'événement dans un pays où il n'opère pas.
+  - Assez pour sortir le lead des priorités, sauf s'il est parfait partout ailleurs.
+
+### Intent : le bon moment (100 points)
+
+- **Source : 50 points.** Le meilleur signal de timing, c'est qu'il nous ait demandé quelque chose. C'est la moitié de l'intent.
+  - Demande entrante ou formulaire : 50. Il a levé la main.
+  - Événement RH : 40. On lui a parlé, mais il n'a rien demandé.
+  - Recommandation : 35. Un client nous ouvre la porte, mais lui n'a rien demandé.
+  - Signal Clay : 15. Un indice détecté, sans contact.
+  - Prospection LinkedIn : 10. C'est nous qui écrivons.
+- **Fraîcheur : 25 points.** Un lead refroidit vite : c'est le speed to lead.
+  - Moins de 24 heures : 25 ; moins de 3 jours : 15 ; moins de 7 jours : 8 ; au-delà : 0.
+  - Les points baissent tout seuls avec le temps.
+- **Comité d'achat : 15 points.** Plusieurs personnes de la même entreprise nous contactent : le projet circule en interne.
+  - Une autre personne : 10. Deux ou plus : 15.
+- **Engagement : 10 points.** Il nous a déjà répondu.
+  - Contacté : 5. Qualifié : 10.
+  - Petit bloc, car il dépend surtout de nous.
+
+### Les quatre cases
+
+- **Le seuil : 60 sur 100** sur un axe pour qu'il compte.
+  - Un décideur (35) dans un grand groupe (25) atteint déjà 60 de fit.
+  - Une demande entrante reçue aujourd'hui (50 + 25) atteint 75 d'intent.
+  - Une prospection LinkedIn, même fraîche (10 + 25), n'y arrive pas seule.
+- **P1, à appeler cette semaine** : fit et intent à 60 ou plus. On appelle dans l'heure.
+- **P2, à nurturer** : bon fit, intent faible. Séquence de quatre emails sur quatre semaines.
+- **P3, piège** : forte intention, mais pas la bonne personne ou la bonne entreprise. Réponse courte, pas de temps commercial.
+- **P4, ne pas contacter** : ni fit ni intent.
+
+### Les garde-fous
+
+- **Email personnel** (gmail, hotmail…) pour un salarié de grand groupe : le fit est plafonné à 40. On ne peut pas vérifier qu'il travaille vraiment dans ce groupe. Il ne peut donc pas être P1.
+- **Doublon** (même entreprise et même téléphone) : P4 d'office. On traite la fiche d'origine.
+- **Email mal formé** : pas de pénalité, car c'est une faute de frappe. On appelle par téléphone.
+
+### Qui fait quoi
+
+- **Gemini classe, il ne compte pas.** Il range le poste écrit librement dans la bonne case (« Chief People Officer » = Head of People), devine le secteur et repère une adresse personnelle. Il répond en sortie structurée, avec des listes fermées.
+- **Le code compte.** Il applique les points ci-dessus, toujours de la même façon : chaque note s'explique point par point. Ce code est dans `livrables/n8n/scoring-leads.js`, testé par 15 tests.
+- **La base trie.** La vue `v_leads_tries` classe les leads par priorité (P1, P2, P3, P4), puis par note de la plus haute à la plus basse. Les leads pas encore notés sont à la fin.
+- **Le barème est modifiable sans code** pour les postes, les sources et les secteurs : table `scoring_rules`, lue par le workflow à chaque passage.
+
+### Quand les leads sont notés
+
+- **Toutes les 15 minutes :** les leads sans note, et leurs collègues de la même entreprise (leur comité d'achat a changé).
+- **Chaque jour à 6 h :** tous les leads, car la fraîcheur baisse avec le temps et l'engagement change.
+- **Quand on envoie des leads au workflow** (webhook) : il les crée puis les note.
+- **Quand une donnée qui compte change** (poste, entreprise, effectif, indice, source, pays, email, téléphone), la base vide la note : le lead est noté de nouveau au passage suivant.
+
+### Vérifier que tout est cohérent
+
+- **Le calcul :** `node --test livrables/n8n/scoring-leads.test.js` (15 tests qui reprennent ce barème).
+- **La base :** `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Il vérifie les colonnes, l'absence d'ancien calcul, le barème, le tri et la remise à zéro. Résultat attendu : « 7 tests réussis ».
+- Si vous changez un point, changez-le aussi dans ce README, dans `scoring-leads.js` (ou `scoring_rules`) et dans `scoring-leads.test.js`.
 
 ## Les quatre agents
 
-Règle du cours : le code calcule, le modèle classe et rédige, le code vérifie, un humain valide.
+Notre règle : le code calcule, le modèle classe et rédige, le code vérifie, un humain valide.
 Chaque action d'un agent est écrite dans la table `agent_actions` de Supabase.
-Moteur : n8n avec Gemini (`gemini-3.5-flash-lite`). Claude est seulement l'assistant du repo.
+Moteur : n8n avec Gemini (`gemini-3.5-flash-lite`).
 
 | Agent | Nom | Responsable | Métrique | Tests (10 cas) | État |
 |---|---|---|---|---|---|
 | 1 | **Activer les contrats signés** | Maxim Duprat | Taux de capture du budget signé, donc LTV | 6 sur 10, puis **10 sur 10** | version 1 publiée, en service |
-| 2 | **Conquérir de nouveaux groupes** | Corentin | CAC par pays, délai de première réponse | règles : 10 sur 10 ; modèle : pas encore testé | **manque** : rien n'est poussé. Le scoring des leads tourne : 105 leads notés |
+| 2 | **Conquérir de nouveaux groupes** | Corentin | CAC par pays, délai de première réponse | règles : 10 sur 10 ; modèle : pas encore testé | en construction ; le scoring des leads qui l'alimente tourne : 105 leads notés |
 | 3 | **Répondre aux réclamations clients** | Alexandre Mc Namara | Délai de première réponse, urgences escaladées | règles : 10 sur 10 ; modèle : à mesurer | en service : 91,7 % des réponses en moins de 15 minutes |
-| 4 | **Rédiger les comptes rendus** | Maxim Duprat | Deals sans activité depuis 45 jours | 6 sur 10, puis **9 sur 10** | version 1 publiée, en service |
+| 4 | **Rédiger les comptes rendus** | César | Deals sans activité depuis 45 jours | 6 sur 10, puis **9 sur 10** | version 1 publiée, en service |
 
 Dans les schémas ci-dessous, chaque couleur dit qui fait quoi :
 
@@ -117,12 +212,12 @@ Fichiers : `livrables/agents/agent-1-activation-contrats.md` (fiche complète), 
 
 ### Agent 2 : Conquérir de nouveaux groupes
 
-**Pas encore poussé dans le repo par Corentin.** Ce qui suit est la conception du 9 décembre (`livrables/agents/agent-2-conquete-internationale.md`).
+Conception du 9 décembre (`livrables/agents/agent-2-conquete-internationale.md`). Le workflow n'est pas encore dans le repo.
 
 | | |
 |---|---|
 | **Le problème** | Pour le pari ×10, Naboo doit signer de nouveaux grands groupes dans de nouveaux pays. La prospection se fait à la main, et des leads entrants attendent plus de 48 heures |
-| **Ce qu'il fait** | Branche A : chaque jour, il cherche des signaux d'achat chez 20 des 405 groupes cibles, crée les leads et propose une approche au KAM. Branche B (l'agent revenue du cours) : il répond en moins d'une heure aux leads entrants chauds et prévient le commercial |
+| **Ce qu'il fait** | Branche A : chaque jour, il cherche des signaux d'achat chez 20 des 405 groupes cibles, crée les leads et propose une approche au KAM. Branche B : il répond en moins d'une heure aux leads entrants chauds et prévient le commercial |
 | **Responsable** | Corentin |
 | **Bénéficiaires** | Les commerciaux, le marketing, le CEO |
 | **Métriques** | Résultat : CAC par pays (LTV ÷ CAC au-dessus de 3). Levier : conversion lead → rendez-vous. Qualité : au moins 60 % des leads créés notés P1 ou P2. Engagement : leads P1 rappelés en moins d'une heure |
@@ -218,7 +313,7 @@ Fichiers : `livrables/agents/agent-3-reclamations.md`, `livrables/prompts/agent-
 |---|---|
 | **Le problème** | Après un rendez-vous, le commercial ne met pas le CRM à jour et oublie de relancer. Des deals meurent en silence : 20 % des deals ouverts n'ont aucune activité depuis 45 jours (données d'exemple) |
 | **Ce qu'il fait** | Il transforme les notes d'un rendez-vous en compte rendu dans le CRM : résumé, besoins, prochaine action datée, étape du deal, email de suivi. Chaque jour, il rappelle aux commerciaux les deals qui dorment |
-| **Responsable** | Maxim Duprat |
+| **Responsable** | César |
 | **Bénéficiaires** | Les commerciaux (tout est rédigé pour eux), le head of sales (un pipeline fiable), le CEO (une prévision juste), les agents 1 et 2 (des données à jour) |
 | **Métriques** | Résultat : moins de 5 % de deals sans activité depuis 45 jours. Levier : au moins 90 % des rendez-vous avec une prochaine action datée. Qualité : au moins 70 % des comptes rendus validés sans correction |
 | **Déclencheurs** | Le formulaire de notes (`http://localhost:5678/form/naboo-compte-rendu-formulaire`) ; le rappel quotidien des deals qui dorment |
@@ -277,16 +372,13 @@ Deux façons :
 
 Puis on ajoute l'image dans la section de l'agent : `![Workflow n8n de l'agent 3](docs/workflows/agent-3-reclamations.png)`.
 
-## Ce qui reste à faire avant vendredi 9 h
+---
 
-| Quoi | Qui |
-|---|---|
-| Pousser l'agent 2 : workflow n8n, prompt, résultats sur ses 10 cas | Corentin |
-| Lancer l'agent 3 sur ses 10 cas avec le modèle et reporter les résultats (`livrables/tests/agent-ops.md`, fiche d'évaluation) | Alexandre |
-| Signer les briefs (le membre qui joue le CEO) et écrire le brief de l'agent 4 | le groupe |
-| Faire les slides de la présentation de 15 minutes | le groupe |
+# Pour lancer le projet
 
-## Lancer le projet
+Cette partie sert à chaque membre du groupe, et à son Claude, pour faire tourner le projet.
+
+## Lancer le CRM, n8n et le studio
 
 **Le CRM** (Next.js et Supabase) :
 
@@ -317,110 +409,16 @@ python3 .claude/skills/naboo/scripts/ops_guard.py test         # agent ops : rè
 
 **Aucune clé API dans ce repo.** Une clé collée par erreur : on la supprime, puis on en crée une nouvelle.
 
-## Le scoring des leads
-
-Le workflow qui note chaque lead entrant : il sert l'agent 2 et la page Leads du CRM.
-
-Chaque lead est noté par un **workflow n8n** : Gemini classe le poste, le secteur et la source, puis le code applique le barème ci-dessous.
-Le workflow calcule deux notes sur 100 :
-
-- le **fit** : est-ce la bonne personne, dans la bonne entreprise ?
-- l'**intent** : est-ce le bon moment ?
-
-Il écrit trois colonnes dans la table `leads` de Supabase :
-- `lead_score` : la note sur 100, moyenne du fit et de l'intent ;
-- `priority` : P1, P2, P3 ou P4 ;
-- `score_reason` : pourquoi ce score, avec le fit, l'intent et le détail des points.
-
-Le guide pour construire ce workflow : `livrables/n8n/README.md`.
-
-Notre cible : les grands groupes du CAC 40 et du S&P 500, qui organisent beaucoup de séminaires dans plusieurs pays.
-
-### Fit : la bonne personne dans la bonne entreprise (100 points)
-
-- **Poste : 35 points.** Sans la bonne personne, pas de réservation, même dans le plus grand groupe. C'est le plus gros bloc.
-  - Décideur (DRH, Head of People) ou responsable événementiel : 35. L'un signe, l'autre réserve.
-  - Office manager, travel manager : 25. Il organise, mais signe rarement.
-  - RH non décideur : 15. Il influence seulement.
-  - Développeur, comptable, juridique : 0. Ce n'est pas lui qui organise les séminaires.
-- **Taille du groupe : 25 points.** Plus de salariés, c'est plus d'équipes, donc plus de séminaires. Un contrat multinational ne se signe qu'avec un grand groupe.
-  - 150 000 salariés et plus : 25 ; 75 000 et plus : 20 ; 30 000 et plus : 12 ; moins : 4.
-  - Pas plus de 25 : une grande entreprise sans le bon contact ne rapporte rien.
-- **CAC 40 ou S&P 500 : 15 points.** C'est la liste des 405 cibles du pari ×10.
-  - Un bonus moyen : ces groupes sont déjà grands, la taille compte donc déjà en partie.
-- **Secteur : 10 points.** Les secteurs de bureau font plus de séminaires que l'industrie. Ce sont aussi les clients connus de Naboo.
-  - Conseil, banque, assurance, tech : 10 ; télécom, communication, pharma, santé : 8 ; énergie, agroalimentaire, distribution : 6 ; industrie, matériaux, automobile, logistique, mobilité : 4.
-  - Le plus petit bloc : le secteur est déduit du nom de l'entreprise, et il le restera tant que Clay ne l'a pas confirmé.
-- **Multinational : 15 points.** C'est notre pari : un contact en filiale est la porte d'entrée d'un contrat qui couvre tous les pays du groupe.
-  - Contact en filiale : 10. Groupe qui nous écrit depuis plusieurs pays : 5 de plus.
-  - Autant que l'indice, car c'est le cœur de la stratégie.
-- **Pays non couvert : moins 20 points.** Naboo ne peut pas organiser d'événement dans un pays où il n'opère pas.
-  - Assez pour sortir le lead des priorités, sauf s'il est parfait partout ailleurs.
-
-### Intent : le bon moment (100 points)
-
-- **Source : 50 points.** Le meilleur signal de timing, c'est qu'il nous ait demandé quelque chose. C'est la moitié de l'intent.
-  - Demande entrante ou formulaire : 50. Il a levé la main.
-  - Événement RH : 40. On lui a parlé, mais il n'a rien demandé.
-  - Recommandation : 35. Un client nous ouvre la porte, mais lui n'a rien demandé.
-  - Signal Clay : 15. Un indice détecté, sans contact.
-  - Prospection LinkedIn : 10. C'est nous qui écrivons.
-- **Fraîcheur : 25 points.** Un lead refroidit vite : c'est le speed to lead du cours.
-  - Moins de 24 heures : 25 ; moins de 3 jours : 15 ; moins de 7 jours : 8 ; au-delà : 0.
-  - Les points baissent tout seuls avec le temps.
-- **Comité d'achat : 15 points.** Plusieurs personnes de la même entreprise nous contactent : le projet circule en interne.
-  - Une autre personne : 10. Deux ou plus : 15.
-- **Engagement : 10 points.** Il nous a déjà répondu.
-  - Contacté : 5. Qualifié : 10.
-  - Petit bloc, car il dépend surtout de nous.
-
-### Les quatre cases
-
-- **Le seuil : 60 sur 100** sur un axe pour qu'il compte.
-  - Un décideur (35) dans un grand groupe (25) atteint déjà 60 de fit.
-  - Une demande entrante reçue aujourd'hui (50 + 25) atteint 75 d'intent.
-  - Une prospection LinkedIn, même fraîche (10 + 25), n'y arrive pas seule.
-- **P1, à appeler cette semaine** : fit et intent à 60 ou plus. On appelle dans l'heure.
-- **P2, à nurturer** : bon fit, intent faible. Séquence de quatre emails sur quatre semaines.
-- **P3, piège** : forte intention, mais pas la bonne personne ou la bonne entreprise. Réponse courte, pas de temps commercial.
-- **P4, ne pas contacter** : ni fit ni intent.
-
-### Les garde-fous
-
-- **Email personnel** (gmail, hotmail…) pour un salarié de grand groupe : le fit est plafonné à 40. On ne peut pas vérifier qu'il travaille vraiment dans ce groupe. Il ne peut donc pas être P1.
-- **Doublon** (même entreprise et même téléphone) : P4 d'office. On traite la fiche d'origine.
-- **Email mal formé** : pas de pénalité, car c'est une faute de frappe. On appelle par téléphone.
-
-### Qui fait quoi
-
-- **Gemini classe, il ne compte pas.** Il range le poste écrit librement dans la bonne case (« Chief People Officer » = Head of People), devine le secteur et repère une adresse personnelle. Il répond en sortie structurée, avec des listes fermées.
-- **Le code compte.** Il applique les points ci-dessus, toujours de la même façon : chaque note s'explique point par point. Ce code est dans `livrables/n8n/scoring-leads.js`, testé par 15 tests.
-- **La base trie.** La vue `v_leads_tries` classe les leads par priorité (P1, P2, P3, P4), puis par note de la plus haute à la plus basse. Les leads pas encore notés sont à la fin.
-- **Le barème est modifiable sans code** pour les postes, les sources et les secteurs : table `scoring_rules`, lue par le workflow à chaque passage.
-
-### Quand les leads sont notés
-
-- **Toutes les 15 minutes :** les leads sans note, et leurs collègues de la même entreprise (leur comité d'achat a changé).
-- **Chaque jour à 6 h :** tous les leads, car la fraîcheur baisse avec le temps et l'engagement change.
-- **Quand on envoie des leads au workflow** (webhook) : il les crée puis les note.
-- **Quand une donnée qui compte change** (poste, entreprise, effectif, indice, source, pays, email, téléphone), la base vide la note : le lead est noté de nouveau au passage suivant.
-
-### Vérifier que tout est cohérent
-
-- **Le calcul :** `node --test livrables/n8n/scoring-leads.test.js` (15 tests qui reprennent ce barème).
-- **La base :** `livrables/supabase/tests-scoring.sql` dans le SQL Editor de Supabase. Il vérifie les colonnes, l'absence d'ancien calcul, le barème, le tri et la remise à zéro. Résultat attendu : « 7 tests réussis ».
-- Si vous changez un point, changez-le aussi dans ce README, dans `scoring-leads.js` (ou `scoring_rules`) et dans `scoring-leads.test.js`.
-
 ## Ce qu'il y a dedans
 
 ```
 .github/workflows/check.yml   contrôles automatiques à chaque push
 tools/                       check_skill.py, run_sql_tests.py, check_output.py
 tests/                       demandes de test du skill et réponses à vérifier
-schema.sql                   le schéma réel du CRM dans Supabase, demandé à la racine pour vendredi
+schema.sql                   le schéma réel du CRM dans Supabase
 crm/                         le CRM (Next.js et Supabase), le studio des agents, les workflows n8n des agents 1 et 4
-livrables/                   ce que le repo doit contenir vendredi à 9 h : briefs signés, prompts, jeux de test,
-                             fiche d'évaluation, réponses de jeudi, registre des agents, réponses aux questions du CEO
+livrables/                   les briefs, les fiches des agents, les prompts, les jeux de test,
+                             la fiche d'évaluation et le registre des agents
 .claude/skills/naboo/
 ├── SKILL.md            la page d'entrée : hypothèses, chiffres clés, méthode, que lire selon la tâche
 ├── references/         le détail par sujet (business, croissance, briefs, CRM, agents, entretiens, pitch, notes de cours)

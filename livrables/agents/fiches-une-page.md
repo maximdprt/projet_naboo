@@ -18,7 +18,7 @@ Le détail (prompt complet, workflow nœud par nœud, garde-fous, 10 cas de test
 | 1 | Agent activation des contrats | Maxim Duprat (mduprat@eugeniaschool.com) | Taux de capture, donc LTV | KAM, CEO, finance |
 | 2 | Agent conquête internationale | [prénom nom, email] | CAC par pays | Sales, marketing, CEO |
 | 3 | Agent réclamations 24 heures sur 24 | [prénom nom, email] | Délai de première réponse | Opérations (astreinte), clients, KAM |
-| 4 | Agent compte rendu et mise à jour du CRM | Maxim Duprat (mduprat@eugeniaschool.com) | Deals sans activité depuis 45 jours | Sales, head of sales, CEO |
+| 4 | Agent compte rendu et mise à jour du CRM | César | Deals sans activité depuis 45 jours | Sales, head of sales, CEO |
 | W | Workflow de scoring des leads (n8n) | [prénom nom, email] | Conversion des leads P1 | Sales, marketing |
 
 Les montants sont des estimations ou des hypothèses du groupe, tirées du skill du projet. Ce ne sont pas des chiffres de Naboo.
@@ -153,7 +153,7 @@ from support_tickets where received_at >= now() - interval '30 days';
 
 ## Agent 4 : compte rendu et mise à jour du CRM
 
-**Owner :** Maxim Duprat (mduprat@eugeniaschool.com) · **Bénéficiaires :**
+**Owner :** César · **Bénéficiaires :**
 - les **sales** : le compte rendu, la prochaine action et l'email de suivi sont écrits pour eux ;
 - le **head of sales** : son pipeline devient fiable ;
 - le **CEO** : la prévision de signature est juste ;
