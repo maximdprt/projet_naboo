@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient, verifier } from "@/lib/supabase/server";
 import { formatNombre } from "@/lib/naboo";
-import { detailScore, libellesDetails, PRIORITES, raisonPrincipale, REGIONS, regionDe, SEGMENTS, type CleRegion, type Priorite } from "@/lib/leads";
+import { PRIORITES, raisonPrincipale, REGIONS, regionDe, SEGMENTS, type CleRegion, type ElementScore, type Priorite } from "@/lib/leads";
 import { EnDirect } from "@/components/en-direct";
 import { EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { SalleDeTri, type LigneLead } from "./salle-de-tri";
@@ -17,11 +17,17 @@ function noteDeRaison(raison: string | null, axe: "Fit" | "Intent"): number {
 function estNote(raison: string | null): boolean {
   return Boolean(raison && /Fit \d+\/100/.test(raison) && /Intent \d+\/100/.test(raison));
 }
-/** Le détail des points (« poste Head of People +35 ; taille … +25 »), pour les libellés de la salle de tri. */
-function detailsDeRaison(raison: string | null): string | null {
-  if (!raison) return null;
-  const parties = [...raison.matchAll(/(?:Fit|Intent) \d+\/100 : ([^.]*)\./g)].map((m) => m[1]);
-  return parties.length ? parties.join(" ; ") : null;
+/** Le détail des points écrit par n8n dans score_reason : « Fit 93/100 : poste … +35 ; taille … +20. Intent 75/100 : … ». */
+function elementsDeRaison(raison: string | null): (ElementScore & { libelle: string })[] {
+  if (!raison) return [];
+  return [...raison.matchAll(/(Fit|Intent) \d+\/100 : ([^.]*)\./g)].flatMap((m) => {
+    const axe = m[1] === "Intent" ? ("intent" as const) : ("fit" as const);
+    return m[2].split(" ; ").flatMap((morceau) => {
+      const e = morceau.trim().match(/^(.*?)\s*([+-]\d+)$/);
+      if (!e) return [];
+      return [{ axe, critere: e[1], libelle: e[1], valeur: "", points: Number(e[2]), max: 0 }];
+    });
+  });
 }
 
 const libelleRegion: Record<CleRegion, string> = { us: "aux États-Unis", fr: "en France", europe: "en Europe" };
@@ -51,9 +57,7 @@ export default async function PageLeads({ searchParams }: PageProps<"/leads">) {
     .map((v) => {
       const e = extra.get(v.lead_id!);
       // n8n écrit le détail dans score_reason (« Fit 75/100 : poste … +35 ; … Intent 65/100 : … »).
-      const details = detailsDeRaison(v.score_reason);
-      const elements = detailScore(null, details);
-      const libelles = libellesDetails(details);
+      const elements = elementsDeRaison(v.score_reason);
       const priorite = ((PRIORITES as readonly string[]).includes(v.priority ?? "") ? v.priority : "P4") as Priorite;
       return {
         id: v.lead_id!,
@@ -77,7 +81,7 @@ export default async function PageLeads({ searchParams }: PageProps<"/leads">) {
         creeLe: e?.created_at ?? null,
         repondu: Boolean(e?.first_response_at),
         donnees: e?.data_issues ?? null,
-        elements: elements.map((el, i) => ({ ...el, libelle: libelles[i] ?? el.critere })),
+        elements,
         raison: priorite === "P3" || priorite === "P4" ? (v.score_reason ? v.score_reason.split(".")[0] : raisonPrincipale(null, elements)) : null,
       };
     });
