@@ -40,6 +40,39 @@ Les chiffres de Naboo viennent de sources publiques datées ou sont nos hypothè
 | Les agents revenue et ops | [Les quatre agents](#les-quatre-agents) ; fiches : `agents/` |
 | Les évals : ce qu'on a mesuré, et ce qu'on mettrait en place | [Comment on évalue nos agents](#comment-on-évalue-nos-agents) et `EVALUATION.md` |
 | Combien ça coûte | [Combien ça coûte](#combien-ça-coûte) |
+| Les données personnelles | [RGPD](#rgpd) |
+| Ce qui manque encore | [Nos limites, dites franchement](#nos-limites-dites-franchement) |
+| Tous les fichiers à rendre | [Tous les livrables](#tous-les-livrables-et-où-les-trouver) |
+
+## Les liens
+
+- **Le CRM en ligne** : https://projet-naboo.vercel.app (accès sur invitation, données fictives).
+- **La présentation** : https://projet-naboo.vercel.app/presentation (flèches pour avancer, N pour le script, S pour les sources, F pour le plein écran, Ctrl+P pour le PDF).
+- **La vidéo de démonstration (Loom)** : à ajouter.
+
+## Tous les livrables, et où les trouver
+
+| Livrable | Fichier |
+|---|---|
+| Le contexte du projet en une page | `CONTEXT.md` |
+| Le contexte partagé : faits sourcés, hypothèses, pari, méthode | `.claude/skills/naboo/SKILL.md` |
+| Les briefs signés | `docs/briefs-signes.md` |
+| Les réponses aux questions du CEO, jour par jour | `docs/checkpoints.md` |
+| Le schéma réel du CRM | `schema.sql` |
+| Ce qui casse dans un Google Sheet, et ce que Supabase fait à la place | `sheet-breaks.md` |
+| Les requêtes enregistrées (vues SQL) | `queries/README.md` |
+| Le scoring des leads | `docs/scoring-leads.md`, `agents/scoring/README.md` |
+| Une page par agent : problème, métrique, données, preuve, responsable | `agents/fiches-une-page.md` |
+| Les fiches complètes des agents | `agents/README.md`, `agents/agent-1-activation-contrats.md` à `agents/agent-4-compte-rendu.md` |
+| Les prompts | `agents/prompts/` |
+| Les workflows n8n exportés | `agents/workflows/` |
+| Les jeux de test, écrits avant la construction | `agents/activation/cas-de-test.json`, `agents/compte-rendu/cas-de-test.json`, `tests/agents/` |
+| Les résultats des tests | `EVALUATION.md` |
+| La méthode d'évaluation et le RGPD | `docs/fiche-evaluation.md` |
+| Le registre des agents : responsable, métrique, coût, critère d'arrêt | `docs/registre-agents.md` |
+| Les réponses aux 3 questions de jeudi | `docs/reponses-jeudi.md` |
+| L'essai des quatre agents sur des données fictives | `tests/essai-agents/README.md` |
+| L'historique de chaque changement | `CHANGELOG.md` |
 
 ## Ce qu'on a compris de Naboo
 
@@ -51,12 +84,13 @@ Les chiffres de Naboo viennent de sources publiques datées ou sont nos hypothè
 
 ## Notre pari, pas à pas
 
-1. **L'objectif.** Multiplier le chiffre d'affaires par dix : de 17 millions d'euros (2025) à 170 millions d'euros, vers 2028.
+1. **L'objectif.** Multiplier le chiffre d'affaires par dix : de 17 millions d'euros (2025) à 170 millions d'euros, en 2027. Naboo vise elle-même environ ×7,5 (1 milliard de dollars de volume en 2027) : notre pari va plus loin.
 2. **Le terrain.** Le CAC 40 et le S&P 500 comptent 540 entreprises. Naboo en aurait déjà un quart, soit 135. Il reste **405 cibles**. Le quart est sourcé pour le CAC 40 ; pour le S&P 500, c'est notre hypothèse.
 3. **Ce qu'il faut par groupe.** Si toute la croissance vient de ces 405 groupes, chacun doit rapporter environ 378 000 euros de chiffre d'affaires par an, soit 2,5 millions d'euros de volume réservé.
 4. **Le moteur.** Signer un contrat multinational, puis faire réserver chaque pays et chaque équipe. D'où le modèle « une entreprise = un pays » dans la base (voir plus bas).
-5. **La métrique.** La croissance du chiffre d'affaires, et pour chaque fuite, l'indicateur qui la mesure : délai de réponse aux leads, taux de capture du budget signé, délai de réponse aux réclamations, deals sans activité depuis 45 jours.
-6. **Le focus pays.** Les États-Unis : environ 340 clients, un coût d'acquisition de 2 000 euros, 5 000 euros de revenu par client et par an (hypothèses fixées avec l'encadrant).
+5. **La trajectoire réaliste.** On gagne un quart des cibles (101 groupes) : environ 38 millions d'euros. Les 115 millions d'euros restants viennent des 135 comptes déjà clients : nouveaux pays, nouvelles équipes, budget signé enfin réservé chez Naboo. Le ×10 repose donc autant sur l'expansion des comptes signés que sur la conquête. C'est pour ça qu'on a un agent pour chacun.
+6. **La métrique.** La croissance du chiffre d'affaires, et pour chaque fuite, l'indicateur qui la mesure : délai de réponse aux leads, taux de capture du budget signé, délai de réponse aux réclamations, deals sans activité depuis 45 jours.
+7. **Le focus pays.** Les États-Unis : environ 340 clients, un coût d'acquisition de 2 000 euros, 5 000 euros de revenu par client et par an (hypothèses fixées avec l'encadrant).
 
 Le détail et le recalcul : `.claude/skills/naboo/references/growth/pari.md` et `python3 .claude/skills/naboo/scripts/projection.py pari`.
 
@@ -198,6 +232,31 @@ Le coût des modèles est donc négligeable. Les vrais coûts sont ailleurs : l'
 - **Le bon modèle pour chaque tâche.** L'agent 2 classe les signaux avec Haiku, le moins cher. Il n'appelle Sonnet que pour rédiger une réponse qu'un humain va lire.
 - **Pas de doublons, et des lots.** L'agent 2 retire les doublons avant d'appeler le modèle, travaille par lots de 8, et surveille au plus 100 groupes par jour.
 - **Des sorties courtes.** Les agents répondent en JSON, sans texte superflu. La sortie est la partie la plus chère.
+
+## RGPD
+
+| Question | Notre réponse |
+|---|---|
+| Quelles données personnelles ? | Nom, email professionnel, téléphone et poste des leads ; nom et message du client pour les réclamations. |
+| Base légale | L'intérêt légitime pour un contact professionnel qui a demandé à être rappelé ; l'exécution du contrat pour les réclamations. |
+| Minimisation | Le modèle reçoit le contexte utile, pas la fiche complète. Jamais de numéro de téléphone dans un prompt. L'agent 1 n'envoie que la fiche du groupe. L'agent 4 ne garde dans le CRM que le résumé et la prochaine action. |
+| Données de test | Fictives (adresses en `.example`). Aucun vrai client dans le dépôt. |
+| Fournisseur du modèle | Sur l'offre gratuite, les données peuvent servir à entraîner le modèle : aucune donnée réelle sur l'offre gratuite. En production, une offre payante, avec un hébergement des données vérifié. |
+| Durée de conservation | À fixer avec Naboo. Notre proposition : un lead non converti est supprimé après 3 ans sans contact. |
+| Droits des personnes | Accès et suppression sur demande : une ligne à supprimer dans `leads`, `contacts` ou `support_tickets`. |
+| Accès | Sécurité ligne par ligne sur les 17 tables. Clés API uniquement dans les credentials de n8n, jamais dans le dépôt. |
+
+Le détail : `docs/fiche-evaluation.md`, partie 7.
+
+## Nos limites, dites franchement
+
+- **Les données sont fictives.** Elles servent à construire et à tester, pas à conclure sur Naboo.
+- **Les agents ne tournent pas en continu.** Ils vivent dans n8n, lancé sur notre poste. Quand n8n est éteint, les îles du CRM n'affichent pas d'activité du jour.
+- **Les agents 2 et 3 ne sont pas mesurés de bout en bout.** Leur code et leurs garde-fous sont testés, mais pas leur taux de réussite sur les 10 cas dans n8n, ni leur coût réel.
+- **L'agent 2 utilise Claude**, alors que le cours proposait Gemini ou Mistral. Passer à Gemini Flash-Lite est possible et réduirait le coût.
+- **Le scoring envoie l'email du lead au modèle.** À retirer avant de traiter des données réelles : le domaine de l'email suffit.
+- **Les briefs ne sont pas encore signés** dans `docs/briefs-signes.md`.
+- **Pas encore de prévision fiable du chiffre d'affaires** : « combien on signe d'ici le 31 décembre » est un montant pondéré par la probabilité de chaque deal, pas une prévision.
 
 ## Le scoring des leads
 

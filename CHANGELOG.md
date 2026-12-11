@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 11 décembre 2026 (12 h 30) : README complet (Maxim Duprat, avec Claude)
+
+- README : les liens (CRM, présentation, Loom à ajouter), l'index de tous les livrables, une partie RGPD, une partie « Nos limites, dites franchement », et la trajectoire réaliste du pari.
+- README : horizon du ×10 corrigé en 2027, comme dans `references/growth/pari.md` (décision du 10 décembre). `CONTEXT.md` était déjà juste.
+
 ## 11 décembre 2026 (11 h 40) : README complété pour la remise de 17 h (Maxim Duprat, avec Claude)
 
 - README : ce qu'on a compris de Naboo, le pari pas à pas, le modèle de données (objets, règles du business, schéma), la visite guidée du CRM, comment on évalue les agents (mesures et dispositif de production), et combien ça coûte (prix des modèles relevés le 11 décembre, coût par requête et par mois, comment on a réduit le coût).
