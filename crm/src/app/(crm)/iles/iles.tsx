@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { CSS_HABITANTS, Habitants, type Apercu } from "./habitants";
 
 /** Les infos de base d'un agent, et ce qu'il a fait aujourd'hui (chiffres lus dans la base). */
 export type Fiche = {
@@ -39,7 +40,7 @@ export type Evenement = {
 };
 
 /*
- * La scène : l'illustration des quatre îles et de la tour de contrôle (public/iles-agents.jpg, 1344 × 756),
+ * La scène : l'illustration des quatre îles et de la tour de contrôle, sans ses personnages (public/iles-agents-vide.jpg, 1344 × 756),
  * nettoyée de ses textes. Par-dessus, en SVG aux mêmes coordonnées : les bulles d'état, les noms, les zones cliquables
  * et les impulsions de données qui montent vers la tour quand un agent travaille. Tout ce qui est écrit vient du journal.
  */
@@ -100,6 +101,9 @@ const PLACES: Record<AgentIle["ile"], Place> = {
   },
 };
 
+/** Position des bulles, pour que leur queue rejoigne la tête du personnage où qu'il soit. */
+const BULLES_POS = Object.fromEntries(Object.entries(PLACES).map(([k, p]) => [k, p.bulle])) as Record<AgentIle["ile"], [number, number]>;
+
 /** Couleur des bulles selon l'état, dans l'esprit de l'illustration (menthe, pêche, lavande, sable). */
 const BULLES: Record<AgentIle["etat"], { fond: string; texte: string; lueur: string }> = {
   veille: { fond: "#d4f2e4", texte: "#1f4a3d", lueur: "#8de3c0" },
@@ -121,8 +125,6 @@ function Bulle({ agent, place }: { agent: AgentIle; place: Place }) {
   const [cx, cy] = place.bulle;
   return (
     <g>
-      <path d={`M${cx},${cy + 12} Q${(cx + place.pointe[0]) / 2 + 10},${(cy + place.pointe[1]) / 2} ${place.pointe[0]},${place.pointe[1]}`} fill="none" stroke="#f2f2ec" strokeOpacity={0.8} strokeWidth={1.5} />
-      <circle cx={place.pointe[0]} cy={place.pointe[1]} r={2.5} fill="#f2f2ec" />
       <rect x={cx - l / 2 - 3} y={cy - 16} width={l + 6} height={32} rx={12} fill={style.lueur} opacity={0.35} filter="url(#ile-flou)" />
       <rect x={cx - l / 2} y={cy - 13} width={l} height={26} rx={10} fill={style.fond} />
       <text x={cx} y={cy + 4.5} textAnchor="middle" fontSize={13} fontWeight={600} fill={style.texte}>
@@ -152,6 +154,7 @@ function ilYa(iso: string | null, maintenant: number): string {
 export function IlesAgents({ agents, evenements, maintenant, initial = null }: { agents: AgentIle[]; evenements: Evenement[]; maintenant: number; initial?: string | null }) {
   const [choisi, setChoisi] = useState<string | null>(initial);
   const [survol, setSurvol] = useState<string | null>(null);
+  const [apercu, setApercu] = useState<Apercu>("reel");
   const agentSurvol = agents.find((a) => a.slug === survol);
   const agentChoisi = agents.find((a) => a.slug === choisi);
   const flux = useMemo(() => (choisi ? evenements.filter((e) => e.agent === choisi) : evenements).slice(0, 12), [choisi, evenements]);
@@ -160,10 +163,10 @@ export function IlesAgents({ agents, evenements, maintenant, initial = null }: {
   return (
     <div className="grid grid-cols-12 gap-6">
       <section className="verre relative col-span-12 overflow-hidden rounded-panel" aria-label="Les îles des quatre agents">
-        <style>{CSS}</style>
+        <style>{CSS + CSS_HABITANTS}</style>
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- image fixe de la scène, servie depuis public */}
-          <img src="/iles-agents.jpg" alt="" width={LARGEUR} height={HAUTEUR} className="block h-auto w-full select-none" draggable={false} />
+          <img src="/iles-agents-vide.jpg" alt="" width={LARGEUR} height={HAUTEUR} className="block h-auto w-full select-none" draggable={false} />
           <svg viewBox={`0 0 ${LARGEUR} ${HAUTEUR}`} className="absolute inset-0 h-full w-full" role="img" aria-label="Les quatre îles des agents autour de la tour de contrôle">
             <defs>
               <filter id="ile-flou" x="-30%" y="-80%" width="160%" height="260%">
@@ -224,21 +227,6 @@ export function IlesAgents({ agents, evenements, maintenant, initial = null }: {
                     </circle>
                   ))}
 
-                  <g transform={`translate(${place.tete[0] + 22}, ${place.tete[1] - 26})`}>
-                    <rect x={-16} y={-10} width={32} height={18} rx={9} fill="#f2f2ec" opacity={0.92} />
-                    {[0, 1, 2].map((k) => (
-                      <circle key={k} cx={-7 + k * 7} cy={-1} r={2.2} fill="#4a4033" className="ile-point" style={{ animationDelay: `${k * 0.18}s` }} />
-                    ))}
-                  </g>
-                  {agent.etat === "attend" ? (
-                    <g className="ile-balise" transform={`translate(${place.tete[0] + 26}, ${place.tete[1] - 34})`}>
-                      <polygon points="0,-14 11,0 0,14 -11,0" fill="#a98bff" stroke="#efe9ff" strokeWidth={1.5} />
-                      <text y={4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="#16112a">
-                        {agent.aValider}
-                      </text>
-                    </g>
-                  ) : null}
-
                   <Bulle agent={agent} place={place} />
 
                   <text x={place.libelle[0]} y={place.libelle[1]} textAnchor="middle" fontSize={16} fontWeight={600} fill="#f2f2ec">
@@ -251,10 +239,41 @@ export function IlesAgents({ agents, evenements, maintenant, initial = null }: {
               );
             })}
 
+            <Habitants agents={agents} apercu={apercu} bulles={BULLES_POS} onChoisir={setChoisi} />
+
             <text x={672} y={730} textAnchor="middle" fontSize={13} fill="#c9cbd1">
-              Clique sur une île pour ouvrir la fiche de son agent
+              Clique sur un personnage ou sur une île pour ouvrir la fiche de son agent
             </text>
           </svg>
+
+          {/* Aperçu : pour montrer les agents au travail ou en pause pendant une démo. Ne change rien dans le CRM. */}
+          <div className="absolute right-3 top-3 flex items-center gap-2 rounded-ctl bg-[#14151e]/75 p-1 pl-3 text-xs text-[#f2f2ec] backdrop-blur-sm">
+            <span className="text-[#c9cbd1]">Aperçu</span>
+            <div role="group" aria-label="Aperçu de l'activité des agents" className="flex gap-0.5">
+              {(
+                [
+                  ["reel", "Réel"],
+                  ["travail", "Tous au travail"],
+                  ["pause", "Tous en pause"],
+                ] as const
+              ).map(([v, l]) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={apercu === v}
+                  onClick={() => setApercu(v)}
+                  className={`h-7 rounded-[6px] px-2.5 font-semibold transition-colors duration-150 ease-out ${apercu === v ? "bg-[#f2f2ec] text-[#14151e]" : "text-[#f2f2ec] hover:bg-white/10"}`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          {apercu !== "reel" ? (
+            <p className="absolute left-3 top-3 rounded-ctl bg-[#14151e]/75 px-3 py-1.5 text-xs text-[#f2f2ec] backdrop-blur-sm">
+              Aperçu : les états réels sont dans les bulles et la liste
+            </p>
+          ) : null}
 
           {agentSurvol && agentSurvol.slug !== choisi ? (
             <div

@@ -2,6 +2,13 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 11 décembre 2026 (10 h 30) : les îles des agents prennent vie (Maxim Duprat, avec Claude)
+
+- `crm/public/iles-agents-vide.jpg` : l'illustration des îles sans ses quatre personnages (effacés, puis le dessus des bureaux reconstruit avec le bois du même bureau).
+- `crm/src/app/(crm)/iles/habitants.tsx` : un personnage animé par agent, qui suit son état réel. Au travail : au bureau, à fond. Attend ton oui : debout, il fait signe. En veille : il se promène et s'occupe sur son île. Clic sur un personnage : il saute, dit ce qu'il fait ou un chiffre du jour, et sa fiche s'ouvre.
+- `crm/src/app/(crm)/iles/iles.tsx` : nouveau fond, queues des bulles qui suivent les personnages, sélecteur « Aperçu » (réel, tous au travail, tous en pause) pour les démos.
+- Aucun chiffre ni aucune hypothèse modifiés.
+
 ## 11 décembre 2026 (9 h 30) : nouvelle carte des pays (Maxim Duprat, avec Claude)
 
 - `crm/src/lib/carte-monde.ts` : fond de carte régénéré en Natural Earth 1:50m (frontières plus précises), avec méridiens et parallèles, et pour chaque pays le centre et le cadre de sa métropole. Script : `crm/scripts/carte-monde.mjs`.
