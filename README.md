@@ -30,6 +30,175 @@ Le moteur : signer des contrats multinationaux avec les 405 grands groupes du CA
 
 Les chiffres de Naboo viennent de sources publiques datées ou sont nos hypothèses. Les données du CRM sont fictives.
 
+## Ce que le professeur demande, et où le trouver
+
+| Demande | Où c'est |
+|---|---|
+| Ce qu'on a compris de Naboo, et notre pari | [Ce qu'on a compris de Naboo](#ce-quon-a-compris-de-naboo) et [Notre pari, pas à pas](#notre-pari-pas-à-pas) |
+| Le modèle de données : les objets, et comment ils traduisent le business | [Le modèle de données](#le-modèle-de-données) ; le SQL complet : `schema.sql` |
+| Le front : ce qu'on peut vérifier | [Visite guidée du CRM](#visite-guidée-du-crm) |
+| Les agents revenue et ops | [Les quatre agents](#les-quatre-agents) ; fiches : `agents/` |
+| Les évals : ce qu'on a mesuré, et ce qu'on mettrait en place | [Comment on évalue nos agents](#comment-on-évalue-nos-agents) et `EVALUATION.md` |
+| Combien ça coûte | [Combien ça coûte](#combien-ça-coûte) |
+
+## Ce qu'on a compris de Naboo
+
+- **Le métier.** Naboo organise les séminaires et les événements d'entreprise : lieu, hébergement, repas, activités, transport. Le client a un seul interlocuteur et une seule facture.
+- **Comment elle gagne de l'argent.** Une commission sur chaque réservation, d'environ 15 % du volume réservé : 10 % payés par le prestataire, 5 % par le client. C'est notre hypothèse, entre les 13 et 17 % des sources.
+- **Où elle en est.** Environ 17 millions d'euros de chiffre d'affaires en 2025, 4 000 entreprises clientes, un quart du CAC 40 sous contrat exclusif, plus de la moitié du chiffre d'affaires hors de France (annoncé par Naboo).
+- **Comment elle grandit.** Les achats d'un grand groupe signent un contrat-cadre. Ensuite, ce sont les équipes, les filiales et les pays qui réservent, ou non. Celui qui signe n'est pas celui qui réserve. Un compte développé peut rapporter 26 fois plus qu'au départ (notre calcul, exemple « Apple »).
+- **Où ça fuit.** Les demandes entrantes attendent trop longtemps. Le budget signé n'est pas réservé chez Naboo. Une réclamation la nuit met le renouvellement en danger. Les commerciaux ne remplissent pas le CRM.
+
+## Notre pari, pas à pas
+
+1. **L'objectif.** Multiplier le chiffre d'affaires par dix : de 17 millions d'euros (2025) à 170 millions d'euros, vers 2028.
+2. **Le terrain.** Le CAC 40 et le S&P 500 comptent 540 entreprises. Naboo en aurait déjà un quart, soit 135. Il reste **405 cibles**. Le quart est sourcé pour le CAC 40 ; pour le S&P 500, c'est notre hypothèse.
+3. **Ce qu'il faut par groupe.** Si toute la croissance vient de ces 405 groupes, chacun doit rapporter environ 378 000 euros de chiffre d'affaires par an, soit 2,5 millions d'euros de volume réservé.
+4. **Le moteur.** Signer un contrat multinational, puis faire réserver chaque pays et chaque équipe. D'où le modèle « une entreprise = un pays » dans la base (voir plus bas).
+5. **La métrique.** La croissance du chiffre d'affaires, et pour chaque fuite, l'indicateur qui la mesure : délai de réponse aux leads, taux de capture du budget signé, délai de réponse aux réclamations, deals sans activité depuis 45 jours.
+6. **Le focus pays.** Les États-Unis : environ 340 clients, un coût d'acquisition de 2 000 euros, 5 000 euros de revenu par client et par an (hypothèses fixées avec l'encadrant).
+
+Le détail et le recalcul : `.claude/skills/naboo/references/growth/pari.md` et `python3 .claude/skills/naboo/scripts/projection.py pari`.
+
+## Le modèle de données
+
+La base est dans Supabase (Postgres). Le SQL complet est dans `schema.sql`. Les 17 tables ont la sécurité par ligne activée.
+Chaque objet traduit une règle du business :
+
+| Objet (table) | Ce qu'il représente | La règle du business qu'il porte |
+|---|---|---|
+| `companies` | Un groupe, ou une de ses entités dans un pays | « Une entreprise = un pays » : une filiale pointe vers son groupe (`filiale`). `type` dit CAC 40, S&P 500 ou aucun. `statut` va de prospect à sous contrat. Un seul responsable par groupe (`owner_id`). |
+| `contacts` | Les personnes chez le client | `is_decision_maker` sépare celui qui signe de celui qui réserve. |
+| `leads` | Les demandes entrantes | Le score (fit et intent), la priorité P1 à P4, le pourquoi du score (`score_reason`), et `first_response_at` pour mesurer le délai de réponse. |
+| `deals` | Les affaires en cours | `type` : multinational, pays, extension ou renouvellement, les quatre façons de grandir. `stage`, `probability` et `close_date` donnent « combien on signe d'ici le 31 décembre ». |
+| `activities` | Appels, emails, réunions, notes | `next_action_at` alimente « qui j'appelle cette semaine ». L'absence d'activité depuis 45 jours fait un deal « qui dort ». |
+| `events` | Les événements réservés | `amount_booked` est le volume réservé. `revenue` est calculé par la base : volume × 15 %. On ne confond jamais volume réservé et chiffre d'affaires. |
+| `support_tickets`, `astreinte` | Les réclamations, et qui est d'astreinte | Le délai de première réponse, la gravité, l'escalade la nuit. |
+| `scoring_rules` | Les points du scoring | Les règles sont des données, pas du code : on les change dans le CRM sans redéployer. |
+| `couts_acquisition` | Les coûts commerciaux par pays | Le coût d'acquisition par pays. Table vide : en attendant, l'hypothèse de 2 000 euros. |
+| `team_members` | L'équipe Naboo et son rôle | Qui valide quoi. |
+| `agents`, `agent_versions`, `agent_test_cases`, `agent_test_runs`, `modeles_autorises` | Le studio des agents | Chaque agent a un responsable, une métrique, des versions, 10 cas de test et l'historique de chaque essai. |
+| `agent_actions` | Le journal commun des agents | Chaque proposition, qui l'a validée, quand, en combien de temps et pour combien de jetons. C'est la base de toutes les évals. |
+
+```mermaid
+erDiagram
+  companies ||--o{ companies : "filiale de"
+  companies ||--o{ contacts : emploie
+  companies ||--o{ deals : signe
+  companies ||--o{ events : réserve
+  companies ||--o{ activities : concerne
+  contacts ||--o{ deals : porte
+  deals ||--o{ activities : suit
+  deals ||--o{ events : génère
+  leads }o--o| contacts : "converti en"
+  events ||--o{ support_tickets : déclenche
+  agents ||--o{ agent_versions : a
+  agents ||--o{ agent_test_cases : "est testé par"
+  agent_versions ||--o{ agent_test_runs : "est essayée"
+  agent_actions }o--o| companies : concerne
+  agent_actions }o--o| leads : concerne
+  agent_actions }o--o| deals : concerne
+  agent_actions }o--o| support_tickets : concerne
+```
+
+Les questions du CEO sont des vues SQL, testées : `v_qui_jappelle_cette_semaine`, `v_combien_on_signe_31_decembre`, `v_leads_chauds`, `v_activation_par_groupe`, `v_kpi_activation_des_contrats`, `v_kpi_compte_rendu`, `v_support_kpi`. La liste complète : `queries/README.md`.
+
+## Visite guidée du CRM
+
+Le CRM est en ligne sur Vercel. Les données sont fictives. Ce qu'on peut vérifier, page par page :
+
+| Page | Ce qu'on y vérifie |
+|---|---|
+| **Accueil** (`/`) | Qui j'appelle cette semaine, combien on signe d'ici le 31 décembre, le pipeline par étape, l'indicateur de capture des budgets signés. |
+| **Prospection** (`/leads`) | Les leads rangés de P1 à P4, et pour chacun le pourquoi du score, point par point. |
+| **Pipeline** (`/pipeline`) | Les deals par étape, avec le montant pondéré. |
+| **Comptes** (`/comptes`, puis une fiche) | Le groupe, ses filiales par pays, ses contacts, ses deals, ses activités, et la section « Activation des contrats » de l'agent 1. |
+| **Pays** et **Objectif** (`/pays`, `/objectif`) | La carte des pays et la barre du ×10. |
+| **Support** (`/support`) | Les réclamations, leur délai de réponse, qui est d'astreinte. |
+| **Îles des agents** (`/iles`) | L'état de chaque agent, ses chiffres du jour, ce qu'il a fait (journal et séries de tests) et ce qu'il ferait à son prochain passage (simulation). |
+| **Studio** (fiche d'un agent) | Modifier un agent, le tester sur ses 10 cas, publier une version. |
+| **Réglages du scoring** (`/reglages/scoring`) | Les points de chaque critère, modifiables sans code. |
+
+## Comment on évalue nos agents
+
+### Ce qu'on a mesuré
+
+| Agent | Tests | Latence mesurée | Jetons par appel |
+|---|---|---|---|
+| 1, activer les contrats signés | 6 sur 10, puis 8, puis **10 sur 10** | 7,4 secondes en moyenne ; 24 secondes pour les 5 % les plus lents | 2 120 en moyenne (26 essais) |
+| 2, conquérir de nouveaux groupes | code : 9 cas sur 10 couverts, 12 tests automatiques réussis | à mesurer | à mesurer |
+| 3, répondre aux réclamations | garde-fous : 10 sur 10 | réponses en moins de 70 secondes sur 5 réclamations de test | à mesurer |
+| 4, rédiger les comptes rendus | 6 sur 10, puis **9 sur 10** | 10,4 secondes en moyenne ; 33 secondes pour les 5 % les plus lents | 1 341 en moyenne (18 essais) |
+
+Mesures lues dans `agent_test_runs`, sur les essais du 10 décembre 2026. Le détail des cas et des échecs : `EVALUATION.md`.
+
+### Ce qu'on mettrait en place en production
+
+1. **Avant chaque version : les tests de non-régression.** Les 10 cas écrits avant la construction sont relancés depuis le studio à chaque changement de prompt ou de modèle. Une version ne se publie que si elle atteint son seuil (10 sur 10 pour les garde-fous, 9 sur 10 sinon). On ne change jamais un cas pour le faire passer.
+2. **Chaque correction humaine devient un cas de test.** Quand un KAM ou un commercial corrige une proposition, la situation entre dans `agent_test_cases`. Le jeu de test grandit avec la réalité.
+3. **Les garde-fous testés à part.** Des cas « pièges » qui doivent toujours échouer proprement : passer un deal en « Gagné » sans signature, proposer d'ouvrir un pays sans contact, promettre un prix ou un remboursement, envoyer un email sans le oui humain.
+4. **En service : quatre chiffres par agent, chaque semaine**, lus dans `agent_actions` :
+   - le **taux d'acceptation** : part des propositions validées par l'humain ;
+   - le **taux de validation sans correction** ;
+   - la **latence**, en moyenne et pour les 5 % les plus lents ;
+   - le **coût par action utile** : jetons × prix, divisé par le nombre de propositions acceptées.
+5. **Un échantillon relu à la main.** Chaque semaine, le responsable de l'agent relit 10 sorties au hasard, avec une grille simple : juste, utile, ton correct.
+6. **Le lien avec le business.** Chaque agent est jugé sur sa métrique, pas seulement sur ses tests : taux de capture (agent 1), délai de première réponse et coût d'acquisition par pays (agent 2), délai de réponse et urgences escaladées (agent 3), part des deals qui dorment (agent 4).
+7. **Les critères d'arrêt.** Un agent est mis en pause si moins de 50 % de ses propositions sont validées sur un mois, ou si un garde-fou échoue une seule fois. Les critères sont dans `docs/registre-agents.md`.
+8. **Comparer avant de changer de modèle.** Le studio garde la configuration de chaque essai (`config_essayee`). On compare deux modèles sur les mêmes 10 cas, sur trois axes : réussite, latence, coût.
+
+La méthode complète, RGPD compris : `docs/fiche-evaluation.md`.
+
+## Combien ça coûte
+
+### Le prix des modèles
+
+| Modèle | Utilisé par | Prix par million de jetons (entrée / sortie) |
+|---|---|---|
+| `gemini-3.5-flash-lite` | agents 1 et 4 | 0,30 dollar / 2,50 dollars |
+| `gemini-flash-lite-latest` | agent 3 | même famille Flash-Lite, prix à confirmer sur la console Google |
+| `claude-haiku-5-5` | agent 2, classer les signaux | 0,10 dollar / 0,50 dollar (prompts de moins de 100 000 jetons) |
+| `claude-sonnet-5-5` | agent 2, rédiger les réponses | 2 dollars / 10 dollars |
+| `gemini-3.8-flash` | notre premier choix pour les agents 1 et 4 | 0,75 dollar / 3,75 dollars jusqu'au 31 décembre 2026, puis 1,50 dollar / 7,50 dollars |
+
+Prix publics relevés le 11 décembre 2026. Pendant les tests, on a utilisé l'offre gratuite de Gemini : 0 euro.
+
+### Le coût par requête
+
+On répartit les jetons à 85 % en entrée (prompt et données du CRM) et 15 % en sortie (une réponse courte en JSON). C'est une hypothèse : la base enregistre le total, pas la répartition.
+
+| Agent | Jetons par requête | Coût par requête | Pour 1 000 requêtes |
+|---|---|---|---|
+| 1, activer les contrats signés | 2 120 (mesuré) | environ 0,13 centime de dollar | environ 1,35 dollar |
+| 4, rédiger les comptes rendus | 1 341 (mesuré) | environ 0,08 centime de dollar | environ 0,85 dollar |
+| 2, classer un signal (Haiku) | environ 1 350 (estimé d'après la taille du prompt) | environ 0,02 centime de dollar | environ 0,22 dollar |
+| 2, répondre à un lead (Sonnet) | environ 1 500 (estimé) | environ 0,5 centime de dollar | environ 4,80 dollars |
+| 3, traiter une réclamation | environ 2 100 (estimé) | environ 0,13 centime de dollar, si le prix est celui de Flash-Lite | environ 1,30 dollar |
+
+Même avec l'hypothèse la plus défavorable (tous les jetons payés au prix de sortie), une requête des agents 1 et 4 coûte moins d'un centime de dollar.
+
+### Le coût par mois, à l'échelle de Naboo
+
+Hypothèses de volume : 100 groupes sous contrat revus une fois par semaine (agent 1), 200 demandes entrantes par mois et 100 groupes surveillés par jour (agent 2), 300 réclamations par mois (agent 3), 20 commerciaux avec 10 rendez-vous par semaine (agent 4).
+
+| Agent | Requêtes par mois | Coût des modèles par mois |
+|---|---|---|
+| 1 | 400 | environ 0,53 dollar |
+| 2 | 200 réponses et 3 000 signaux | environ 1,60 dollar |
+| 3 | 300 | environ 0,40 dollar |
+| 4 | 800 | environ 0,70 dollar |
+| **Total** | | **environ 3,20 dollars par mois** |
+
+Le coût des modèles est donc négligeable. Les vrais coûts sont ailleurs : l'hébergement de n8n, Supabase et Vercel (à chiffrer selon l'offre choisie), et surtout le temps humain pour valider les propositions et maintenir les agents.
+
+### Comment on a réduit le coût
+
+- **On a changé de modèle.** On était parti sur `gemini-3.8-flash` pour tout le projet. Son quota a été épuisé pendant les tests, et son prix double au 1er janvier 2027. Les agents 1 et 4 sont passés à `gemini-3.5-flash-lite` : 2,5 fois moins cher en entrée et une fois et demie moins cher en sortie ; face au tarif de 2027, 5 fois moins cher en entrée et 3 fois moins cher en sortie. Les tests sont restés à 10 sur 10 et 9 sur 10. L'agent 3 est passé à `gemini-flash-lite-latest`, pour avoir moins d'erreurs de surcharge.
+- **Le code d'abord, le modèle ensuite.** L'agent 1 calcule le taux de capture en SQL. S'il n'y a rien à faire, il s'arrête sans appeler le modèle : coût nul.
+- **Le bon modèle pour chaque tâche.** L'agent 2 classe les signaux avec Haiku, le moins cher. Il n'appelle Sonnet que pour rédiger une réponse qu'un humain va lire.
+- **Pas de doublons, et des lots.** L'agent 2 retire les doublons avant d'appeler le modèle, travaille par lots de 8, et surveille au plus 100 groupes par jour.
+- **Des sorties courtes.** Les agents répondent en JSON, sans texte superflu. La sortie est la partie la plus chère.
+
 ## Le scoring des leads
 
 Le workflow qui note chaque lead entrant : il sert l'agent 2 et la page Leads du CRM.

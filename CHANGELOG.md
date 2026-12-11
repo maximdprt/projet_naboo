@@ -2,6 +2,11 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 11 décembre 2026 (11 h 40) : README complété pour la remise de 17 h (Maxim Duprat, avec Claude)
+
+- README : ce qu'on a compris de Naboo, le pari pas à pas, le modèle de données (objets, règles du business, schéma), la visite guidée du CRM, comment on évalue les agents (mesures et dispositif de production), et combien ça coûte (prix des modèles relevés le 11 décembre, coût par requête et par mois, comment on a réduit le coût).
+- Nouveaux chiffres mesurés dans `agent_test_runs` : latence moyenne de 7,4 et 10,4 secondes, 2 120 et 1 341 jetons par appel pour les agents 1 et 4. Les coûts des agents 2 et 3 sont des estimations, marquées comme telles.
+
 ## 11 décembre 2026 (11 h 00) : retour des personnages d'origine sur les îles (Maxim Duprat, avec Claude)
 
 - `crm/src/app/(crm)/iles/` : retour à l'illustration d'origine (`iles-agents.jpg`) avec ses quatre personnages peints à leur bureau, et à l'animation d'avant (bulles, points d'activité, flux de données). Les personnages animés en SVG, le fond sans personnages et le sélecteur « Aperçu » sont retirés (annulation du commit `a91ee51`).
