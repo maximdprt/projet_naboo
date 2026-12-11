@@ -89,7 +89,7 @@ export default async function PageIles({ searchParams }: { searchParams: Promise
   const maintenant = maintenantDate.getTime();
   const debutJour = minuitParis(maintenantDate);
 
-  const [resVersions, resActions, resTests, resReponses, resTickets, resSignaux, resP1, resKpi1, resKpi4] = await Promise.all([
+  const [resVersions, resActions, resTests, resReponses, resTickets, resSignaux, resP1, resKpi1, resKpi4, resSeries, resGroupes, resDeals, resActivites, resNonNotes] = await Promise.all([
     supabase.from("agent_versions").select("version_id, agent_slug"),
     supabase
       .from("agent_actions")
@@ -112,6 +112,11 @@ export default async function PageIles({ searchParams }: { searchParams: Promise
     supabase.from("leads").select("lead_id", { count: "exact", head: true }).eq("priority", "P1").eq("status", "nouveau").not("first_response_at", "is", null),
     supabase.from("v_kpi_activation_des_contrats").select("taux_capture_pct, groupes_sous_contrat").maybeSingle(),
     supabase.from("v_kpi_compte_rendu").select("deals_dormants, rdv_avec_prochaine_action_pct_30j").maybeSingle(),
+    supabase.from("agent_test_runs").select("version_id, lance_le, reussi").order("lance_le", { ascending: false }).limit(500),
+    supabase.from("v_activation_par_groupe").select("groupe_id, groupe, kam, pays_couverts, ca_annuel_contrat, ca_12_mois, taux_capture_pct"),
+    supabase.from("deals").select("deal_id, type, stage, amount, companies(nom)").not("stage", "in", "(gagné,perdu)"),
+    supabase.from("activities").select("deal_id, occurred_at").not("deal_id", "is", null).order("occurred_at", { ascending: false }).limit(2000),
+    supabase.from("leads").select("lead_id, first_name, last_name, company_name, created_at").is("score_reason", null).limit(20),
   ]);
   const versions = verifier(resVersions, "versions des agents");
   const actions = verifier(resActions, "journal des agents");
@@ -159,6 +164,75 @@ export default async function PageIles({ searchParams }: { searchParams: Promise
       };
     }),
   ].sort((a, b) => b.quand.localeCompare(a.quand));
+
+  // Les séries de tests lancées depuis le studio : du vrai travail des agents, lu dans agent_test_runs.
+  const series = new Map<string, { agent: string; quand: string; total: number; reussis: number }>();
+  for (const r of resSeries.data ?? []) {
+    const slug = versions.find((v) => v.version_id === r.version_id)?.agent_slug;
+    if (!slug || !r.lance_le) continue;
+    const cle = `${slug}|${r.lance_le}`;
+    const s = series.get(cle) ?? { agent: slug, quand: r.lance_le, total: 0, reussis: 0 };
+    s.total += 1;
+    if (r.reussi) s.reussis += 1;
+    series.set(cle, s);
+  }
+  const evenementsTests: Evenement[] = [...series.entries()].map(([cle, s]) => ({
+    id: `s${cle}`,
+    quand: s.quand,
+    agent: s.agent,
+    libelle: "Série de tests dans le studio",
+    statut: `${s.reussis} sur ${s.total} réussis`,
+    compte: null,
+    texte: "Cas de test passés sur la version publiée",
+  }));
+
+  // Simulation : ce que chaque agent ferait à son prochain passage, calculé à partir de la base. Rien n'est écrit.
+  const euros = (n: number) => `${new Intl.NumberFormat("fr-FR").format(Math.round(n))} euros`;
+  const dernieres = new Map<number, string>();
+  for (const a of resActivites.data ?? []) if (a.deal_id !== null && !dernieres.has(a.deal_id)) dernieres.set(a.deal_id, a.occurred_at);
+  const limiteDormant = maintenant - 45 * 24 * 3600 * 1000;
+  const simulations: Evenement[] = [
+    ...(resGroupes.data ?? []).map((g) => ({
+      id: `sim1-${g.groupe_id}`,
+      quand: new Date(maintenant).toISOString(),
+      agent: "activation-des-contrats",
+      libelle: "Proposerait une action au KAM",
+      statut: `simulation, à valider par ${g.kam ?? "le KAM"}`,
+      compte: g.groupe,
+      texte: `capture de ${String(g.taux_capture_pct ?? 0).replace(".", ",")} % : ${euros(Number(g.ca_12_mois ?? 0))} réservés sur ${euros(Number(g.ca_annuel_contrat ?? 0))} prévus au contrat, pays couverts ${g.pays_couverts ?? "non renseignés"}`,
+      simulation: true,
+    })),
+    ...(resNonNotes.data ?? []).map((l) => ({
+      id: `sim2-${l.lead_id}`,
+      quand: new Date(maintenant).toISOString(),
+      agent: "conquete-internationale",
+      libelle: "Noterait et répondrait à ce lead",
+      statut: "simulation, lead pas encore noté",
+      compte: l.company_name,
+      texte: `${l.first_name ?? ""} ${l.last_name ?? ""}`.trim() || null,
+      simulation: true,
+    })),
+    ...(resDeals.data ?? [])
+      .filter((d) => {
+        const der = dernieres.get(d.deal_id);
+        return !der || new Date(der).getTime() < limiteDormant;
+      })
+      .map((d) => {
+        const der = dernieres.get(d.deal_id);
+        const jours = der ? Math.floor((maintenant - new Date(der).getTime()) / 86400000) : null;
+        return {
+          id: `sim4-${d.deal_id}`,
+          quand: new Date(maintenant).toISOString(),
+          agent: "compte-rendu",
+          libelle: "Enverrait un rappel : deal qui dort",
+          statut: "simulation, rappel Slack au commercial",
+          compte: (d.companies as { nom: string } | null)?.nom ?? null,
+          texte: `deal ${d.type ?? ""} à l'étape ${d.stage ?? "?"}${d.amount ? `, ${euros(Number(d.amount))}` : ""}, ${jours === null ? "aucune activité enregistrée" : `sans activité depuis ${jours} jours`}`,
+          simulation: true,
+        };
+      }),
+  ];
+  const fil: Evenement[] = [...simulations, ...[...evenements, ...evenementsTests].sort((a, b) => b.quand.localeCompare(a.quand))];
 
   const duJour = (iso: string | null) => Boolean(iso && iso >= debutJour);
   const testsAgent = (slug: string) => {
@@ -225,7 +299,7 @@ export default async function PageIles({ searchParams }: { searchParams: Promise
           <p className="mt-1 text-sm text-texte-2">Les quatre agents sont actifs. Clique sur une île pour voir ce que l&apos;agent fait et ce qu&apos;il a fait aujourd&apos;hui.</p>
         </div>
       </header>
-      <IlesAgents agents={ilots} evenements={evenements} maintenant={maintenant} initial={initial} />
+      <IlesAgents agents={ilots} evenements={fil} maintenant={maintenant} initial={initial} />
     </div>
   );
 }

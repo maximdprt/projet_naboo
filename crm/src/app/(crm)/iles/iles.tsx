@@ -37,6 +37,8 @@ export type Evenement = {
   statut: string;
   compte: string | null;
   texte: string | null;
+  /** Calculé à partir de la base, sans que l'agent ait tourné : ce qu'il ferait à son prochain passage. */
+  simulation?: boolean;
 };
 
 /*
@@ -354,7 +356,7 @@ export function IlesAgents({ agents, evenements, maintenant, initial = null }: {
                         <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: agent ? ACCENTS[agent.ile] : "#6b6d76" }} />
                         <span className="truncate">{e.libelle}</span>
                       </span>
-                      <span className="shrink-0 text-xs text-texte-2">{ilYa(e.quand, maintenant)}</span>
+                      <span className="shrink-0 text-xs text-texte-2">{e.simulation ? "simulation" : ilYa(e.quand, maintenant)}</span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-texte-2">
                       {[e.compte, e.texte].filter(Boolean).join(" : ") || agent?.nom}
