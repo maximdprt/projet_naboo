@@ -183,7 +183,8 @@ export default async function PageCetteSemaine({ searchParams }: PageProps<"/">)
         ) : (
           <div className="divide-y divide-filet">
             {groupes
-              .filter((g) => g.lignes.length > 0)
+              // Les leads chauds se traitent dans Prospection : ils ne sont plus listés ici.
+              .filter((g) => g.raison !== RAISON_LEAD && g.lignes.length > 0)
               .map((g) => (
                 <section key={g.raison} aria-labelledby={`raison-${g.raison}`}>
                   <h3
