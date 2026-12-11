@@ -44,6 +44,10 @@ Règles :
 - Marques fines, bouts arrondis de 4 px, 2 px d'écart entre deux segments. Le texte reste dans les encres de texte, jamais dans la couleur de la série.
 - Priorités des leads dans un graphique : P1 `#A2DE1E`, P2 `#E8894A`, P3 `#7E8EE0`, P4 `#6B6D76` (vérifiées pour le daltonisme sur le verre, avec étiquettes directes).
 
+## Carte des pays
+
+Fond Natural Earth 1:50m, océan `#F7F5F1`, terres non suivies `#E7E2D9`, frontières blanches, méridiens et parallèles tous les dix degrés. Pas de noir sur la carte. Contrat : un seul vert, de `#B4D5AD` à `#2E6B3D` selon le chiffre d'affaires (échelle logarithmique). Négociation : fond taupe clair, contour en pointillés `#8B735A`. À ouvrir : hachures sable, contour `#A87A45`. Rouge seulement pour le nombre de leads sans réponse. Étiquettes en pastille blanche, en HTML, avec un trait de rappel quand elles sont déplacées ; un pays trop petit à l'écran reçoit une pastille. Zoom par région, 220 ms ease-out, coupé par `prefers-reduced-motion`.
+
 ## Bande pays (élément signature)
 
 Une pastille par pays où le groupe est présent (siège et filiales) ou couvert par un deal. Trois états, distingués par la forme **et** la couleur : contrat (pastille pleine claire, texte encre), en négociation (contour en pointillés violet), à ouvrir (fond pêche teinté, contour plein). Ordre : contrat, négociation, à ouvrir. Chaque pastille porte un `aria-label`.

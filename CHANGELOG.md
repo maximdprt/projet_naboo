@@ -2,6 +2,12 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 11 décembre 2026 (9 h 30) : nouvelle carte des pays (Maxim Duprat, avec Claude)
+
+- `crm/src/lib/carte-monde.ts` : fond de carte régénéré en Natural Earth 1:50m (frontières plus précises), avec méridiens et parallèles, et pour chaque pays le centre et le cadre de sa métropole. Script : `crm/scripts/carte-monde.mjs`.
+- `crm/src/components/carte-pays.tsx` et `carte-pays-client.tsx` : la carte quitte `graphiques.tsx`. Plus de noir : vert pour le contrat (plus foncé quand le pays rapporte plus), taupe en pointillés pour la négociation, sable hachuré pour « à ouvrir ». Zoom par région (pays suivis, Europe, Amérique du Nord, monde), étiquettes directes avec le chiffre d'affaires, nombre de leads sans réponse par pays, fiche au survol, légende avec les comptes par état. Le fond est rendu côté serveur.
+- Aucun chiffre ni aucune hypothèse modifiés.
+
 ## 11 décembre 2026 (0 h 20) : /présentation avec l'accent (Maxim Duprat, avec Claude)
 
 - `crm/next.config.ts` : l'adresse `/présentation` (avec l'accent) redirige vers `/presentation`.

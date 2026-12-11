@@ -6,7 +6,7 @@ import { aujourdhui, estOuvert, formatEur, formatNombre, lirePays, valeurPondere
 import { classeBoutonSecondaire, EtatVide, Panneau, EnTetePage } from "@/components/ui";
 import { BarreFiltres } from "@/components/barre-filtres";
 import { Pastille } from "@/components/bande-pays";
-import { CartePays } from "@/components/graphiques";
+import { CartePays } from "@/components/carte-pays";
 
 export const metadata = { title: "Pays | Naboo CRM" };
 
@@ -120,14 +120,6 @@ export default async function PagePays({ searchParams }: PageProps<"/pays">) {
       <Panneau
         titre="La carte des pays"
         className="mb-6"
-        action={
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-texte-2">
-            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] bg-contrat" />Contrat</span>
-            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-dashed border-cours bg-cours-clair" />En négociation</span>
-            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-3 rounded-[3px] border border-ouvrir-texte bg-ouvrir-clair" />À ouvrir</span>
-            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-full bg-alerte" />Leads sans réponse</span>
-          </p>
-        }
       >
         <CartePays
           pays={toutes.map((l) => ({
