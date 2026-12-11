@@ -2,6 +2,10 @@
 
 Une ligne par changement : date, auteur, fichier, ce qui a changé, et la source si c'est un chiffre.
 
+## 11 décembre 2026 (11 h 00) : retour des personnages d'origine sur les îles (Maxim Duprat, avec Claude)
+
+- `crm/src/app/(crm)/iles/` : retour à l'illustration d'origine (`iles-agents.jpg`) avec ses quatre personnages peints à leur bureau, et à l'animation d'avant (bulles, points d'activité, flux de données). Les personnages animés en SVG, le fond sans personnages et le sélecteur « Aperçu » sont retirés (annulation du commit `a91ee51`).
+
 ## 11 décembre 2026 (10 h 30) : les îles des agents prennent vie (Maxim Duprat, avec Claude)
 
 - `crm/public/iles-agents-vide.jpg` : l'illustration des îles sans ses quatre personnages (effacés, puis le dessus des bureaux reconstruit avec le bois du même bureau).
