@@ -35,7 +35,7 @@ La croissance du chiffre d'affaires. Elle fuit à quatre endroits, et chaque age
 | Les contrats signés ne deviennent pas des réservations | 1, activer les contrats signés | Maxim |
 | Les leads attendent une réponse | 2, conquérir de nouveaux groupes | Corentin |
 | Une réclamation la nuit met le renouvellement en danger | 3, répondre aux réclamations clients | Alexandre |
-| Le CRM n'est pas rempli, les relances sont oubliées | 4, rédiger les comptes rendus | César |
+| Le CRM n'est pas rempli, les relances sont oubliées | 4, rédiger les comptes rendus | Maxim |
 
 ## Ce qui est réel, ce qui est fictif
 
