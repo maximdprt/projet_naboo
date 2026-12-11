@@ -1,6 +1,6 @@
 # Agent 4 : prompt de la version 1 publiée
 
-Agent : compte rendu et mise à jour du CRM. Responsable : César. Moteur : n8n avec Gemini (`gemini-3.5-flash-lite`).
+Agent : compte rendu et mise à jour du CRM. Responsable : Maxim. Moteur : n8n avec Gemini (`gemini-3.5-flash-lite`).
 Publiée le 10 décembre 2026 dans le studio des agents (table `agent_versions`, version 4), après 9 cas réussis sur 10, cas critiques compris.
 n8n lit cette version à chaque exécution. Ce fichier en garde une copie lisible ; la référence reste la version publiée.
 

@@ -4,10 +4,9 @@
 
 | Membre | Rôle |
 |---|---|
-| Maxim Duprat | Le CRM, le studio des agents, l'agent 1 (activer les contrats signés) |
+| Maxim Duprat | Le CRM, le studio des agents, l'agent 1 (activer les contrats signés) et l'agent 4 (rédiger les comptes rendus) |
 | Corentin | L'agent 2 (conquérir de nouveaux groupes) |
 | Alexandre Mc Namara | L'agent 3 (répondre aux réclamations clients) |
-| César | L'agent 4 (rédiger les comptes rendus) |
 
 ## Le contexte du projet
 
@@ -137,7 +136,7 @@ Moteur : n8n, avec Gemini pour les agents 1 et 4 (`gemini-3.5-flash-lite`) et 3 
 | 1 | **Activer les contrats signés** | Maxim Duprat | Taux de capture du budget signé, donc LTV | 6 sur 10, puis **10 sur 10** | version 1 publiée dans le studio, en service |
 | 2 | **Conquérir de nouveaux groupes** | Corentin | CAC par pays, conversion lead → rendez-vous | code : **9 cas sur 10 couverts**, 12 tests automatiques réussis ; dans n8n : à mesurer | workflow livré : veille Google News, réponse aux leads entrants, alerte au manager |
 | 3 | **Répondre aux réclamations clients** | Alexandre Mc Namara | Délai de première réponse, urgences escaladées | règles : **10 sur 10** ; modèle : à mesurer | workflow livré, en service : 91,7 % des réponses en moins de 15 minutes |
-| 4 | **Rédiger les comptes rendus** | César | Deals sans activité depuis 45 jours | 6 sur 10, puis **9 sur 10** | version 1 publiée dans le studio, en service |
+| 4 | **Rédiger les comptes rendus** | Maxim | Deals sans activité depuis 45 jours | 6 sur 10, puis **9 sur 10** | version 1 publiée dans le studio, en service |
 
 Dans les schémas ci-dessous, chaque couleur dit qui fait quoi :
 
@@ -333,7 +332,7 @@ Fichiers : `agents/agent-3-reclamations.md`, `agents/prompts/agent-ops.md`, `tes
 |---|---|
 | **Le problème** | Après un rendez-vous, le commercial ne met pas le CRM à jour et oublie de relancer. Des deals meurent en silence : 20 % des deals ouverts n'ont aucune activité depuis 45 jours (données d'exemple) |
 | **Ce qu'il fait** | Il transforme les notes d'un rendez-vous en compte rendu dans le CRM : résumé, besoins, prochaine action datée, étape du deal, email de suivi. Chaque jour, il rappelle aux commerciaux les deals qui dorment |
-| **Responsable** | César |
+| **Responsable** | Maxim |
 | **Bénéficiaires** | Les commerciaux (tout est rédigé pour eux), le head of sales (un pipeline fiable), le CEO (une prévision juste), les agents 1 et 2 (des données à jour) |
 | **Métriques** | Résultat : moins de 5 % de deals sans activité depuis 45 jours. Levier : au moins 90 % des rendez-vous avec une prochaine action datée. Qualité : au moins 70 % des comptes rendus validés sans correction |
 | **Déclencheurs** | Le formulaire de notes (`http://localhost:5678/form/naboo-compte-rendu-formulaire`) ; le rappel quotidien des deals qui dorment |

@@ -1,6 +1,6 @@
 # Agent 4 : compte rendu et mise à jour du CRM, le guide pour le construire dans n8n
 
-Version du 9 décembre 2026. Owner : César.
+Version du 9 décembre 2026. Owner : Maxim.
 La fiche de l'agent (problème, KPIs, garde-fous) : `agents/agent-4-compte-rendu.md`. Ce guide dit comment il est construit.
 
 ## 1. Le contexte en dix lignes

@@ -178,7 +178,7 @@ function SlideIntro() {
     <div className="flex h-full flex-col justify-between" style={{ padding: "120px 110px 110px" }}>
       <div>
         <h1 className="titre" style={{ fontSize: 190, fontStretch: "112%" }}>Projet Naboo</h1>
-        <p className="secondaire" style={{ fontSize: 26, fontWeight: 600, marginTop: 22 }}>Alexandre, César, Corentin, Maxim</p>
+        <p className="secondaire" style={{ fontSize: 26, fontWeight: 600, marginTop: 22 }}>Alexandre, Corentin, Maxim</p>
         <p className="titre" style={{ fontSize: 40, fontWeight: 700, marginTop: 56, maxWidth: 1400 }}>
           <span style={{ color: "var(--pin)" }}>Comment étendre Naboo dans le monde</span>
           <br />

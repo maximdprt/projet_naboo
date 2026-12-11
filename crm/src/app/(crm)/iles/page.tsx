@@ -44,7 +44,7 @@ const AGENTS: Def[] = [
     },
   },
   {
-    slug: "compte-rendu", journal: "compte rendu", numero: 4, nom: "Rédiger les comptes rendus", responsable: "César", ile: "comptes-rendus",
+    slug: "compte-rendu", journal: "compte rendu", numero: 4, nom: "Rédiger les comptes rendus", responsable: "Maxim", ile: "comptes-rendus",
     veille: "Attend des notes de rendez-vous", tests: "9 sur 10 aux tests",
     fiche: {
       mission: "Transforme les notes d'un rendez-vous en compte rendu, met le CRM à jour et prépare l'email de suivi.",
