@@ -1,7 +1,7 @@
 # Évaluation des agents
 
 Les résultats mesurés, agent par agent. La méthode complète (jeu de données, latence, coût, humain dans la boucle, dérive, RGPD) : `docs/fiche-evaluation.md`.
-Le détail des cas : `tests/` et `agents/`. Ce qui n'est pas mesuré est écrit « à mesurer ».
+Le détail des cas : `tests/` et `agents/`. Ce qu'on mettrait en place en production, la latence et le coût par requête : README, parties « Comment on évalue nos agents » et « Combien ça coûte ». Ce qui n'est pas mesuré est écrit « à mesurer ».
 
 | Agent | Responsable | Cas de test | Résultat | L'échec le plus instructif |
 |---|---|---|---|---|
