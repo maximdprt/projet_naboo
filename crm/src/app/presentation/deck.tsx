@@ -206,7 +206,10 @@ function SlideAgent({ agent }: { agent: Agent }) {
         </div>
         <div style={{ textAlign: "right", maxWidth: 560 }}>
           <p style={{ fontSize: 22, fontWeight: 600, lineHeight: 1.3 }}>{agent.question}</p>
-          <p className="secondaire" style={{ fontSize: 18, marginTop: 6 }}>{agent.responsable}</p>
+          <p style={{ marginTop: 10 }}>
+            <span style={{ display: "inline-block", background: "var(--ambre-doux)", border: "2px solid var(--ambre)", borderRadius: 10, padding: "4px 12px", fontSize: 19, fontWeight: 800 }}>{agent.chiffre}</span>
+          </p>
+          <p className="secondaire" style={{ fontSize: 18, marginTop: 8 }}>{agent.responsable}</p>
         </div>
       </header>
       <div style={{ flex: "1 1 auto", minHeight: 0 }}>
@@ -233,6 +236,9 @@ function SlideScoring() {
       <header>
         <p className="titre" style={{ fontSize: 30, color: "var(--pin)" }}>Le scoring</p>
         <h1 className="titre" style={{ fontSize: 58, marginTop: 6 }}>Chaque lead noté automatiquement</h1>
+        <p style={{ marginTop: 10 }}>
+          <span style={{ display: "inline-block", background: "var(--ambre-doux)", border: "2px solid var(--ambre)", borderRadius: 10, padding: "4px 12px", fontSize: 19, fontWeight: 800 }}>105 leads notés, 15 tests sur 15</span>
+        </p>
       </header>
       <div style={{ flex: "1 1 auto", minHeight: 0 }}>
         <Capture src="/presentation/scoring.jpg" alt="Workflow n8n du scoring des leads" />
