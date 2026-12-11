@@ -206,9 +206,6 @@ function SlideAgent({ agent }: { agent: Agent }) {
         </div>
         <div style={{ textAlign: "right", maxWidth: 560 }}>
           <p style={{ fontSize: 22, fontWeight: 600, lineHeight: 1.3 }}>{agent.question}</p>
-          <p style={{ marginTop: 10 }}>
-            <span style={{ display: "inline-block", background: "var(--ambre-doux)", border: "2px solid var(--ambre)", borderRadius: 10, padding: "4px 12px", fontSize: 19, fontWeight: 800 }}>{agent.chiffre}</span>
-          </p>
           <p className="secondaire" style={{ fontSize: 18, marginTop: 8 }}>{agent.responsable}</p>
         </div>
       </header>
